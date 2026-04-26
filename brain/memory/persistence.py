@@ -1,0 +1,190 @@
+"""
+Persistence — save and load BeliefNetworks to/from JSON files.
+
+Design choices:
+- JSON over pickle (safe, human-readable, version-portable)
+- Explicit type tags for polymorphic loading
+- Versioned format (so future format changes are detectable)
+- Atomic writes (write to .tmp, then rename — never corrupts on crash)
+
+File format (version 1):
+{
+  "version": 1,
+  "saved_at": <unix_timestamp>,
+  "n_propagations": <int>,
+  "beliefs": [
+    {"type": "Belief", "name": str, "mu": float, "tau": float,
+     "last_update": float, "n_updates": int},
+    {"type": "CategoricalBelief", "name": str, "alphas": dict,
+     "last_update": float, "n_updates": int}
+  ],
+  "edges": [
+    [name_a, name_b, weight],
+    ...
+  ]
+}
+"""
+
+from __future__ import annotations
+import json
+import os
+import time
+from pathlib import Path
+
+from brain.core.belief import Belief
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.network import BeliefNetwork
+
+
+# Bump this if the file format changes in a backward-incompatible way
+FORMAT_VERSION = 1
+
+
+def _belief_to_dict(belief) -> dict:
+    """Serialize a single belief to a JSON-safe dict."""
+    if isinstance(belief, Belief):
+        return {
+            "type": "Belief",
+            "name": belief.name,
+            "mu": belief.mu,
+            "tau": belief.tau,
+            "last_update": belief.last_update,
+            "n_updates": belief.n_updates,
+        }
+    elif isinstance(belief, CategoricalBelief):
+        return {
+            "type": "CategoricalBelief",
+            "name": belief.name,
+            "alphas": dict(belief.alphas),  # defensive copy
+            "last_update": belief.last_update,
+            "n_updates": belief.n_updates,
+        }
+    else:
+        raise TypeError(f"Unknown belief type: {type(belief).__name__}")
+
+
+def _dict_to_belief(d: dict):
+    """Deserialize a single belief dict back into the right class."""
+    btype = d.get("type")
+    if btype == "Belief":
+        return Belief(
+            name=d["name"],
+            mu=d["mu"],
+            tau=d["tau"],
+            last_update=d["last_update"],
+            n_updates=d["n_updates"],
+        )
+    elif btype == "CategoricalBelief":
+        return CategoricalBelief(
+            name=d["name"],
+            alphas=dict(d["alphas"]),
+            last_update=d["last_update"],
+            n_updates=d["n_updates"],
+        )
+    else:
+        raise ValueError(f"Unknown belief type in saved data: {btype!r}")
+
+
+def _network_to_dict(net: BeliefNetwork) -> dict:
+    """Serialize the entire network to a JSON-safe dict."""
+    # Collect unique edges (each edge appears twice in the symmetric adjacency).
+    seen_edges = set()
+    edges_list = []
+    for a, neighbors in net.edges.items():
+        for b, weight in neighbors.items():
+            edge_key = tuple(sorted([a, b]))
+            if edge_key in seen_edges:
+                continue
+            seen_edges.add(edge_key)
+            edges_list.append([edge_key[0], edge_key[1], weight])
+    
+    return {
+        "version": FORMAT_VERSION,
+        "saved_at": time.time(),
+        "n_propagations": net.n_propagations,
+        "beliefs": [_belief_to_dict(b) for b in net.beliefs.values()],
+        "edges": edges_list,
+    }
+
+
+def _dict_to_network(data: dict) -> BeliefNetwork:
+    """Deserialize a dict back into a BeliefNetwork."""
+    version = data.get("version")
+    if version is None:
+        raise ValueError("Saved data missing 'version' field")
+    if version > FORMAT_VERSION:
+        raise ValueError(
+            f"Saved data is from a newer format (v{version}), "
+            f"this code only understands up to v{FORMAT_VERSION}"
+        )
+    
+    net = BeliefNetwork()
+    net.n_propagations = data.get("n_propagations", 0)
+    
+    # Add beliefs first (edges reference them)
+    for belief_dict in data.get("beliefs", []):
+        net.add_belief(_dict_to_belief(belief_dict))
+    
+    # Then connect edges
+    for edge in data.get("edges", []):
+        if len(edge) != 3:
+            raise ValueError(f"Malformed edge in saved data: {edge!r}")
+        name_a, name_b, weight = edge
+        net.connect(name_a, name_b, weight=weight)
+    
+    return net
+
+
+def save(net: BeliefNetwork, path: str | Path) -> None:
+    """
+    Save a BeliefNetwork to a JSON file atomically.
+    
+    Atomic write: writes to a .tmp file first, then renames.
+    If the process crashes mid-write, the original file is untouched.
+    """
+    path = Path(path)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    
+    # Make sure parent directory exists
+    path.parent.mkdir(parents=True, exist_ok=True)
+    
+    data = _network_to_dict(net)
+    
+    with open(tmp_path, "w") as f:
+        json.dump(data, f, indent=2)
+        f.flush()
+        os.fsync(f.fileno())  # force write to disk before rename
+    
+    # Atomic rename — old file is replaced only after new one is fully written
+    os.replace(tmp_path, path)
+
+
+def load(path: str | Path) -> BeliefNetwork:
+    """Load a BeliefNetwork from a JSON file."""
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"No saved brain at {path}")
+    
+    with open(path) as f:
+        data = json.load(f)
+    
+    return _dict_to_network(data)
+
+
+def save_summary(net: BeliefNetwork) -> dict:
+    """
+    Return a small summary dict (for logging / debugging).
+    Doesn't include actual belief contents — just shape.
+    """
+    n_nodes, n_edges = net.size()
+    n_continuous = sum(1 for b in net.beliefs.values() if isinstance(b, Belief))
+    n_categorical = sum(
+        1 for b in net.beliefs.values() if isinstance(b, CategoricalBelief)
+    )
+    return {
+        "beliefs": n_nodes,
+        "continuous": n_continuous,
+        "categorical": n_categorical,
+        "edges": n_edges,
+        "propagations": net.n_propagations,
+    }
