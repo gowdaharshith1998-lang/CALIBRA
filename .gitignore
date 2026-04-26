@@ -1,0 +1,23 @@
+# Runtime brain state — not committed
+brain_state.json
+*.brain.json
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+venv/
+.venv/
+
+# Editor
+.vscode/
+.idea/
+*.swp
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Temp
+*.tmp
