@@ -103,11 +103,12 @@ def test_generate_candidates_categorical():
 
 
 def test_generate_candidates_empty_categorical():
-    """Empty categorical should return empty list."""
+    """Empty categorical should return [None] sentinel so the question
+    stays askable. The demo renders [None] as 'any text'."""
     b = CategoricalBelief(name="empty")
     candidates = generate_candidates(b, n=5)
-    assert candidates == []
-    print(f"  ✓ Empty categorical returns []")
+    assert candidates == [None], f"Expected [None] sentinel, got {candidates}"
+    print(f"  ✓ Empty categorical returns sentinel [None]")
 
 
 def test_generate_candidates_respects_n():
@@ -225,8 +226,9 @@ def test_rank_questions_sorted_by_eig():
     print(f"  ✓ Sorted descending by EIG: {[f'{e:.3f}' for e in eigs]}")
 
 
-def test_rank_questions_skips_empty_categoricals():
-    """Categorical beliefs with no observed categories should be skipped."""
+def test_rank_questions_includes_empty_categoricals():
+    """Empty categoricals should appear in question list with sentinel
+    candidates, not be silently skipped (changed from prior behavior)."""
     net = BeliefNetwork()
     net.add_belief(CategoricalBelief(name="empty_cat"))  # never updated
     net.add_belief(Belief(name="gaussian_x"))
@@ -236,9 +238,15 @@ def test_rank_questions_skips_empty_categoricals():
     questions = rank_questions(net, k=5, confidence_threshold=1.0)
     names = [q.belief_name for q in questions]
     
-    assert "empty_cat" not in names
+    assert "empty_cat" in names, \
+        f"Empty categorical should be askable, got {names}"
     assert "gaussian_x" in names
-    print(f"  ✓ Empty categoricals skipped: {names}")
+    
+    # The empty categorical should rank highest (EIG=1e6 sentinel)
+    empty_q = next(q for q in questions if q.belief_name == "empty_cat")
+    assert empty_q.candidate_values == [None]
+    assert empty_q.expected_information_gain >= 1e5
+    print(f"  ✓ Empty categoricals askable with sentinel: {names}")
 
 
 def test_rank_questions_works_on_hierarchical():
@@ -336,7 +344,7 @@ def run_all_tests():
         test_rank_questions_respects_k,
         test_rank_questions_filters_confident,
         test_rank_questions_sorted_by_eig,
-        test_rank_questions_skips_empty_categoricals,
+        test_rank_questions_includes_empty_categoricals,
         test_rank_questions_works_on_hierarchical,
         test_semantic_prefers_uncertain_beliefs,
         test_semantic_confident_beliefs_not_in_top_questions,

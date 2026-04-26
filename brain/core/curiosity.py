@@ -103,8 +103,10 @@ def generate_candidates(belief, n: int = DEFAULT_N_CANDIDATES) -> list:
     
     elif isinstance(belief, CategoricalBelief):
         if not belief.alphas:
-            # No categories seen yet — can't generate candidates
-            return []
+            # No categories seen yet — return sentinel so the question
+            # is still surfaced to the user. Caller (demo) renders this
+            # as "any text" and any answer becomes the first category.
+            return [None]
         # Return top-n existing categories by current probability
         top = belief.top_k(k=n)
         return [cat for cat, _ in top]
@@ -127,7 +129,14 @@ def evaluate_question(
     if candidates is None:
         candidates = generate_candidates(belief)
     
-    eig = expected_information_gain(belief, candidates, weight=hypothetical_weight)
+    # Sentinel [None] means "completely uninformative belief" — assign a
+    # high EIG since literally any answer will be informative. We use a
+    # large constant rather than computing EIG on [None] (which would
+    # break the math).
+    if candidates == [None]:
+        eig = 1e6  # ranked above any real EIG
+    else:
+        eig = expected_information_gain(belief, candidates, weight=hypothetical_weight)
     
     if isinstance(belief, Belief):
         mu, _ = belief.predict()

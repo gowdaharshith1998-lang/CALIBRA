@@ -35,6 +35,13 @@ class Belief:
     tau: float = EPSILON               # precision (1/variance). Low = uncertain.
     last_update: float = field(default_factory=time.time)
     n_updates: int = 0                 # how many evidence updates received
+    # Prior snapshot — captured at construction. Used for textbook
+    # variational free energy: F = KL(posterior || prior) - accuracy.
+    prior_mu: float = 0.0
+    prior_tau: float = EPSILON
+    # Rolling sum of log p(evidence_i | state_i) over all updates.
+    # Used as the accuracy term: average log-likelihood of evidence.
+    log_likelihood_sum: float = 0.0
     
     def update(self, evidence_value: float, evidence_precision: float) -> float:
         """
@@ -52,6 +59,13 @@ class Belief:
         
         # Compute surprise BEFORE the update (how surprising was this observation?)
         surprise_value = self.surprise(evidence_value)
+        
+        # Track log-likelihood for the accuracy term in textbook free energy.
+        # surprise() returns negative log-likelihood, so log p = -surprise.
+        # Skip if belief has no information (tau too small) — surprise is 0
+        # by convention there, which would underweight informative updates.
+        if self.tau >= EPSILON:
+            self.log_likelihood_sum += -surprise_value
         
         # Bayesian update
         new_tau = self.tau + evidence_precision
