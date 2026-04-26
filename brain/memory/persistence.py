@@ -188,3 +188,116 @@ def save_summary(net: BeliefNetwork) -> dict:
         "edges": n_edges,
         "propagations": net.n_propagations,
     }
+
+
+# ─────────────────────────────────────────────────────────────────
+# Hierarchy persistence (added Day 6)
+# ─────────────────────────────────────────────────────────────────
+
+from brain.core.hierarchy import HierarchicalNetwork
+
+# Bumped: format v2 adds levels + parents fields for HierarchicalNetwork.
+# v1 files (flat BeliefNetwork) still load via load() — they just have no levels.
+HIERARCHY_FORMAT_VERSION = 2
+
+
+def _hierarchy_to_dict(h: HierarchicalNetwork) -> dict:
+    """Serialize a HierarchicalNetwork to a JSON-safe dict."""
+    base = _network_to_dict(h.network)
+    base["version"] = HIERARCHY_FORMAT_VERSION
+    base["levels"] = dict(h.levels)
+    # parents is dict[str, tuple[str, float]] — JSON needs lists, not tuples
+    base["parents"] = {m: [c, w] for m, (c, w) in h.parents.items()}
+    return base
+
+
+def _dict_to_hierarchy(data: dict) -> HierarchicalNetwork:
+    """Deserialize a dict back into a HierarchicalNetwork."""
+    version = data.get("version")
+    if version is None:
+        raise ValueError("Saved data missing 'version' field")
+    if version > HIERARCHY_FORMAT_VERSION:
+        raise ValueError(
+            f"Saved data is from a newer format (v{version}), "
+            f"this code only understands up to v{HIERARCHY_FORMAT_VERSION}"
+        )
+    
+    # Build the base network the same way load() does
+    base_net = _dict_to_network(
+        # Force v1-compatible read of the base network portion
+        {**data, "version": min(version, FORMAT_VERSION)}
+    )
+    
+    h = HierarchicalNetwork(network=base_net)
+    
+    # If file is v1 (no hierarchy fields), levels and parents are empty.
+    # The HierarchicalNetwork still works — every node is just unleveled.
+    levels = data.get("levels", {})
+    parents_raw = data.get("parents", {})
+    
+    # Validate and assign levels
+    for name, level in levels.items():
+        if name not in base_net.beliefs:
+            raise ValueError(
+                f"Level references unknown belief: {name!r}"
+            )
+        if level not in ("memory", "concept"):
+            raise ValueError(
+                f"Invalid level for {name!r}: {level!r} "
+                f"(must be 'memory' or 'concept')"
+            )
+        h.levels[name] = level
+    
+    # Validate and assign parent edges
+    for memory_name, parent_data in parents_raw.items():
+        if not isinstance(parent_data, (list, tuple)) or len(parent_data) != 2:
+            raise ValueError(
+                f"Malformed parent entry for {memory_name!r}: {parent_data!r}"
+            )
+        concept_name, weight = parent_data
+        if memory_name not in base_net.beliefs:
+            raise ValueError(f"Parent edge from unknown memory: {memory_name!r}")
+        if concept_name not in base_net.beliefs:
+            raise ValueError(f"Parent edge to unknown concept: {concept_name!r}")
+        h.parents[memory_name] = (concept_name, float(weight))
+    
+    return h
+
+
+def save_hierarchy(h: HierarchicalNetwork, path) -> None:
+    """
+    Save a HierarchicalNetwork to a JSON file atomically.
+    Same atomic-write semantics as save() — crash-safe.
+    """
+    path = Path(path)
+    tmp_path = path.with_suffix(path.suffix + ".tmp")
+    path.parent.mkdir(parents=True, exist_ok=True)
+    
+    data = _hierarchy_to_dict(h)
+    
+    with open(tmp_path, "w") as f:
+        json.dump(data, f, indent=2)
+        f.flush()
+        os.fsync(f.fileno())
+    
+    os.replace(tmp_path, path)
+
+
+def load_hierarchy(path) -> HierarchicalNetwork:
+    """
+    Load a HierarchicalNetwork from a JSON file.
+    Accepts both v1 (flat network) and v2 (hierarchical) formats.
+    """
+    path = Path(path)
+    if not path.exists():
+        raise FileNotFoundError(f"No saved brain at {path}")
+    
+    with open(path) as f:
+        data = json.load(f)
+    
+    return _dict_to_hierarchy(data)
+
+
+def hierarchy_summary(h: HierarchicalNetwork) -> dict:
+    """Return a small shape summary for the hierarchy."""
+    return h.size()
