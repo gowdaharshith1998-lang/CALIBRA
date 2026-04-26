@@ -160,3 +160,196 @@ def most_uncertain_beliefs(
 belief_free_energy = belief_commitment_score
 total_free_energy = total_commitment_score
 free_energy_breakdown = commitment_score_breakdown
+
+
+# ─────────────────────────────────────────────────────────────────
+# Stage B: Joint observations and predictions (Day 7-B)
+# ─────────────────────────────────────────────────────────────────
+
+from dataclasses import dataclass
+
+
+@dataclass
+class Observation:
+    """
+    A single piece of evidence in a joint observation event.
+    
+    For Gaussian beliefs: value is float, weight is precision.
+    For categorical beliefs: value is str (category), weight is evidence weight.
+    """
+    belief_name: str
+    value: object  # float or str depending on belief type
+    weight: float = 1.0
+
+
+def joint_observation(
+    network: Union[BeliefNetwork, HierarchicalNetwork],
+    observations: list[Observation],
+    propagate: bool = True,
+) -> dict[str, float]:
+    """
+    Apply multiple simultaneous evidence updates as one atomic event.
+    
+    All direct updates run first (no propagation). Then propagation runs
+    once for each observation, after all direct updates are applied. This
+    avoids the case where intermediate propagation distorts later updates.
+    
+    Returns dict {belief_name: surprise} for everything that got updated.
+    
+    Raises:
+      KeyError: if any observation references an unknown belief
+      TypeError: for unsupported network types
+    """
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+    
+    # Validate all references first — fail loudly before doing anything
+    for obs in observations:
+        if obs.belief_name not in net.beliefs:
+            raise KeyError(
+                f"Observation references unknown belief: {obs.belief_name!r}"
+            )
+        if obs.weight < 0:
+            raise ValueError(
+                f"Observation weight must be >= 0, got {obs.weight} "
+                f"for {obs.belief_name!r}"
+            )
+    
+    # Phase 1: apply all direct updates without propagation
+    surprises = {}
+    for obs in observations:
+        s = net.update(
+            obs.belief_name,
+            evidence_value=obs.value,
+            evidence_precision_or_weight=obs.weight,
+            propagate=False,
+        )
+        surprises.update(s)
+    
+    # Phase 2: now run propagation, once per observation
+    if propagate:
+        for obs in observations:
+            # Re-issue the update WITH propagation, but with weight=0
+            # to avoid double-counting the direct update.
+            # Wait — that won't work because update() always applies the
+            # evidence. We need a different approach: manually walk the
+            # neighbors of each updated belief.
+            belief = net.beliefs[obs.belief_name]
+            for neighbor_name, edge_weight in net.edges.get(
+                obs.belief_name, {}
+            ).items():
+                from brain.core.network import EDGE_FLOOR, PROPAGATION_FACTOR
+                if edge_weight < EDGE_FLOOR:
+                    continue
+                neighbor = net.beliefs[neighbor_name]
+                propagated_strength = (
+                    obs.weight * edge_weight * PROPAGATION_FACTOR
+                )
+                # Type-aware propagation, same rule as BeliefNetwork.update()
+                try:
+                    if (isinstance(neighbor, Belief)
+                            and isinstance(obs.value, (int, float))):
+                        s = neighbor.update(
+                            evidence_value=float(obs.value),
+                            evidence_precision=propagated_strength,
+                        )
+                        surprises[neighbor_name] = s
+                    elif (isinstance(neighbor, CategoricalBelief)
+                            and isinstance(obs.value, str)):
+                        s = neighbor.update(
+                            category=obs.value,
+                            evidence_weight=propagated_strength,
+                        )
+                        surprises[neighbor_name] = s
+                except Exception:
+                    pass
+        
+        net.n_propagations += 1
+    
+    return surprises
+
+
+def predict_observation(
+    network: Union[BeliefNetwork, HierarchicalNetwork],
+    belief_name: str,
+) -> dict:
+    """
+    Generate a prediction of what we'd expect to observe for a belief.
+    
+    This is the GENERATIVE direction of active inference.
+    
+    For Gaussian belief, returns:
+        {"type": "gaussian", "mu": float, "sigma": float, "confidence": float}
+    
+    For categorical belief, returns:
+        {"type": "categorical", "distribution": {cat: prob, ...},
+         "best": (cat, prob), "confidence": float}
+    
+    For an uninformative belief, the prediction is maximally uncertain:
+        - Gaussian: sigma = inf
+        - Categorical: empty distribution
+    """
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+    
+    if belief_name not in net.beliefs:
+        raise KeyError(f"Unknown belief: {belief_name!r}")
+    
+    belief = net.beliefs[belief_name]
+    
+    if isinstance(belief, Belief):
+        mu, sigma = belief.predict()
+        return {
+            "type": "gaussian",
+            "mu": mu,
+            "sigma": sigma,
+            "confidence": belief.confidence(),
+        }
+    
+    elif isinstance(belief, CategoricalBelief):
+        distribution = belief.probabilities()
+        best_cat, best_prob = belief.predict()
+        return {
+            "type": "categorical",
+            "distribution": distribution,
+            "best": (best_cat, best_prob),
+            "confidence": belief.confidence(),
+        }
+    
+    else:
+        raise TypeError(f"Unknown belief type: {type(belief).__name__}")
+
+
+def predict_all(
+    network: Union[BeliefNetwork, HierarchicalNetwork],
+    only_uncertain: bool = False,
+    threshold: float = 0.5,
+) -> dict[str, dict]:
+    """
+    Generate predictions for every belief in the network.
+    
+    If only_uncertain=True, returns only beliefs below confidence threshold —
+    i.e., the things the brain is least sure about. Useful for the
+    curiosity engine.
+    """
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+    
+    predictions = {}
+    for name, belief in net.beliefs.items():
+        if only_uncertain and belief.confidence() >= threshold:
+            continue
+        predictions[name] = predict_observation(network, name)
+    return predictions
