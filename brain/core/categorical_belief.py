@@ -1,0 +1,187 @@
+"""
+Categorical belief — Dirichlet-distributed belief over discrete categories.
+
+Where Belief (Gaussian) handles continuous values, CategoricalBelief handles
+discrete options: country capitals, names, colors, topics, yes/no answers.
+
+Internal representation:
+  - A dict {category: alpha} where alpha is a Dirichlet pseudo-count.
+  - Probability of category c = alpha[c] / sum(alpha.values())
+  - Total alpha = "concentration" — high total = confident, low = uncertain.
+
+Operations match Belief's interface:
+  - update(category, evidence_weight): increment that category's alpha
+  - surprise(observation): -log P(observation) — high if unexpected
+  - decay(rate): shrink all alphas (forgetting)
+  - predict(): return (most_likely_category, probability)
+  - confidence(): 0-1 score based on entropy
+  - is_uncertain(threshold): True if confidence below threshold
+
+Math reference: Dirichlet-Categorical conjugacy. Standard active inference.
+"""
+
+from __future__ import annotations
+from dataclasses import dataclass, field
+from typing import Optional, Iterable
+import math
+import time
+
+
+# Numerical floor for alphas — never let any go fully to zero
+ALPHA_FLOOR = 1e-6
+
+# Default prior alpha for new categories — small, expressing uncertainty
+DEFAULT_PRIOR_ALPHA = 1.0
+
+
+@dataclass
+class CategoricalBelief:
+    """A belief over discrete categories, parameterized as a Dirichlet."""
+    
+    name: str
+    alphas: dict[str, float] = field(default_factory=dict)
+    last_update: float = field(default_factory=time.time)
+    n_updates: int = 0
+    
+    def __post_init__(self):
+        # Normalize any negative alphas to floor
+        for cat in self.alphas:
+            if self.alphas[cat] < ALPHA_FLOOR:
+                self.alphas[cat] = ALPHA_FLOOR
+    
+    def _ensure_category(self, category: str) -> None:
+        """Create the category if it doesn't exist yet, with prior alpha."""
+        if category not in self.alphas:
+            self.alphas[category] = DEFAULT_PRIOR_ALPHA
+    
+    def total_alpha(self) -> float:
+        """Sum of all alphas. High = confident, low = uncertain."""
+        if not self.alphas:
+            return 0.0
+        return sum(self.alphas.values())
+    
+    def probabilities(self) -> dict[str, float]:
+        """Return current probability distribution over all categories."""
+        total = self.total_alpha()
+        if total <= 0:
+            return {cat: 0.0 for cat in self.alphas}
+        return {cat: alpha / total for cat, alpha in self.alphas.items()}
+    
+    def update(self, category: str, evidence_weight: float = 1.0) -> float:
+        """
+        Bayesian update: add evidence_weight to the alpha of `category`.
+        Returns surprise (free energy contribution) of this evidence.
+        
+        evidence_weight=1.0 represents a single confident observation.
+        evidence_weight=10.0 represents very strong evidence.
+        evidence_weight=0.1 represents weak/uncertain evidence.
+        """
+        if evidence_weight < 0:
+            raise ValueError(f"evidence_weight must be >= 0, got {evidence_weight}")
+        
+        self._ensure_category(category)
+        
+        # Compute surprise BEFORE updating
+        surprise_value = self.surprise(category)
+        
+        # Dirichlet update — just add to the alpha
+        self.alphas[category] += evidence_weight
+        self.last_update = time.time()
+        self.n_updates += 1
+        
+        return surprise_value
+    
+    def surprise(self, observation: str) -> float:
+        """
+        -log P(observation): how surprising is this category right now?
+        
+        Categories with low probability produce high surprise.
+        Unknown categories (never seen before) produce maximum surprise.
+        """
+        total = self.total_alpha()
+        if total <= 0 or observation not in self.alphas:
+            # Maximum surprise — we have no information about this category
+            return float('inf') if observation not in self.alphas else 0.0
+        
+        prob = self.alphas[observation] / total
+        if prob <= 0:
+            return float('inf')
+        return -math.log(prob)
+    
+    def decay(self, rate: float = 0.99) -> None:
+        """
+        Decay all alphas — forgetting. Categories slowly equalize over time.
+        """
+        if not 0 < rate <= 1:
+            raise ValueError(f"decay rate must be in (0, 1], got {rate}")
+        for cat in self.alphas:
+            self.alphas[cat] = max(ALPHA_FLOOR, self.alphas[cat] * rate)
+    
+    def predict(self) -> tuple[Optional[str], float]:
+        """
+        Return (most_likely_category, its_probability).
+        Returns (None, 0.0) if no categories yet.
+        """
+        if not self.alphas:
+            return (None, 0.0)
+        
+        probs = self.probabilities()
+        best_cat = max(probs, key=probs.get)
+        return (best_cat, probs[best_cat])
+    
+    def entropy(self) -> float:
+        """
+        Shannon entropy of the current distribution.
+        High entropy = uncertain (close to uniform).
+        Low entropy = confident (concentrated on one category).
+        """
+        probs = self.probabilities()
+        if not probs:
+            return 0.0
+        h = 0.0
+        for p in probs.values():
+            if p > 0:
+                h -= p * math.log(p)
+        return h
+    
+    def confidence(self) -> float:
+        """
+        0-1 confidence score derived from entropy.
+        
+        Returns 1 - (entropy / max_possible_entropy).
+        Uniform distribution → confidence near 0.
+        Concentrated distribution → confidence near 1.
+        """
+        if not self.alphas or len(self.alphas) <= 1:
+            # Single category or no categories — confidence is just based on
+            # how many updates we've had.
+            return min(1.0, self.n_updates / 10.0)
+        
+        max_entropy = math.log(len(self.alphas))
+        if max_entropy <= 0:
+            return 1.0
+        
+        normalized_entropy = self.entropy() / max_entropy
+        return max(0.0, min(1.0, 1.0 - normalized_entropy))
+    
+    def is_uncertain(self, threshold: float = 0.5) -> bool:
+        """True if confidence is below threshold."""
+        return self.confidence() < threshold
+    
+    def top_k(self, k: int = 3) -> list[tuple[str, float]]:
+        """Return top-k categories by probability, descending."""
+        probs = self.probabilities()
+        sorted_cats = sorted(probs.items(), key=lambda x: x[1], reverse=True)
+        return sorted_cats[:k]
+    
+    def __repr__(self) -> str:
+        if not self.alphas:
+            return f"CategoricalBelief({self.name!r}: empty, n={self.n_updates})"
+        
+        top = self.top_k(3)
+        top_str = ", ".join(f"{c}={p:.2f}" for c, p in top)
+        conf = self.confidence()
+        return (
+            f"CategoricalBelief({self.name!r}: "
+            f"[{top_str}], confidence={conf:.2f}, n={self.n_updates})"
+        )
