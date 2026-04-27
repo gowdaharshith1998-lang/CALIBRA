@@ -37,7 +37,11 @@ from brain.core.network import BeliefNetwork
 
 
 # Bump this if the file format changes in a backward-incompatible way
-FORMAT_VERSION = 1
+# Format version. v2 added prior_mu/prior_tau/log_likelihood_sum to Belief
+# and prior_alphas/log_likelihood_sum to CategoricalBelief, for textbook
+# variational free energy. v1 files load with priors snapshotted from
+# their loaded state (original prior is unrecoverable from v1 data).
+FORMAT_VERSION = 2
 
 
 def _belief_to_dict(belief) -> dict:
@@ -50,6 +54,10 @@ def _belief_to_dict(belief) -> dict:
             "tau": belief.tau,
             "last_update": belief.last_update,
             "n_updates": belief.n_updates,
+            # v2 fields — prior snapshot + accuracy stat for free energy
+            "prior_mu": belief.prior_mu,
+            "prior_tau": belief.prior_tau,
+            "log_likelihood_sum": belief.log_likelihood_sum,
         }
     elif isinstance(belief, CategoricalBelief):
         return {
@@ -58,6 +66,9 @@ def _belief_to_dict(belief) -> dict:
             "alphas": dict(belief.alphas),  # defensive copy
             "last_update": belief.last_update,
             "n_updates": belief.n_updates,
+            # v2 fields — prior snapshot + accuracy stat for free energy
+            "prior_alphas": dict(belief.prior_alphas),
+            "log_likelihood_sum": belief.log_likelihood_sum,
         }
     else:
         raise TypeError(f"Unknown belief type: {type(belief).__name__}")
@@ -67,19 +78,35 @@ def _dict_to_belief(d: dict):
     """Deserialize a single belief dict back into the right class."""
     btype = d.get("type")
     if btype == "Belief":
+        # v2 fields default to current state if absent (loading a v1 file).
+        # Original prior is unrecoverable from v1 data — snapshotting current
+        # state means free energy is computed from this load forward.
+        prior_mu = d.get("prior_mu", d["mu"])
+        prior_tau = d.get("prior_tau", d["tau"])
+        log_likelihood_sum = d.get("log_likelihood_sum", 0.0)
         return Belief(
             name=d["name"],
             mu=d["mu"],
             tau=d["tau"],
             last_update=d["last_update"],
             n_updates=d["n_updates"],
+            prior_mu=prior_mu,
+            prior_tau=prior_tau,
+            log_likelihood_sum=log_likelihood_sum,
         )
     elif btype == "CategoricalBelief":
+        # v2 fields default to current state if absent (v1 file).
+        # If prior_alphas is missing, __post_init__ will snapshot the
+        # current alphas as the prior automatically (see CategoricalBelief).
+        prior_alphas = dict(d.get("prior_alphas", d["alphas"]))
+        log_likelihood_sum = d.get("log_likelihood_sum", 0.0)
         return CategoricalBelief(
             name=d["name"],
             alphas=dict(d["alphas"]),
             last_update=d["last_update"],
             n_updates=d["n_updates"],
+            prior_alphas=prior_alphas,
+            log_likelihood_sum=log_likelihood_sum,
         )
     else:
         raise ValueError(f"Unknown belief type in saved data: {btype!r}")
