@@ -151,6 +151,182 @@ def most_uncertain_beliefs(
 
 
 # ─────────────────────────────────────────────────────────────────
+# Proper variational free energy (Week 3-4 fix — Stage 4 of free-energy fix)
+# 
+# F = KL(posterior || prior) - mean_log_likelihood
+# 
+# Lower F = better. F goes negative when accuracy outweighs complexity
+# (evidence well-supports the belief, no over-commitment). F goes positive
+# when belief moved far from prior without being supported by evidence.
+#
+# Requires Stages 1-3: priors snapshotted on Belief/CategoricalBelief,
+# log_likelihood_sum accumulated during update(), persistence v2.
+# ─────────────────────────────────────────────────────────────────
+
+
+def _digamma(x: float) -> float:
+    """
+    Numerical approximation of the digamma function ψ(x) = d/dx log Γ(x).
+    
+    Used in Dirichlet KL divergence. Stdlib doesn't include digamma.
+    Uses the recurrence ψ(x+1) = ψ(x) + 1/x to push x into the asymptotic
+    range, then applies the asymptotic series.
+    
+    Accurate to ~10 decimal places for x > 0.
+    """
+    if x <= 0:
+        # Digamma has poles at non-positive integers; we never call it there
+        # in practice (Dirichlet alphas are floored at ALPHA_FLOOR > 0).
+        raise ValueError(f"_digamma requires x > 0, got {x}")
+    
+    result = 0.0
+    # Push x up to at least 6 using the recurrence
+    while x < 6.0:
+        result -= 1.0 / x
+        x += 1.0
+    
+    # Asymptotic expansion for large x
+    inv = 1.0 / x
+    inv2 = inv * inv
+    result += math.log(x) - 0.5 * inv
+    result -= inv2 * (1.0/12.0 - inv2 * (1.0/120.0 - inv2 * 1.0/252.0))
+    return result
+
+
+def _kl_gaussian(mu_q: float, tau_q: float, mu_p: float, tau_p: float) -> float:
+    """
+    KL divergence between two Gaussians: KL(N(mu_q, tau_q) || N(mu_p, tau_p)).
+    
+    tau is precision (1/variance). Closed form:
+      KL = 0.5 * [tau_p*(mu_q - mu_p)^2 + tau_p/tau_q - 1 - log(tau_p/tau_q)]
+    
+    Returns 0.0 when both distributions are uninformative (tau <= EPSILON).
+    """
+    if tau_q <= EPSILON or tau_p <= EPSILON:
+        # Uninformative — KL is undefined / zero by convention
+        return 0.0
+    
+    ratio = tau_p / tau_q
+    return 0.5 * (
+        tau_p * (mu_q - mu_p) ** 2
+        + ratio
+        - 1.0
+        - math.log(ratio)
+    )
+
+
+def _kl_dirichlet(alphas_q: dict, alphas_p: dict) -> float:
+    """
+    KL divergence between two Dirichlets: KL(Dir(alphas_q) || Dir(alphas_p)).
+    
+    Closed form (sums over the union of categories):
+      KL = log Γ(Σα_q) - Σ log Γ(α_q,i)
+         - log Γ(Σα_p) + Σ log Γ(α_p,i)
+         + Σ (α_q,i - α_p,i) * (ψ(α_q,i) - ψ(Σα_q))
+    
+    For categories present in only one distribution, we treat the missing
+    side as having alpha = ALPHA_FLOOR (matches CategoricalBelief behavior).
+    """
+    from brain.core.categorical_belief import ALPHA_FLOOR
+    
+    if not alphas_q or not alphas_p:
+        return 0.0
+    
+    # Union of categories — both distributions need entries for each
+    all_cats = set(alphas_q) | set(alphas_p)
+    
+    a_q = {c: alphas_q.get(c, ALPHA_FLOOR) for c in all_cats}
+    a_p = {c: alphas_p.get(c, ALPHA_FLOOR) for c in all_cats}
+    
+    sum_q = sum(a_q.values())
+    sum_p = sum(a_p.values())
+    
+    # log Γ(Σα_q) - Σ log Γ(α_q,i)
+    term1 = math.lgamma(sum_q) - sum(math.lgamma(a) for a in a_q.values())
+    # -log Γ(Σα_p) + Σ log Γ(α_p,i)
+    term2 = -math.lgamma(sum_p) + sum(math.lgamma(a) for a in a_p.values())
+    # Σ (α_q,i - α_p,i) * (ψ(α_q,i) - ψ(Σα_q))
+    psi_sum_q = _digamma(sum_q)
+    term3 = sum(
+        (a_q[c] - a_p[c]) * (_digamma(a_q[c]) - psi_sum_q)
+        for c in all_cats
+    )
+    
+    return term1 + term2 + term3
+
+
+def belief_free_energy_proper(belief) -> float:
+    """
+    Compute textbook variational free energy of a single belief.
+    
+    F = KL(posterior || prior) - mean_log_likelihood
+    
+    Lower F = better. F = 0 when belief hasn't moved from prior and has no
+    evidence (uninformative state). F < 0 when evidence well-supports the
+    current state. F > 0 when belief moved far from prior without sufficient
+    evidence.
+    
+    Requires Stages 1-2 fields: prior_mu/prior_tau (Belief),
+    prior_alphas (CategoricalBelief), log_likelihood_sum (both).
+    """
+    if isinstance(belief, Belief):
+        # Uninformative (never updated) — F = 0
+        if belief.tau <= EPSILON or belief.n_updates == 0:
+            return 0.0
+        
+        complexity = _kl_gaussian(
+            belief.mu, belief.tau,
+            belief.prior_mu, belief.prior_tau
+        )
+        # Mean log-likelihood of evidence under current state
+        accuracy = belief.log_likelihood_sum / belief.n_updates
+        return COMPLEXITY_WEIGHT * complexity - accuracy
+    
+    elif isinstance(belief, CategoricalBelief):
+        if not belief.alphas or belief.n_updates == 0:
+            return 0.0
+        
+        complexity = _kl_dirichlet(belief.alphas, belief.prior_alphas)
+        accuracy = belief.log_likelihood_sum / belief.n_updates
+        return COMPLEXITY_WEIGHT * complexity - accuracy
+    
+    else:
+        raise TypeError(f"Unknown belief type: {type(belief).__name__}")
+
+
+def total_free_energy_proper(
+    network: Union[BeliefNetwork, HierarchicalNetwork]
+) -> float:
+    """
+    Total textbook variational free energy across the network.
+    
+    Lower = better. This is the quantity active inference minimizes.
+    """
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+    
+    return sum(belief_free_energy_proper(b) for b in net.beliefs.values())
+
+
+def free_energy_breakdown_proper(
+    network: Union[BeliefNetwork, HierarchicalNetwork]
+) -> dict[str, float]:
+    """Per-belief textbook free energy contributions."""
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+    
+    return {name: belief_free_energy_proper(b) for name, b in net.beliefs.items()}
+
+
+# ─────────────────────────────────────────────────────────────────
 # Backward-compatibility aliases (DEPRECATED — will be removed)
 # These names imply textbook free energy, which this Stage A
 # implementation does NOT correctly compute. Use the *_commitment_score
