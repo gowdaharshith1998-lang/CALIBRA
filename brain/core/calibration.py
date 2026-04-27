@@ -127,10 +127,162 @@ def calibrated_query(
     Returns a CalibrationResult capturing state, confidence, surprise,
     free energy, and reasoning.
 
-    Stage 1: not implemented. Stages 2-3 implement Gaussian and
-    Categorical handling respectively.
+    Stage 2: Gaussian beliefs only. CategoricalBelief raises NotImplementedError
+    until Stage 3.
     """
-    raise NotImplementedError(
-        "calibrated_query() is not implemented yet — "
-        "Stage 2 will add Gaussian support, Stage 3 will add Categorical."
-    )
+    # Resolve the underlying BeliefNetwork (HierarchicalNetwork wraps one)
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+
+    # Branch 1: belief doesn't exist → UNKNOWN
+    if belief_name not in net.beliefs:
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=0.0,
+            surprise=float("nan"),
+            free_energy=0.0,
+            reasoning=f"No belief named {belief_name!r} in the network.",
+        )
+
+    belief = net.beliefs[belief_name]
+
+    # Stage 2 only handles Gaussian Belief. Stage 3 will add Categorical.
+    if isinstance(belief, CategoricalBelief):
+        raise NotImplementedError(
+            f"CategoricalBelief support arrives in Stage 3. "
+            f"Belief {belief_name!r} is categorical."
+        )
+    if not isinstance(belief, Belief):
+        raise TypeError(
+            f"Unknown belief type for {belief_name!r}: {type(belief).__name__}"
+        )
+
+    # Compute the per-belief signals up front so all branches see them.
+    confidence = belief.confidence()
+    # Free energy via the Stage 4 textbook function (defer import to avoid cycle)
+    from brain.core.inference import belief_free_energy_proper
+    free_energy = belief_free_energy_proper(belief)
+
+    # Branch 2: belief exists but has no evidence → UNKNOWN
+    if belief.n_updates == 0:
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=float("nan"),
+            free_energy=free_energy,
+            reasoning=(
+                f"Belief {belief_name!r} exists but has no evidence "
+                f"(n_updates=0). Brain has not yet learned anything about it."
+            ),
+        )
+
+    # Branches 3-4: topic query (no value) — confidence alone decides
+    if value is None:
+        if confidence >= CONFIDENCE_CEILING:
+            return CalibrationResult(
+                state=KnowledgeState.KNOW,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: belief {belief_name!r} has high confidence "
+                    f"({confidence:.3f} >= {CONFIDENCE_CEILING}). "
+                    f"Brain has an answer."
+                ),
+            )
+        elif confidence <= CONFIDENCE_FLOOR:
+            return CalibrationResult(
+                state=KnowledgeState.UNKNOWN,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: belief {belief_name!r} has very low "
+                    f"confidence ({confidence:.3f} <= {CONFIDENCE_FLOOR}). "
+                    f"Brain should not commit to an answer."
+                ),
+            )
+        else:
+            return CalibrationResult(
+                state=KnowledgeState.UNCERTAIN,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: belief {belief_name!r} has middling "
+                    f"confidence ({confidence:.3f}). Brain has an opinion "
+                    f"but should hedge."
+                ),
+            )
+
+    # Branch 5: claim query — value provided. Validate type matches belief.
+    if not isinstance(value, (int, float)):
+        raise TypeError(
+            f"Gaussian belief {belief_name!r} expects numeric value; "
+            f"got {type(value).__name__}: {value!r}"
+        )
+    value = float(value)
+
+    # Compute surprise of the claimed value under the current belief.
+    # surprise = -log p(value | belief). Already implemented on Belief.
+    surprise = belief.surprise(value)
+
+    # Decide based on confidence × surprise
+    if confidence >= CONFIDENCE_CEILING:
+        if surprise <= HIGH_SURPRISE_THRESHOLD:
+            # Confident AND claim agrees → KNOW
+            return CalibrationResult(
+                state=KnowledgeState.KNOW,
+                confidence=confidence,
+                surprise=surprise,
+                free_energy=free_energy,
+                reasoning=(
+                    f"Confident (confidence={confidence:.3f}) and claim "
+                    f"agrees (surprise={surprise:.3f} <= "
+                    f"{HIGH_SURPRISE_THRESHOLD})."
+                ),
+            )
+        else:
+            # Confident but claim contradicts → UNKNOWN
+            return CalibrationResult(
+                state=KnowledgeState.UNKNOWN,
+                confidence=confidence,
+                surprise=surprise,
+                free_energy=free_energy,
+                reasoning=(
+                    f"Confident (confidence={confidence:.3f}) but claim "
+                    f"contradicts (surprise={surprise:.3f} > "
+                    f"{HIGH_SURPRISE_THRESHOLD}). Brain disagrees and "
+                    f"should not endorse the claim."
+                ),
+            )
+    elif confidence <= CONFIDENCE_FLOOR:
+        # Too little evidence — UNKNOWN regardless of surprise
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=surprise,
+            free_energy=free_energy,
+            reasoning=(
+                f"Belief {belief_name!r} too weak "
+                f"(confidence={confidence:.3f} <= {CONFIDENCE_FLOOR}) "
+                f"to commit on claim."
+            ),
+        )
+    else:
+        # Middling confidence — UNCERTAIN
+        return CalibrationResult(
+            state=KnowledgeState.UNCERTAIN,
+            confidence=confidence,
+            surprise=surprise,
+            free_energy=free_energy,
+            reasoning=(
+                f"Middling confidence ({confidence:.3f}). "
+                f"Brain has an opinion (surprise={surprise:.3f}) but "
+                f"should hedge."
+            ),
+        )
