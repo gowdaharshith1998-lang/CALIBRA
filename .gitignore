@@ -21,3 +21,6 @@ Thumbs.db
 
 # Temp
 *.tmp
+__pycache__/
+*.pyc
+curiosity_demo_state.json
