@@ -42,12 +42,24 @@ class CategoricalBelief:
     alphas: dict[str, float] = field(default_factory=dict)
     last_update: float = field(default_factory=time.time)
     n_updates: int = 0
+    # Prior snapshot — captured at construction. Used for textbook
+    # variational free energy: F = KL(posterior || prior) - accuracy.
+    prior_alphas: dict[str, float] = field(default_factory=dict)
+    # Rolling sum of log p(evidence_i | state_i) over all updates.
+    # Used as the accuracy term in F. Skips infinite log-likelihoods
+    # (unknown categories) to avoid corrupting the stat.
+    log_likelihood_sum: float = 0.0
     
     def __post_init__(self):
         # Normalize any negative alphas to floor
         for cat in self.alphas:
             if self.alphas[cat] < ALPHA_FLOOR:
                 self.alphas[cat] = ALPHA_FLOOR
+        # Snapshot the prior on first construction.
+        # If prior_alphas was passed in (e.g. from persistence), keep it.
+        # Otherwise, snapshot whatever alphas we have right now.
+        if not self.prior_alphas:
+            self.prior_alphas = dict(self.alphas)
     
     def _ensure_category(self, category: str) -> None:
         """Create the category if it doesn't exist yet, with prior alpha."""
@@ -83,6 +95,12 @@ class CategoricalBelief:
         
         # Compute surprise BEFORE updating
         surprise_value = self.surprise(category)
+        
+        # Track log-likelihood for the accuracy term in textbook free energy.
+        # surprise() returns -log p, so log p = -surprise. Skip infinities
+        # (unknown categories) to avoid corrupting the rolling stat.
+        if math.isfinite(surprise_value):
+            self.log_likelihood_sum += -surprise_value
         
         # Dirichlet update — just add to the alpha
         self.alphas[category] += evidence_weight
