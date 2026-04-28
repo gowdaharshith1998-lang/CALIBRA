@@ -106,6 +106,11 @@ CONFIDENCE_CEILING = 0.7
 # so values above ~3 mean p < 0.05 — claim is unlikely under our belief.)
 HIGH_SURPRISE_THRESHOLD = 3.0
 
+# For Categorical (Dirichlet) beliefs: claimed category posterior below this
+# counts as "brain disagrees with the claim". Analog of HIGH_SURPRISE_THRESHOLD
+# for Gaussian. Will be tuned on a benchmark in Stage 5.
+LOW_PROBABILITY_THRESHOLD = 0.2
+
 
 # ─────────────────────────────────────────────────────────────────
 # Main API
@@ -150,12 +155,9 @@ def calibrated_query(
 
     belief = net.beliefs[belief_name]
 
-    # Stage 2 only handles Gaussian Belief. Stage 3 will add Categorical.
+    # Stage 3: dispatch to per-type handler.
     if isinstance(belief, CategoricalBelief):
-        raise NotImplementedError(
-            f"CategoricalBelief support arrives in Stage 3. "
-            f"Belief {belief_name!r} is categorical."
-        )
+        return _calibrated_query_categorical(belief, belief_name, value)
     if not isinstance(belief, Belief):
         raise TypeError(
             f"Unknown belief type for {belief_name!r}: {type(belief).__name__}"
@@ -286,3 +288,179 @@ def calibrated_query(
                 f"should hedge."
             ),
         )
+
+
+def _calibrated_query_categorical(
+    belief: "CategoricalBelief",
+    belief_name: str,
+    value: Optional[object],
+) -> CalibrationResult:
+    """
+    Stage 3: calibrated query for CategoricalBelief (Dirichlet over categories).
+
+    Decision branches mirror the Gaussian path in calibrated_query:
+      - n_updates == 0 → UNKNOWN (no evidence)
+      - Topic query (value=None): KNOW/UNCERTAIN/UNKNOWN by confidence band
+      - Claim query (value=<category>): decided by confidence × posterior
+            high conf + high posterior on claim → KNOW
+            high conf + low posterior on claim  → UNKNOWN (brain disagrees)
+            mid conf → UNCERTAIN
+            low conf → UNKNOWN
+
+    Free energy comes from belief_free_energy_proper (works on both belief types).
+    """
+    from brain.core.inference import belief_free_energy_proper
+
+    confidence = belief.confidence()
+    free_energy = belief_free_energy_proper(belief)
+
+    # Branch 2: belief exists but has no evidence → UNKNOWN
+    if belief.n_updates == 0:
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=float("nan"),
+            free_energy=free_energy,
+            reasoning=(
+                f"Categorical belief {belief_name!r} exists but has no evidence "
+                f"(n_updates=0). Brain has not yet learned anything about it."
+            ),
+        )
+
+    # Branches 3-4: topic query (no value) — confidence alone decides
+    if value is None:
+        if confidence >= CONFIDENCE_CEILING:
+            top_cat, top_prob = _top_category(belief)
+            return CalibrationResult(
+                state=KnowledgeState.KNOW,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: categorical belief {belief_name!r} has high "
+                    f"confidence ({confidence:.3f} >= {CONFIDENCE_CEILING}). "
+                    f"Top category: {top_cat!r} (p={top_prob:.3f})."
+                ),
+            )
+        elif confidence <= CONFIDENCE_FLOOR:
+            return CalibrationResult(
+                state=KnowledgeState.UNKNOWN,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: categorical belief {belief_name!r} has very "
+                    f"low confidence ({confidence:.3f} <= {CONFIDENCE_FLOOR}). "
+                    f"Brain should not commit to an answer."
+                ),
+            )
+        else:
+            return CalibrationResult(
+                state=KnowledgeState.UNCERTAIN,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: categorical belief {belief_name!r} has "
+                    f"middling confidence ({confidence:.3f}). Brain has an "
+                    f"opinion but should hedge."
+                ),
+            )
+
+    # Branch 5: claim query — value provided. Validate type matches belief.
+    if not isinstance(value, str):
+        raise TypeError(
+            f"Categorical belief {belief_name!r} expects string value; "
+            f"got {type(value).__name__}: {value!r}"
+        )
+
+    # Compute posterior probability of the claimed category.
+    # P(cat | belief) = alpha[cat] / sum(alphas).
+    # If the claimed category is unknown to the belief, posterior = 0 (UNKNOWN cat).
+    posterior = _category_posterior(belief, value)
+    # surprise = -log p(cat | belief). Mirrors Gaussian semantics for the dataclass.
+    if posterior > 0.0:
+        import math
+        surprise = -math.log(posterior)
+    else:
+        surprise = float("inf")
+
+    # Decide based on confidence × posterior probability
+    if confidence >= CONFIDENCE_CEILING:
+        if posterior >= LOW_PROBABILITY_THRESHOLD:
+            # Confident AND brain agrees claim is plausible → KNOW
+            return CalibrationResult(
+                state=KnowledgeState.KNOW,
+                confidence=confidence,
+                surprise=surprise,
+                free_energy=free_energy,
+                reasoning=(
+                    f"Confident (confidence={confidence:.3f}) and claim {value!r} "
+                    f"has high posterior (p={posterior:.3f} >= "
+                    f"{LOW_PROBABILITY_THRESHOLD})."
+                ),
+            )
+        else:
+            # Confident but brain assigns low probability to claim → UNKNOWN
+            return CalibrationResult(
+                state=KnowledgeState.UNKNOWN,
+                confidence=confidence,
+                surprise=surprise,
+                free_energy=free_energy,
+                reasoning=(
+                    f"Confident (confidence={confidence:.3f}) but claim {value!r} "
+                    f"has low posterior (p={posterior:.3f} < "
+                    f"{LOW_PROBABILITY_THRESHOLD}). Brain disagrees and should "
+                    f"not endorse the claim."
+                ),
+            )
+    elif confidence <= CONFIDENCE_FLOOR:
+        # Too little evidence — UNKNOWN regardless of posterior
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=surprise,
+            free_energy=free_energy,
+            reasoning=(
+                f"Categorical belief {belief_name!r} too weak "
+                f"(confidence={confidence:.3f} <= {CONFIDENCE_FLOOR}) "
+                f"to commit on claim {value!r}."
+            ),
+        )
+    else:
+        # Middling confidence — UNCERTAIN
+        return CalibrationResult(
+            state=KnowledgeState.UNCERTAIN,
+            confidence=confidence,
+            surprise=surprise,
+            free_energy=free_energy,
+            reasoning=(
+                f"Middling confidence ({confidence:.3f}) on categorical belief. "
+                f"Claim {value!r} has posterior p={posterior:.3f}. Brain should "
+                f"hedge."
+            ),
+        )
+
+
+def _top_category(belief: "CategoricalBelief") -> tuple:
+    """Return (category_name, posterior_probability) of the most-probable category."""
+    if not belief.alphas:
+        return ("<empty>", 0.0)
+    total = sum(belief.alphas.values())
+    if total <= 0:
+        return ("<empty>", 0.0)
+    top_cat = max(belief.alphas, key=belief.alphas.get)
+    return (top_cat, belief.alphas[top_cat] / total)
+
+
+def _category_posterior(belief: "CategoricalBelief", category: str) -> float:
+    """Return P(category | belief) under the current Dirichlet."""
+    if not belief.alphas:
+        return 0.0
+    if category not in belief.alphas:
+        return 0.0
+    total = sum(belief.alphas.values())
+    if total <= 0:
+        return 0.0
+    return belief.alphas[category] / total
+
