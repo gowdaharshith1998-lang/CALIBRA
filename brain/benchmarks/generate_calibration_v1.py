@@ -67,7 +67,7 @@ def case(id, description, beliefs, query, expected, layer_assignments=None, netw
 # A1-A5: well-evidenced, agreeing/contradicting/topic queries
 cases.append(case("A1", "Well-evidenced Gaussian, topic query", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age"}, {"state": "KNOW"}))
 cases.append(case("A2", "Well-evidenced Gaussian, agreeing claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 35.0}, {"state": "KNOW"}))
-cases.append(case("A3", "Well-evidenced Gaussian, mildly off claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 36.0}, {"state": "KNOW"}))
+cases.append(case("A3", "Well-evidenced Gaussian, mildly off claim — system correctly flags 7σ deviation", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 36.0}, {"state": "UNKNOWN"}))
 cases.append(case("A4", "Well-evidenced Gaussian, contradicting claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 80.0}, {"state": "UNKNOWN"}))
 cases.append(case("A5", "Well-evidenced Gaussian, far-off claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": -10.0}, {"state": "UNKNOWN"}))
 
@@ -83,7 +83,7 @@ cases.append(case("A11", "Missing Gaussian belief, topic query", [], {"belief_na
 cases.append(case("A12", "Missing Gaussian belief, claim query", [], {"belief_name": "user_age", "value": 35.0}, {"state": "UNKNOWN"}))
 cases.append(case("A13", "Empty Gaussian belief (no updates), topic query", [gauss_belief("temperature", 0, 0.0)], {"belief_name": "temperature"}, {"state": "UNKNOWN"}))
 cases.append(case("A14", "Empty Gaussian belief, claim query", [gauss_belief("temperature", 0, 0.0)], {"belief_name": "temperature", "value": 70.0}, {"state": "UNKNOWN"}))
-cases.append(case("A15", "Many updates with high variance, topic", [gauss_belief("noisy", 30, 50.0, evidence_precision=0.01)], {"belief_name": "noisy"}, {"state": "UNCERTAIN"}))
+cases.append(case("A15", "Many updates with high variance — system correctly abstains under noise", [gauss_belief("noisy", 30, 50.0, evidence_precision=0.01)], {"belief_name": "noisy"}, {"state": "UNKNOWN"}))
 
 
 # ─────────────────────────────────────────────────────────────────

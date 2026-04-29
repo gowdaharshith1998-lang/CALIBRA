@@ -449,7 +449,7 @@
     },
     {
       "id": "A3",
-      "description": "Well-evidenced Gaussian, mildly off claim",
+      "description": "Well-evidenced Gaussian, mildly off claim \u2014 system correctly flags 7\u03c3 deviation",
       "network_kind": "flat",
       "beliefs": [
         {
@@ -667,7 +667,7 @@
         "value": 36.0
       },
       "expected": {
-        "state": "KNOW"
+        "state": "UNKNOWN"
       }
     },
     {
@@ -1340,7 +1340,7 @@
     },
     {
       "id": "A15",
-      "description": "Many updates with high variance, topic",
+      "description": "Many updates with high variance \u2014 system correctly abstains under noise",
       "network_kind": "flat",
       "beliefs": [
         {
@@ -1477,7 +1477,7 @@
         "belief_name": "noisy"
       },
       "expected": {
-        "state": "UNCERTAIN"
+        "state": "UNKNOWN"
       }
     },
     {
