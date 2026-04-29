@@ -16,7 +16,7 @@ import pytest
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
-from brain.llm.client import SmolLM2Client, ChatResponse
+from brain.llm.client import LocalLLMClient, ChatResponse
 
 
 # Module-level client — model loads once, tests reuse it.
@@ -27,14 +27,14 @@ _shared_client = None
 def get_client():
     global _shared_client
     if _shared_client is None:
-        _shared_client = SmolLM2Client(max_new_tokens=20)
+        _shared_client = LocalLLMClient(max_new_tokens=20)
     return _shared_client
 
 
 class TestClientLifecycle:
     def test_import_does_not_load(self):
         """Constructing a client doesn't load the model."""
-        client = SmolLM2Client()
+        client = LocalLLMClient()
         assert not client.is_loaded()
 
     def test_chat_loads_model(self):
@@ -89,7 +89,7 @@ class TestMaxNewTokens:
         assert r.tokens_out <= 3
 
     def test_max_new_tokens_defaults_from_constructor(self):
-        client = SmolLM2Client(max_new_tokens=4)
+        client = LocalLLMClient(max_new_tokens=4)
         r = client.chat([{"role": "user", "content": "Tell me a long story."}])
         assert r.tokens_out <= 4
 

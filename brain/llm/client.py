@@ -1,8 +1,12 @@
 """
-SmolLM2 client — minimal chat interface for Calibra integration.
+Local LLM client — minimal chat interface for Calibra integration.
 
-Wraps HuggingFaceTB/SmolLM2-360M-Instruct in a clean message-based API.
-Lazy-loads the model on first use so import is cheap.
+Wraps a HuggingFace causal LM in a clean message-based API. Lazy-loads
+the model on first use so import is cheap.
+
+Default model: microsoft/Phi-4-mini-instruct (3.8B parameters, MIT license).
+Selected for Phase 3 because it offers significantly stronger reasoning
+than SmolLM2-360M while still running on CPU with ~8GB RAM available.
 
 Used by:
   - brain/llm/gated_generation.py (Phase 3b): belief-gated chat
@@ -10,15 +14,17 @@ Used by:
   - test_llm_client.py: unit tests
 
 Usage:
-    client = SmolLM2Client()
+    client = LocalLLMClient()
     response = client.chat([
         {"role": "system", "content": "You are a concise assistant."},
         {"role": "user", "content": "What is the capital of France?"},
     ])
     # response.text == "Paris"
-    # response.tokens_in == 42
-    # response.tokens_out == 1
-    # response.elapsed_s == 0.2
+    # response.tokens_in, response.tokens_out, response.elapsed_s reported
+
+Backwards compatibility:
+    SmolLM2Client is preserved as a deprecated alias for LocalLLMClient
+    so existing imports continue to work.
 """
 
 from __future__ import annotations
@@ -27,7 +33,7 @@ from typing import Optional
 import time
 
 
-DEFAULT_MODEL = "HuggingFaceTB/SmolLM2-360M-Instruct"
+DEFAULT_MODEL = "microsoft/Phi-4-mini-instruct"
 
 
 @dataclass
@@ -46,15 +52,17 @@ class ChatResponse:
         )
 
 
-class SmolLM2Client:
+class LocalLLMClient:
     """
-    Minimal SmolLM2 chat client.
+    Minimal local-LLM chat client.
 
     Lazy-loads the model on first chat() call. Subsequent calls reuse
-    the loaded model.
+    the loaded model. Uses transformers' built-in implementation
+    (trust_remote_code=False) for safety and compatibility with newer
+    transformers releases.
 
     Args:
-        model_name: HuggingFace model ID (default: SmolLM2-360M-Instruct)
+        model_name: HuggingFace model ID (default: microsoft/Phi-4-mini-instruct)
         max_new_tokens: cap on generation length per call (default: 256)
         temperature: 0.0 = greedy (deterministic), >0 = sampling
     """
@@ -78,8 +86,19 @@ class SmolLM2Client:
         # Defer import so module import is cheap
         from transformers import AutoTokenizer, AutoModelForCausalLM
 
-        self._tok = AutoTokenizer.from_pretrained(self.model_name)
-        self._model = AutoModelForCausalLM.from_pretrained(self.model_name)
+        # trust_remote_code=False forces transformers to use its built-in
+        # implementation. Phi-4 family is supported natively since 4.49;
+        # Microsoft's repo also ships custom modeling_phi3.py which has
+        # known incompatibility with transformers >= 4.54 (LossKwargs
+        # import error). The built-in path avoids that bug entirely.
+        self._tok = AutoTokenizer.from_pretrained(
+            self.model_name,
+            trust_remote_code=False,
+        )
+        self._model = AutoModelForCausalLM.from_pretrained(
+            self.model_name,
+            trust_remote_code=False,
+        )
         self._model.eval()
 
     def chat(
@@ -134,3 +153,8 @@ class SmolLM2Client:
     def is_loaded(self) -> bool:
         """True if the model has been loaded into memory."""
         return self._model is not None
+
+
+# Backwards-compatible alias for code that imported the old name.
+# New code should use LocalLLMClient directly.
+SmolLM2Client = LocalLLMClient
