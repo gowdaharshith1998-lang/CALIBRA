@@ -1,0 +1,7924 @@
+{
+  "version": 1,
+  "n_cases": 60,
+  "cases": [
+    {
+      "id": "A1",
+      "description": "Well-evidenced Gaussian, topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "user_age",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "A2",
+      "description": "Well-evidenced Gaussian, agreeing claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "user_age",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age",
+        "value": 35.0
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "A3",
+      "description": "Well-evidenced Gaussian, mildly off claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "user_age",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age",
+        "value": 36.0
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "A4",
+      "description": "Well-evidenced Gaussian, contradicting claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "user_age",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age",
+        "value": 80.0
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "A5",
+      "description": "Well-evidenced Gaussian, far-off claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "user_age",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            },
+            {
+              "value": 35.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age",
+        "value": -10.0
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "A6",
+      "description": "Weakly-evidenced Gaussian, topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "temperature",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 70.0,
+              "precision": 1.0
+            },
+            {
+              "value": 70.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "temperature"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "A7",
+      "description": "Weakly-evidenced Gaussian, agreeing claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "temperature",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 70.0,
+              "precision": 1.0
+            },
+            {
+              "value": 70.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "temperature",
+        "value": 70.0
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "A8",
+      "description": "Weakly-evidenced Gaussian, off claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "temperature",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 70.0,
+              "precision": 1.0
+            },
+            {
+              "value": 70.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "temperature",
+        "value": 90.0
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "A9",
+      "description": "Single observation, topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "score",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 50.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "score"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "A10",
+      "description": "Three observations, topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "rating",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 4.0,
+              "precision": 1.0
+            },
+            {
+              "value": 4.0,
+              "precision": 1.0
+            },
+            {
+              "value": 4.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "rating"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "A11",
+      "description": "Missing Gaussian belief, topic query",
+      "network_kind": "flat",
+      "beliefs": [],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "A12",
+      "description": "Missing Gaussian belief, claim query",
+      "network_kind": "flat",
+      "beliefs": [],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_age",
+        "value": 35.0
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "A13",
+      "description": "Empty Gaussian belief (no updates), topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "temperature",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "temperature"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "A14",
+      "description": "Empty Gaussian belief, claim query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "temperature",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "temperature",
+        "value": 70.0
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "A15",
+      "description": "Many updates with high variance, topic",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "noisy",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            },
+            {
+              "value": 50.0,
+              "precision": 0.01
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "noisy"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "B1",
+      "description": "Well-evidenced Categorical, topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "B2",
+      "description": "Well-evidenced Categorical, agreeing claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "en"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "B3",
+      "description": "Well-evidenced Categorical, contradicting claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "fr"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "B4",
+      "description": "Binary categorical strongly toward one, topic",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_tone",
+          "alphas": {
+            "formal": 1.0,
+            "casual": 1.0
+          },
+          "updates": [
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual",
+            "casual"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_tone"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "B5",
+      "description": "Three-way well-evidenced, contradicting claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "favorite_color",
+          "alphas": {
+            "red": 1.0,
+            "green": 1.0,
+            "blue": 1.0
+          },
+          "updates": [
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue",
+            "blue"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "favorite_color",
+        "value": "red"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "B6",
+      "description": "Weakly-evidenced Categorical, topic query",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "B7",
+      "description": "Weakly-evidenced Categorical, agreeing claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "en"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "B8",
+      "description": "Weakly-evidenced Categorical, off claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "fr"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "B9",
+      "description": "Single observation Categorical, topic",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_tone",
+          "alphas": {
+            "formal": 1.0,
+            "casual": 1.0
+          },
+          "updates": [
+            "casual"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_tone"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "B10",
+      "description": "Three observations Categorical, topic",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "favorite_color",
+          "alphas": {
+            "red": 1.0,
+            "green": 1.0,
+            "blue": 1.0
+          },
+          "updates": [
+            "red",
+            "red",
+            "red"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "favorite_color"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "B11",
+      "description": "Missing Categorical, topic",
+      "network_kind": "flat",
+      "beliefs": [],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "B12",
+      "description": "Missing Categorical, claim",
+      "network_kind": "flat",
+      "beliefs": [],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "en"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "B13",
+      "description": "Empty Categorical (no updates), topic",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": []
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "B14",
+      "description": "Empty Categorical, claim",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": []
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "en"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "B15",
+      "description": "Well-evidenced Categorical, claim of unknown category",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "user_lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "user_lang",
+        "value": "ja"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "C1",
+      "description": "HierarchicalNet memory belief, well-evidenced topic",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory"
+      },
+      "query": {
+        "belief_name": "memory:e1"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C2",
+      "description": "HierarchicalNet memory belief, agreeing claim",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory"
+      },
+      "query": {
+        "belief_name": "memory:e1",
+        "value": 5.0
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C3",
+      "description": "HierarchicalNet memory belief, contradicting claim",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory"
+      },
+      "query": {
+        "belief_name": "memory:e1",
+        "value": 50.0
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "C4",
+      "description": "HierarchicalNet weak memory belief, topic",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory"
+      },
+      "query": {
+        "belief_name": "memory:e1"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "C5",
+      "description": "HierarchicalNet missing memory belief",
+      "network_kind": "hierarchical",
+      "beliefs": [],
+      "layer_assignments": {},
+      "query": {
+        "belief_name": "memory:missing"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "C6",
+      "description": "HierarchicalNet concept belief, well-evidenced topic",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "concept:routine"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C7",
+      "description": "HierarchicalNet concept belief, agreeing claim",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "concept:routine",
+        "value": 3.0
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C8",
+      "description": "HierarchicalNet concept Categorical, well-evidenced",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "concept:lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "concept:lang": "concept"
+      },
+      "query": {
+        "belief_name": "concept:lang"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C9",
+      "description": "HierarchicalNet weak concept belief, topic",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "concept:routine"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "C10",
+      "description": "HierarchicalNet empty concept belief, topic",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        }
+      ],
+      "layer_assignments": {
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "concept:routine"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "C11",
+      "description": "Mixed hierarchy, query memory belief",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "memory:e1"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C12",
+      "description": "Mixed hierarchy, query concept belief",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "concept:routine"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C13",
+      "description": "Mixed hierarchy, query unknown belief",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "doesnt_exist"
+      },
+      "expected": {
+        "state": "UNKNOWN"
+      }
+    },
+    {
+      "id": "C14",
+      "description": "Mixed hierarchy categorical, query memory",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "categorical",
+          "name": "memory:lang",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:lang": "memory",
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "memory:lang"
+      },
+      "expected": {
+        "state": "KNOW"
+      }
+    },
+    {
+      "id": "C15",
+      "description": "Mixed hierarchy weak memory, well-evidenced concept",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:routine",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "concept:routine": "concept"
+      },
+      "query": {
+        "belief_name": "memory:e1"
+      },
+      "expected": {
+        "state": "UNCERTAIN"
+      }
+    },
+    {
+      "id": "D1",
+      "description": "Prefix query, all beliefs well-evidenced",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "auth:login",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "auth:logout",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "auth:signin",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "prefix": "auth:"
+      },
+      "expected": {
+        "state": "KNOW",
+        "n_beliefs_matched": 3
+      }
+    },
+    {
+      "id": "D2",
+      "description": "Prefix query, mixed strong and empty",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "auth:login",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "auth:logout",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "auth:signin",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "prefix": "auth:"
+      },
+      "expected": {
+        "state": "UNCERTAIN",
+        "n_beliefs_matched": 3
+      }
+    },
+    {
+      "id": "D3",
+      "description": "Prefix query, all empty",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "auth:login",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        },
+        {
+          "kind": "gaussian",
+          "name": "auth:logout",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "prefix": "auth:"
+      },
+      "expected": {
+        "state": "UNKNOWN",
+        "n_beliefs_matched": 2
+      }
+    },
+    {
+      "id": "D4",
+      "description": "Prefix query, no matches",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "db:query",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "prefix": "auth:"
+      },
+      "expected": {
+        "state": "UNKNOWN",
+        "n_beliefs_matched": 0
+      }
+    },
+    {
+      "id": "D5",
+      "description": "Prefix query, all weak",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "auth:login",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "auth:logout",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "prefix": "auth:"
+      },
+      "expected": {
+        "state": "UNCERTAIN",
+        "n_beliefs_matched": 2
+      }
+    },
+    {
+      "id": "D6",
+      "description": "Explicit list, all present and well-evidenced",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "a",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "b",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_names": [
+          "a",
+          "b"
+        ]
+      },
+      "expected": {
+        "state": "KNOW",
+        "n_beliefs_matched": 2
+      }
+    },
+    {
+      "id": "D7",
+      "description": "Explicit list, all missing",
+      "network_kind": "flat",
+      "beliefs": [],
+      "layer_assignments": {},
+      "query": {
+        "belief_names": [
+          "a",
+          "b",
+          "c"
+        ]
+      },
+      "expected": {
+        "state": "UNKNOWN",
+        "n_beliefs_matched": 0
+      }
+    },
+    {
+      "id": "D8",
+      "description": "Explicit list, mixed present/missing",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "a",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_names": [
+          "a",
+          "missing"
+        ]
+      },
+      "expected": {
+        "state": "UNCERTAIN",
+        "n_beliefs_matched": 1
+      }
+    },
+    {
+      "id": "D9",
+      "description": "Explicit list, empty",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "a",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_names": []
+      },
+      "expected": {
+        "state": "UNKNOWN",
+        "n_beliefs_matched": 0
+      }
+    },
+    {
+      "id": "D10",
+      "description": "Explicit list, mixed types Gaussian and Categorical",
+      "network_kind": "flat",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "g",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "categorical",
+          "name": "c",
+          "alphas": {
+            "en": 1.0,
+            "fr": 1.0,
+            "de": 1.0
+          },
+          "updates": [
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en",
+            "en"
+          ]
+        }
+      ],
+      "layer_assignments": {},
+      "query": {
+        "belief_names": [
+          "g",
+          "c"
+        ]
+      },
+      "expected": {
+        "state": "KNOW",
+        "n_beliefs_matched": 2
+      }
+    },
+    {
+      "id": "D11",
+      "description": "Layer query memory, all well-evidenced",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "memory:e2",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:c1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "memory:e2": "memory",
+        "concept:c1": "concept"
+      },
+      "query": {
+        "layer": "memory"
+      },
+      "expected": {
+        "state": "KNOW",
+        "n_beliefs_matched": 2
+      }
+    },
+    {
+      "id": "D12",
+      "description": "Layer query concept, well-evidenced",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "concept:c1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "concept:c1": "concept"
+      },
+      "query": {
+        "layer": "concept"
+      },
+      "expected": {
+        "state": "KNOW",
+        "n_beliefs_matched": 1
+      }
+    },
+    {
+      "id": "D13",
+      "description": "Layer query memory, mixed strong and empty",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "memory:e2",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": []
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "memory:e2": "memory"
+      },
+      "query": {
+        "layer": "memory"
+      },
+      "expected": {
+        "state": "UNCERTAIN",
+        "n_beliefs_matched": 2
+      }
+    },
+    {
+      "id": "D14",
+      "description": "Layer query memory, no beliefs at that layer",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "concept:c1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            },
+            {
+              "value": 3.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "concept:c1": "concept"
+      },
+      "query": {
+        "layer": "memory"
+      },
+      "expected": {
+        "state": "UNKNOWN",
+        "n_beliefs_matched": 0
+      }
+    },
+    {
+      "id": "D15",
+      "description": "Layer query memory, all weak",
+      "network_kind": "hierarchical",
+      "beliefs": [
+        {
+          "kind": "gaussian",
+          "name": "memory:e1",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 5.0,
+              "precision": 1.0
+            },
+            {
+              "value": 5.0,
+              "precision": 1.0
+            }
+          ]
+        },
+        {
+          "kind": "gaussian",
+          "name": "memory:e2",
+          "prior_mu": 0.0,
+          "prior_tau": 1e-09,
+          "updates": [
+            {
+              "value": 7.0,
+              "precision": 1.0
+            },
+            {
+              "value": 7.0,
+              "precision": 1.0
+            }
+          ]
+        }
+      ],
+      "layer_assignments": {
+        "memory:e1": "memory",
+        "memory:e2": "memory"
+      },
+      "query": {
+        "layer": "memory"
+      },
+      "expected": {
+        "state": "UNCERTAIN",
+        "n_beliefs_matched": 2
+      }
+    }
+  ]
+}
