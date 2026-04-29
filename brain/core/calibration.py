@@ -464,3 +464,205 @@ def _category_posterior(belief: "CategoricalBelief", category: str) -> float:
         return 0.0
     return belief.alphas[category] / total
 
+
+
+# ─────────────────────────────────────────────────────────────────
+# Stage 4 — Network-level rollup queries
+# ─────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class NetworkCalibrationResult:
+    """
+    Outcome of a calibrated_query_network call.
+
+    Aggregates KNOW/UNCERTAIN/UNKNOWN states across a group of beliefs
+    (selected by prefix, explicit name list, or hierarchical layer) into
+    a single rolled-up answer.
+
+    Fields:
+      state: rolled-up KnowledgeState for the group
+      confidence: weighted-mean confidence across matched beliefs
+      free_energy: summed free energy across matched beliefs
+      reasoning: human-readable explanation
+      n_beliefs_matched: number of beliefs in the group that exist
+      n_beliefs_known: subset that individually rolled up to KNOW
+      n_beliefs_uncertain: subset that individually rolled up to UNCERTAIN
+      n_beliefs_unknown: subset that individually rolled up to UNKNOWN
+                        (includes missing beliefs from explicit lists)
+    """
+    state: KnowledgeState
+    confidence: float
+    free_energy: float
+    reasoning: str
+    n_beliefs_matched: int
+    n_beliefs_known: int
+    n_beliefs_uncertain: int
+    n_beliefs_unknown: int
+
+    def __repr__(self) -> str:
+        return (
+            f"NetworkCalibrationResult({self.state.value}, "
+            f"confidence={self.confidence:.3f}, "
+            f"F={self.free_energy:.3f}, "
+            f"matched={self.n_beliefs_matched} "
+            f"[K={self.n_beliefs_known}/"
+            f"U={self.n_beliefs_uncertain}/"
+            f"X={self.n_beliefs_unknown}])"
+        )
+
+
+def calibrated_query_network(
+    network,
+    *,
+    prefix: Optional[str] = None,
+    belief_names: Optional[list] = None,
+    layer: Optional[str] = None,
+) -> NetworkCalibrationResult:
+    """
+    Roll up calibrated_query across a group of beliefs.
+
+    Exactly one selector must be provided:
+      - prefix: match all beliefs whose names start with this string
+      - belief_names: explicit list of belief names to query
+      - layer: name of a HierarchicalNetwork layer (requires HierarchicalNetwork)
+
+    Returns a NetworkCalibrationResult with rolled-up state and per-belief
+    breakdown counts.
+    """
+    # Validate exactly-one selector
+    selectors_given = sum(
+        1 for s in (prefix, belief_names, layer) if s is not None
+    )
+    if selectors_given != 1:
+        raise ValueError(
+            "calibrated_query_network requires exactly one of: "
+            "prefix, belief_names, layer"
+        )
+
+    # Resolve the underlying BeliefNetwork
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+        is_hierarchical = True
+        h_network = network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+        is_hierarchical = False
+        h_network = None
+    else:
+        raise TypeError(
+            f"Unknown network type: {type(network).__name__}"
+        )
+
+    # Layer queries require HierarchicalNetwork
+    if layer is not None and not is_hierarchical:
+        raise TypeError(
+            "layer queries require a HierarchicalNetwork, got BeliefNetwork"
+        )
+
+    # Determine the list of belief names to query
+    if prefix is not None:
+        names_to_query = [
+            name for name in net.beliefs if name.startswith(prefix)
+        ]
+        explicit_list_mode = False
+    elif belief_names is not None:
+        names_to_query = list(belief_names)
+        explicit_list_mode = True
+    else:
+        # Layer mode
+        valid_layers = ("memory", "concept")
+        if layer not in valid_layers:
+            raise ValueError(
+                f"Unknown layer {layer!r}. Valid layers: {valid_layers}"
+            )
+        # HierarchicalNetwork tracks layer membership in `_layer_of`
+        names_to_query = [
+            name for name, lyr in h_network.levels.items()
+            if lyr == layer
+        ]
+        explicit_list_mode = False
+
+    # Run per-belief calibrated_query and accumulate
+    n_known = 0
+    n_uncertain = 0
+    n_unknown = 0
+    n_matched = 0
+    weighted_confidence_sum = 0.0
+    total_weight = 0.0
+    free_energy_sum = 0.0
+
+    for name in names_to_query:
+        result = calibrated_query(network, name)
+
+        if name not in net.beliefs:
+            # Missing belief from an explicit list → counts as UNKNOWN
+            n_unknown += 1
+            continue
+
+        n_matched += 1
+        free_energy_sum += result.free_energy
+
+        # Weight by n_updates so high-evidence beliefs dominate the rollup
+        belief = net.beliefs[name]
+        weight = float(getattr(belief, "n_updates", 0))
+        weighted_confidence_sum += result.confidence * weight
+        total_weight += weight
+
+        if result.state == KnowledgeState.KNOW:
+            n_known += 1
+        elif result.state == KnowledgeState.UNCERTAIN:
+            n_uncertain += 1
+        else:
+            n_unknown += 1
+
+    # Empty-match case
+    if n_matched == 0 and not explicit_list_mode:
+        return NetworkCalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=0.0,
+            free_energy=0.0,
+            reasoning=f"No beliefs matched the query.",
+            n_beliefs_matched=0,
+            n_beliefs_known=0,
+            n_beliefs_uncertain=0,
+            n_beliefs_unknown=n_unknown,
+        )
+
+    # Compute rolled-up confidence
+    if total_weight > 0:
+        rolled_confidence = weighted_confidence_sum / total_weight
+    else:
+        rolled_confidence = 0.0
+
+    # Map rolled-up confidence to KNOW/UNCERTAIN/UNKNOWN, considering breakdown
+    total_evaluated = n_known + n_uncertain + n_unknown
+    if total_evaluated == 0:
+        rolled_state = KnowledgeState.UNKNOWN
+    elif n_known == total_evaluated and rolled_confidence >= CONFIDENCE_CEILING:
+        rolled_state = KnowledgeState.KNOW
+    elif n_unknown == total_evaluated:
+        rolled_state = KnowledgeState.UNKNOWN
+    elif rolled_confidence >= CONFIDENCE_CEILING and n_unknown == 0:
+        rolled_state = KnowledgeState.KNOW
+    elif rolled_confidence < CONFIDENCE_FLOOR:
+        rolled_state = KnowledgeState.UNKNOWN
+    else:
+        rolled_state = KnowledgeState.UNCERTAIN
+
+    reasoning = (
+        f"Rolled up {n_matched} belief(s): "
+        f"{n_known} KNOW / {n_uncertain} UNCERTAIN / {n_unknown} UNKNOWN. "
+        f"Weighted confidence={rolled_confidence:.3f}."
+    )
+
+    return NetworkCalibrationResult(
+        state=rolled_state,
+        confidence=rolled_confidence,
+        free_energy=free_energy_sum,
+        reasoning=reasoning,
+        n_beliefs_matched=n_matched,
+        n_beliefs_known=n_known,
+        n_beliefs_uncertain=n_uncertain,
+        n_beliefs_unknown=n_unknown,
+    )
