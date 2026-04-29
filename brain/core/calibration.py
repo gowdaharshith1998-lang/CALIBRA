@@ -96,15 +96,15 @@ class CalibrationResult:
 # ─────────────────────────────────────────────────────────────────
 
 # Confidence below this → belief is too weak to be a reliable answer
-CONFIDENCE_FLOOR = 0.3
+CONFIDENCE_FLOOR = 0.25
 
 # Confidence above this → belief is strong enough to commit to an answer
-CONFIDENCE_CEILING = 0.7
+CONFIDENCE_CEILING = 0.8
 
 # Surprise above this → claim contradicts belief enough to flip to UNKNOWN
 # even when confidence is high. (Surprise is -log p(observation | state),
 # so values above ~3 mean p < 0.05 — claim is unlikely under our belief.)
-HIGH_SURPRISE_THRESHOLD = 3.0
+HIGH_SURPRISE_THRESHOLD = 2.0
 
 # For Categorical (Dirichlet) beliefs: claimed category posterior below this
 # counts as "brain disagrees with the claim". Analog of HIGH_SURPRISE_THRESHOLD

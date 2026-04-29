@@ -164,23 +164,37 @@ class CategoricalBelief:
     
     def confidence(self) -> float:
         """
-        0-1 confidence score derived from entropy.
+        0-1 confidence score blending sample size with distribution concentration.
         
-        Returns 1 - (entropy / max_possible_entropy).
-        Uniform distribution → confidence near 0.
-        Concentrated distribution → confidence near 1.
+        Two components:
+          sample_factor = n_updates / (n_updates + 2) — saturating curve.
+                          0 updates → 0.0, 2 updates → 0.5, 10 updates → 0.83.
+          concentration = 1 - (entropy / max_entropy) — peakedness measure.
+                          Uniform → 0, fully concentrated → 1.
+        
+        Combined: sample_factor + 0.2 * concentration, clipped to [0, 1].
+        
+        Stage 5c rationale: the previous entropy-only formula returned
+        confidence < 0.3 for any weakly-evidenced multi-category belief
+        even when several observations agreed, collapsing to UNKNOWN
+        in the calibration layer. Incorporating n_updates lets weak-but-
+        existent evidence land in UNCERTAIN territory where it belongs.
         """
+        if self.n_updates == 0:
+            return 0.0
+        
+        sample_factor = self.n_updates / (self.n_updates + 2)
+        
         if not self.alphas or len(self.alphas) <= 1:
-            # Single category or no categories — confidence is just based on
-            # how many updates we've had.
-            return min(1.0, self.n_updates / 10.0)
+            return min(1.0, sample_factor)
         
         max_entropy = math.log(len(self.alphas))
         if max_entropy <= 0:
-            return 1.0
+            concentration = 1.0
+        else:
+            concentration = max(0.0, 1.0 - self.entropy() / max_entropy)
         
-        normalized_entropy = self.entropy() / max_entropy
-        return max(0.0, min(1.0, 1.0 - normalized_entropy))
+        return max(0.0, min(1.0, sample_factor + 0.2 * concentration))
     
     def is_uncertain(self, threshold: float = 0.5) -> bool:
         """True if confidence is below threshold."""
