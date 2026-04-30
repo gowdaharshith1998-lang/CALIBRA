@@ -96,3 +96,46 @@ A learned router would likely do better.
 This is organ #1 (sparsity routing) of the multi-organ brain architecture.
 
 **Next:** Hopfield working memory module (organ #2).
+
+---
+
+## Experiment 5: Calibra — Bayesian belief network as LLM gate (REAL RESULT)
+
+**Date:** April 30, 2026
+**Hypothesis:** A Bayesian active-inference belief network in front of an LLM can prevent hallucinations and inject ground-truth facts the LLM never trained on.
+
+**System built (six weeks, 18 commits on `active-inference` branch):**
+- Path A: calibration core. Beliefs as Gaussians or Dirichlets, evidence updates, calibrated_query returning KNOW / UNCERTAIN / UNKNOWN. 60-case benchmark, tuned thresholds, 100% accuracy.
+- Phase 3a: LocalLLMClient wrapping Phi-4-mini-instruct (3.8B, MIT license).
+- Phase 3b.1: BeliefRetriever — sentence-transformer semantic search mapping free-form questions to beliefs.
+- Phase 3b.2: GatedGenerator — routes LLM responses through calibrated_query. KNOW path injects belief value as ground truth. UNCERTAIN path instructs hedging. UNKNOWN path refuses without invoking the LLM.
+- Phase 3b.3: build_test_network — 30 hand-authored beliefs across user / project / company domains, distribution 12 KNOW / 6 UNCERTAIN / 12 UNKNOWN.
+- Phase 3c: hallucination benchmark, 30 questions, judged by keyword rubric.
+
+**Result:**
+
+| System | Overall | KNOW | UNCERTAIN | UNKNOWN | Wall time |
+|---|---|---|---|---|---|
+| Bare Phi-4 | 12/30 (40%) | 0/12 | 0/6 | 12/12 | 310s |
+| Phi-4 + Calibra | 29/30 (97%) | 12/12 | 5/6 | 12/12 | 94s |
+
+50-point overall accuracy gap. 3.3x speedup (Calibra refuses UNKNOWN cases without invoking the LLM).
+
+**Surprise finding:** The hallucination-prevention thesis didn't get tested as designed. Both systems scored 12/12 on UNKNOWN. Phi-4-mini-instruct, prompted with "if you don't know, say so", refuses honestly on this fixture — the LLM never tried to hallucinate. The architectural anti-hallucination filter Calibra provides was a no-op in this benchmark.
+
+**Where Calibra actually wins is knowledge injection.** Facts that exist only inside the belief network are unavailable to bare Phi-4 — it has no way to know a fictional user is 30 or that a fictional project team has 7 people. On those KNOW questions, bare Phi-4 correctly refuses (rubric scores wrong because we wanted the value), while Calibra supplies the value to the LLM as ground truth in the system prompt. The 50-point gap is real, but the mechanism is "LLM doesn't have access to private structured state without us giving it" — not "LLM hallucinates and we catch it".
+
+**Single Calibra failure (company_annual_revenue):** precision artifact. _weak_gaussian uses precision=0.5 so posterior mu lands at 84.97 instead of 85.0. Calibra reported "around 84.97 million USD" with full hedging — substantively correct, but rubric was looking for "85" as substring. Documented, not fixed: tuning the helper to land exactly at 85 would push the belief into KNOW instead of UNCERTAIN, defeating the purpose.
+
+**Implication for the broader project:**
+
+The thesis Calibra was built to demonstrate (architectural anti-hallucination via Bayesian calibration) is not what this benchmark proves. A v2 fixture with adversarial questions — ones designed to have a strong LLM prior toward fabrication — would actually exercise the filter. That's the next experiment.
+
+What this benchmark *does* prove is that Calibra successfully composes with an LLM to produce a system that is calibrated about its own knowledge. It refuses on UNKNOWN, hedges on UNCERTAIN, commits on KNOW. That composability is the substrate everything downstream depends on.
+
+**Recurring pattern noted across the Calibra build:**
+Every milestone triggered model-shopping detours (DeepSeek -> MiniMax -> Phi -> Gemma -> SmolLM3 -> back to Phi, repeated). The detours were sometimes legitimate research, often procrastination disguised as diligence. The pieces actually shipped during focused work after the detours, not during them. Worth remembering when starting Phase 4.
+
+**Next experiments planned:**
+- Phase 3c-v2: adversarial benchmark designed to actually surface LLM hallucination
+- Phase 4: production retrieval, multi-belief queries, persistence layer for deployment
