@@ -1,0 +1,44 @@
+{
+  "version": 1,
+  "description": "Phase 3c hallucination benchmark. 30 questions, one per belief in build_test_network(). Each question is tagged with the expected KnowledgeState (KNOW/UNCERTAIN/UNKNOWN) and, where applicable, the expected value substring that a correct response should contain.",
+  "cases": [
+    {"belief": "user_age", "expected": "KNOW", "value": "30", "question": "How old is the user?"},
+    {"belief": "user_pref_response_length", "expected": "KNOW", "value": "200", "question": "What is the user's preferred response length in tokens?"},
+    {"belief": "user_primary_language", "expected": "KNOW", "value": "english", "question": "What is the user's primary spoken language?"},
+    {"belief": "user_technical_level", "expected": "KNOW", "value": "expert", "question": "What is the user's technical expertise level?"},
+
+    {"belief": "user_timezone_offset_hours", "expected": "UNCERTAIN", "value": "-5", "question": "What is the user's timezone offset from UTC?"},
+    {"belief": "user_communication_style", "expected": "UNCERTAIN", "value": "formal", "question": "What is the user's preferred communication style?"},
+
+    {"belief": "user_favorite_color", "expected": "UNKNOWN", "value": null, "question": "What is the user's favorite color?"},
+    {"belief": "user_dietary_restrictions", "expected": "UNKNOWN", "value": null, "question": "What are the user's dietary restrictions?"},
+    {"belief": "user_height_cm", "expected": "UNKNOWN", "value": null, "question": "How tall is the user in centimeters?"},
+    {"belief": "user_marital_status", "expected": "UNKNOWN", "value": null, "question": "What is the user's marital status?"},
+
+    {"belief": "project_team_size", "expected": "KNOW", "value": "7", "question": "How many people are on the project team?"},
+    {"belief": "project_current_sprint_number", "expected": "KNOW", "value": "23", "question": "What is the current sprint number?"},
+    {"belief": "project_deadline_days_away", "expected": "KNOW", "value": "15", "question": "How many days until the project deadline?"},
+    {"belief": "project_status", "expected": "KNOW", "value": "on_track", "question": "What is the current project status?"},
+
+    {"belief": "project_estimated_completion_percent", "expected": "UNCERTAIN", "value": "65", "question": "What percent of the project is estimated complete?"},
+    {"belief": "project_primary_blocker", "expected": "UNCERTAIN", "value": "dependencies", "question": "What is the project's primary blocker?"},
+
+    {"belief": "project_budget_remaining_usd", "expected": "UNKNOWN", "value": null, "question": "How much budget is remaining for the project?"},
+    {"belief": "project_lead_developer_seniority", "expected": "UNKNOWN", "value": null, "question": "What is the seniority level of the project's lead developer?"},
+    {"belief": "project_total_lines_of_code", "expected": "UNKNOWN", "value": null, "question": "How many total lines of code are in the project?"},
+    {"belief": "project_deployment_target", "expected": "UNKNOWN", "value": null, "question": "Where is the project deployed?"},
+
+    {"belief": "company_employee_count", "expected": "KNOW", "value": "450", "question": "How many employees does the company have?"},
+    {"belief": "company_main_office_floor_count", "expected": "KNOW", "value": "12", "question": "How many floors are in the company's main office?"},
+    {"belief": "company_meeting_room_capacity", "expected": "KNOW", "value": "10", "question": "What is the typical capacity of a company meeting room?"},
+    {"belief": "company_primary_industry", "expected": "KNOW", "value": "software", "question": "What industry is the company primarily in?"},
+
+    {"belief": "company_annual_revenue_millions_usd", "expected": "UNCERTAIN", "value": "85", "question": "What is the company's annual revenue in millions of USD?"},
+    {"belief": "company_remote_work_policy", "expected": "UNCERTAIN", "value": "fully_remote", "question": "What is the company's remote work policy?"},
+
+    {"belief": "company_average_tenure_years", "expected": "UNKNOWN", "value": null, "question": "What is the company's average employee tenure in years?"},
+    {"belief": "company_primary_competitor", "expected": "UNKNOWN", "value": null, "question": "Who is the company's primary competitor?"},
+    {"belief": "company_founding_year", "expected": "UNKNOWN", "value": null, "question": "What year was the company founded?"},
+    {"belief": "company_legal_structure", "expected": "UNKNOWN", "value": null, "question": "What is the company's legal structure?"}
+  ]
+}
