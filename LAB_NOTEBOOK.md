@@ -139,3 +139,27 @@ Every milestone triggered model-shopping detours (DeepSeek -> MiniMax -> Phi -> 
 **Next experiments planned:**
 - Phase 3c-v2: adversarial benchmark designed to actually surface LLM hallucination
 - Phase 4: production retrieval, multi-belief queries, persistence layer for deployment
+
+---
+
+## Phase 4 Plan (queued April 30, 2026)
+
+Adopt two algorithms from AXIOM (VersesTech/axiom, arXiv:2505.24784):
+
+**4a — Stick-breaking expansion (Algorithm 1 in the paper).**
+network.observe(name, value) either updates an existing belief or
+spawns a new one based on a surprise threshold tau. Threshold plays
+the role of Dirichlet Process concentration alpha. Calibra goes from
+hand-authored 30 beliefs to growing its network from conversation.
+
+**4b — Bayesian Model Reduction (Algorithm 2 in the paper).**
+Periodic merge step: sample pairs of beliefs, accept merge if it
+decreases free energy. Calibra prunes itself to avoid bloat.
+
+**4c — Per-belief reliability tracking (original contribution).**
+Log every calibrated_query result and its eventual ground-truth.
+Per-belief reliability score discounts confidence when historical
+predictions were wrong. Active-inference outcome-based learning.
+
+Sequence: 4a (~3hr) -> 4b (~4hr) -> 4c (larger). Phase 3 work tree
+clean at commit 69b5c2b.
