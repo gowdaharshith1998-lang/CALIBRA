@@ -22,6 +22,7 @@ from typing import Optional, Union, TYPE_CHECKING
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.open_categorical import OpenCategoricalBelief
 
 if TYPE_CHECKING:
     from brain.core.hierarchy import HierarchicalNetwork
@@ -265,7 +266,7 @@ def _update_existing(
             posterior_summary={"mu": belief.mu, "tau": belief.tau},
         )
 
-    elif isinstance(belief, CategoricalBelief):
+    elif isinstance(belief, (CategoricalBelief, OpenCategoricalBelief)):
         if not isinstance(candidate.value, str):
             raise TypeError(
                 f"Belief {target_name!r} is Categorical, but value "
@@ -336,9 +337,11 @@ def _spawn_new(
         posterior = {"mu": new_belief.mu, "tau": new_belief.tau}
 
     elif isinstance(candidate.value, str):
-        # Spawn a Categorical belief with this value as the first observed.
-        # Start with empty alphas; update() adds the category with prior alpha.
-        new_belief = CategoricalBelief(name=new_name, alphas={})
+        # Spawn an OpenCategoricalBelief — handles open-vocabulary clustering
+        # via embedding similarity. Phase 4a.2 (Z) default for spawned beliefs.
+        # If the caller wants a fixed-vocabulary CategoricalBelief, they can
+        # construct it explicitly and use add_memory() instead of observe().
+        new_belief = OpenCategoricalBelief(name=new_name)
         network.add_memory(new_belief)
         surprise = new_belief.update(
             category=candidate.value,

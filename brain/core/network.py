@@ -26,10 +26,11 @@ import time
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.open_categorical import OpenCategoricalBelief
 
 
 # Type alias for any belief type the network can hold
-AnyBelief = Union[Belief, CategoricalBelief]
+AnyBelief = Union[Belief, CategoricalBelief, OpenCategoricalBelief]
 
 # Floor for edge weights — below this, edge is essentially gone
 EDGE_FLOOR = 1e-4
@@ -132,7 +133,7 @@ class BeliefNetwork:
                 evidence_value=float(evidence_value),
                 evidence_precision=evidence_precision_or_weight,
             )
-        elif isinstance(belief, CategoricalBelief):
+        elif isinstance(belief, (CategoricalBelief, OpenCategoricalBelief)):
             surprises[name] = belief.update(
                 category=str(evidence_value),
                 evidence_weight=evidence_precision_or_weight,
@@ -158,7 +159,7 @@ class BeliefNetwork:
                             evidence_value=float(evidence_value),
                             evidence_precision=propagated_strength,
                         )
-                    elif isinstance(neighbor, CategoricalBelief) and isinstance(evidence_value, str):
+                    elif isinstance(neighbor, (CategoricalBelief, OpenCategoricalBelief)) and isinstance(evidence_value, str):
                         surprises[neighbor_name] = neighbor.update(
                             category=evidence_value,
                             evidence_weight=propagated_strength,

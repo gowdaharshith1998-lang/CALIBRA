@@ -59,7 +59,9 @@ def test_first_observation_creates_categorical_for_string():
     network.observe(hint="favorite_color", value="blue")
 
     belief = network.network.beliefs["favorite_color"]
-    assert isinstance(belief, CategoricalBelief)
+    # Phase 4a.2 (Z): spawned string-valued beliefs are now OpenCategoricalBelief
+    from brain.core.open_categorical import OpenCategoricalBelief
+    assert isinstance(belief, OpenCategoricalBelief)
     top, _ = belief.predict()
     assert top == "blue"
     assert belief.n_updates == 1
