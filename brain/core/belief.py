@@ -42,41 +42,112 @@ class Belief:
     # Rolling sum of log p(evidence_i | state_i) over all updates.
     # Used as the accuracy term: average log-likelihood of evidence.
     log_likelihood_sum: float = 0.0
+    # Phase 4a.2: Normal-Inverse-Gamma conjugate parameters (optional).
+    # When set (kappa > 0 AND nu > 0), update() uses the NIG conjugate
+    # update which tracks uncertainty in BOTH mu AND variance.
+    # When unset (defaults None), update() uses the simple precision-weighted
+    # Gaussian update for backward compatibility.
+    #   kappa = "pseudo-observation count" for the mean (concentration of mu)
+    #   nu    = degrees of freedom for the variance estimate
+    #   sigma_sq = current best estimate of the variance
+    # See Murphy (2007) "Conjugate Bayesian analysis of the Gaussian
+    # distribution" for the canonical reference.
+    kappa: Optional[float] = None
+    nu: Optional[float] = None
+    sigma_sq: Optional[float] = None
     
-    def update(self, evidence_value: float, evidence_precision: float) -> float:
+    def _is_niw(self) -> bool:
+        """True if this belief uses Normal-Inverse-Gamma conjugate updates."""
+        return (
+            self.kappa is not None
+            and self.nu is not None
+            and self.sigma_sq is not None
+            and self.kappa > 0
+            and self.nu > 0
+        )
+
+    def __post_init__(self):
+        # Phase 4a.2: when NIG params are set at construction, sync tau
+        # from sigma_sq so predict()/surprise() return sensible values
+        # before the first update() call.
+        if self._is_niw():
+            self.tau = 1.0 / self.sigma_sq
+
+    def update(self, evidence_value: float, evidence_precision: float = 1.0) -> float:
         """
         Bayesian update from new evidence.
         Returns the surprise (free energy contribution) of this evidence.
-        
-        Math:
+
+        If this belief has NIG params set (kappa, nu, sigma_sq all non-None
+        and positive), uses the Normal-Inverse-Gamma conjugate update which
+        tracks uncertainty in BOTH the mean AND the variance.
+
+        Otherwise uses the simple precision-weighted Gaussian update:
             new_tau = old_tau + evidence_tau
             new_mu  = (old_tau * old_mu + evidence_tau * evidence_value) / new_tau
-        
-        High-precision evidence dominates. Low-precision evidence barely moves the belief.
+
+        evidence_precision is ignored in the NIG path (NIG infers precision
+        from data instead of taking it as input). It's kept in the signature
+        for backward compatibility with the simple path.
         """
         if evidence_precision < 0:
             raise ValueError(f"evidence_precision must be >= 0, got {evidence_precision}")
-        
-        # Compute surprise BEFORE the update (how surprising was this observation?)
+
+        # Compute surprise BEFORE the update
         surprise_value = self.surprise(evidence_value)
-        
-        # Track log-likelihood for the accuracy term in textbook free energy.
-        # surprise() returns negative log-likelihood, so log p = -surprise.
-        # Skip if belief has no information (tau too small) — surprise is 0
-        # by convention there, which would underweight informative updates.
+
+        # Track log-likelihood for the accuracy term
         if self.tau >= EPSILON:
             self.log_likelihood_sum += -surprise_value
-        
-        # Bayesian update
-        new_tau = self.tau + evidence_precision
-        new_mu = (self.tau * self.mu + evidence_precision * evidence_value) / new_tau
-        
-        self.mu = new_mu
-        self.tau = new_tau
+
+        if self._is_niw():
+            self._update_niw(evidence_value)
+        else:
+            # Original simple-Gaussian update path (backward compat)
+            new_tau = self.tau + evidence_precision
+            new_mu = (self.tau * self.mu + evidence_precision * evidence_value) / new_tau
+            self.mu = new_mu
+            self.tau = new_tau
+
         self.last_update = time.time()
         self.n_updates += 1
-        
         return surprise_value
+
+    def _update_niw(self, x: float) -> None:
+        """Normal-Inverse-Gamma conjugate update for a single observation x.
+
+        Standard update equations for NIG with prior (mu_0, kappa_0, nu_0, sigma_sq_0)
+        and a single observation x:
+            kappa_new   = kappa_0 + 1
+            mu_new      = (kappa_0 * mu_0 + x) / kappa_new
+            nu_new      = nu_0 + 1
+            sigma_sq_new = (nu_0 * sigma_sq_0 + (kappa_0 / kappa_new) * (x - mu_0)^2) / nu_new
+
+        After updating NIG params, we also update self.tau to remain consistent:
+            tau = 1 / sigma_sq  (point estimate of precision from posterior variance)
+        This keeps surprise() and predict() working correctly.
+
+        Reference: Murphy (2007), "Conjugate Bayesian analysis of the Gaussian
+        distribution", section 3 (Normal-Inverse-Gamma).
+        """
+        kappa_0 = self.kappa
+        mu_0 = self.mu
+        nu_0 = self.nu
+        sigma_sq_0 = self.sigma_sq
+
+        kappa_new = kappa_0 + 1.0
+        mu_new = (kappa_0 * mu_0 + x) / kappa_new
+        nu_new = nu_0 + 1.0
+        deviation_sq = (x - mu_0) ** 2
+        sigma_sq_new = (nu_0 * sigma_sq_0 + (kappa_0 / kappa_new) * deviation_sq) / nu_new
+
+        self.mu = mu_new
+        self.kappa = kappa_new
+        self.nu = nu_new
+        self.sigma_sq = max(EPSILON, sigma_sq_new)  # variance never goes to zero
+        # Keep tau (used by surprise/predict) consistent with NIG variance estimate.
+        # tau = 1/sigma_sq is the posterior point estimate of precision.
+        self.tau = 1.0 / self.sigma_sq
     
     def surprise(self, observation: float) -> float:
         """
