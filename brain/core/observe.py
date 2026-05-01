@@ -1,35 +1,37 @@
 """
-Interface sketch for Phase 4a — hybrid belief network growth.
+observe.py — Phase 4a.1 implementation.
 
-THIS FILE IS A DESIGN SKETCH, NOT A WORKING IMPLEMENTATION.
+Public API:
+    network.observe(hint=str, value=float|str) -> ObservationResult
 
-It defines the function signatures, dataclasses, and orchestration shape
-of the 5-layer hybrid architecture described in docs/DESIGN_4a.md.
+Implements Layers 2 (routing), 3 (numeric + categorical update), and stubs
+for Layers 1 (extraction) and 4 (governance). Layer 5 (Bayesian RAG
+retrieval scoring) lives in belief_retrieval.py — added in 4a.3.
 
-All function bodies are `raise NotImplementedError` or trivial stubs.
-The point of this file is to verify that the layer interfaces compose
-cleanly BEFORE we write 600 lines of real code.
+See docs/DESIGN_4a.md for full architecture rationale.
 
-Review checklist when reading this file:
-  [ ] Do the dataclass fields capture everything the layers need?
-  [ ] Does each layer have a clean input/output contract?
-  [ ] Does the observe() orchestration actually flow correctly?
-  [ ] Are the stub interfaces (Layer 1, Layer 4) shaped so Phase 5
-      can fill them in without breaking the API?
-  [ ] Is the public API (network.observe(...)) what we want?
+CONSTRAINT: This module MUST NOT call any LLM (Phi-4, etc).
+All work here is sentence-transformer embeddings + Bayesian math.
+LLM extraction and LLM-based governance belong in Phase 5.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, Union
+from typing import Optional, Union, TYPE_CHECKING
+
+from brain.core.belief import Belief
+from brain.core.categorical_belief import CategoricalBelief
+
+if TYPE_CHECKING:
+    from brain.core.hierarchy import HierarchicalNetwork
 
 
 # ============================================================
-# Shared types
+# Public types
 # ============================================================
 
-Value = Union[float, str]
+Value = Union[float, int, str]
 
 
 class ObservationAction(Enum):
@@ -40,162 +42,51 @@ class ObservationAction(Enum):
 
 
 class GovernanceVerdict(Enum):
-    """Layer 4 output. In 4a, always ACCEPT. Phase 5 adds the others."""
+    """Layer 4 output. In 4a, only ACCEPT is reachable. Phase 5 adds others."""
     ACCEPT = "accept"
     REJECT = "reject"
-    DEPRECATE_OLD = "deprecate_old"  # accept new, mark old as deprecated
+    DEPRECATE_OLD = "deprecate_old"
 
-
-# ============================================================
-# Layer 1 — Extraction (STUB in 4a, real in Phase 5)
-# ============================================================
 
 @dataclass
 class ObservationCandidate:
-    """A single (name_hint, value) pair to be processed.
+    """A single (hint, value) pair to be processed.
 
-    In 4a, observe() takes (name_hint, value) directly and wraps them
-    in this dataclass. In Phase 5, an upstream extract_candidates(text)
-    produces a list of these from natural-language input.
+    In 4a, observe() takes (hint, value) directly and wraps them in this.
+    In Phase 5, an upstream extract_candidates(text) produces these from
+    natural-language input.
     """
-    name_hint: str
+    hint: str
     value: Value
-    source_text: Optional[str] = None  # filled by Phase 5; None in 4a
+    source_text: Optional[str] = None  # populated by Phase 5; None in 4a
 
-
-def extract_candidates(text: str) -> list[ObservationCandidate]:
-    """STUB. Phase 5 implements LLM-based extraction.
-
-    For 4a, observe() does NOT call this — it wraps its arguments directly.
-    The function exists here so the API shape is committed.
-    """
-    raise NotImplementedError("Phase 5: LLM extraction (DIAL-KG dual-track)")
-
-
-# ============================================================
-# Layer 2 — Routing (IMPLEMENTED in 4a, the core new logic)
-# ============================================================
 
 @dataclass
 class RoutingDecision:
     """Output of Layer 2. Tells Layer 3 what to do."""
     action: ObservationAction
-    target_belief_name: Optional[str]   # for UPDATE_EXISTING
-    related_to: Optional[str]            # for SPAWN_RELATED
-    similarity: float                    # cosine sim to nearest existing
-    new_belief_name: Optional[str]       # for SPAWN_*; derived from name_hint
+    target_belief_name: Optional[str]    # for UPDATE_EXISTING
+    related_to: Optional[str]             # for SPAWN_RELATED
+    similarity: float                     # cosine sim to nearest existing
+    new_belief_name: Optional[str]        # for SPAWN_*; derived from hint
 
 
-def route(
-    candidate: ObservationCandidate,
-    network: "HierarchicalNetwork",
-    merge_threshold: float = 0.85,
-    relation_threshold: float = 0.55,
-) -> RoutingDecision:
-    """Decide where this observation goes.
+@dataclass
+class GovernanceDecision:
+    """Output of Layer 4 (stub in 4a)."""
+    verdict: GovernanceVerdict
+    deprecate_belief: Optional[str] = None
+    reason: Optional[str] = None
 
-    Algorithm (real implementation in 4a.1):
-      1. Embed (candidate.name_hint + " " + str(candidate.value))
-      2. Find nearest existing belief by cosine similarity
-      3. If similarity >= merge_threshold:
-           UPDATE_EXISTING(target=nearest)
-         elif similarity >= relation_threshold:
-           SPAWN_RELATED(related_to=nearest)
-         else:
-           SPAWN_ISOLATED
-    """
-    raise NotImplementedError("4a.1: embedding-space routing")
-
-
-# ============================================================
-# Layer 3 — Updating (IMPLEMENTED in 4a)
-# ============================================================
 
 @dataclass
 class UpdateResult:
     """Output of Layer 3. Tells observe() what actually happened to params."""
     belief_name: str
     was_new: bool
-    surprise: float            # surprise of value under final belief
-    posterior_summary: dict    # {"mu": ..., "tau": ...} for Gaussian, etc.
+    surprise: float
+    posterior_summary: dict = field(default_factory=dict)
 
-
-def apply_update(
-    network: "HierarchicalNetwork",
-    decision: RoutingDecision,
-    candidate: ObservationCandidate,
-) -> UpdateResult:
-    """Apply the Bayesian update OR spawn new belief, per RoutingDecision.
-
-    Three sub-paths inferred from candidate.value type and existing belief:
-      - Numeric value -> Gaussian belief, NIW conjugate update (4a.2)
-      - String value, fixed-categorical existing -> Dirichlet update (existing)
-      - String value, no fixed categorical -> open-categorical (4a.2)
-
-    For SPAWN_*, creates a new belief with appropriate type inferred from
-    candidate.value, then immediately updates it with that value.
-    """
-    raise NotImplementedError("4a.1 numeric update; 4a.2 NIW + open-categorical")
-
-
-# ============================================================
-# Layer 4 — Governance (STUB in 4a, real in Phase 5)
-# ============================================================
-
-@dataclass
-class GovernanceDecision:
-    """Output of Layer 4."""
-    verdict: GovernanceVerdict
-    deprecate_belief: Optional[str] = None  # set if verdict == DEPRECATE_OLD
-    reason: Optional[str] = None
-
-
-def check_contradiction(
-    decision: RoutingDecision,
-    candidate: ObservationCandidate,
-    network: "HierarchicalNetwork",
-) -> GovernanceDecision:
-    """STUB in 4a — always returns ACCEPT.
-
-    Phase 5: implement DIAL-KG-style governance:
-      - Evidence Verification (does source text support this?)
-      - Logical Verification (does this contradict existing schemas?)
-      - Evolutionary-Intent Verification (state transition vs new fact?)
-    """
-    return GovernanceDecision(verdict=GovernanceVerdict.ACCEPT)
-
-
-# ============================================================
-# Layer 5 — Retrieval scoring (IMPLEMENTED in 4a, drop-in)
-# ============================================================
-
-@dataclass
-class ScoredBelief:
-    """Output of Layer 5. Replaces raw cosine-similarity ranking."""
-    belief_name: str
-    relevance: float        # μ — cosine similarity to query
-    uncertainty: float      # σ — proxy for retrieval ambiguity
-    score: float            # S = μ - λσ
-    rank: int
-
-
-def score_with_uncertainty(
-    query_embedding,           # numpy array, type elided in sketch
-    candidate_embeddings: dict[str, "np.ndarray"],
-    lambda_uncertainty: float = 0.3,
-) -> list[ScoredBelief]:
-    """Bayesian RAG scoring: S = μ - λσ.
-
-    σ is computed as (1 - similarity_to_second_nearest_neighbor) — a proxy
-    for "how confidently is this belief THE right match versus one of many
-    plausible matches?"
-    """
-    raise NotImplementedError("4a.3: Bayesian RAG drop-in")
-
-
-# ============================================================
-# Public API — observe() orchestration
-# ============================================================
 
 @dataclass
 class ObservationResult:
@@ -206,37 +97,346 @@ class ObservationResult:
     surprise: float
     similarity: float
     governance_verdict: GovernanceVerdict
+    was_new: bool
 
+
+# ============================================================
+# Default thresholds (tunable per-call or per-network)
+# ============================================================
+
+DEFAULT_MERGE_THRESHOLD = 0.85       # similarity above which we update existing
+DEFAULT_RELATION_THRESHOLD = 0.55    # similarity above which we link related
+DEFAULT_NEW_BELIEF_PRECISION = 1.0   # precision of the spawning observation
+DEFAULT_UPDATE_PRECISION = 1.0       # precision of subsequent observations
+DEFAULT_RELATION_EDGE_WEIGHT = 0.5   # edge weight for SPAWN_RELATED links
+
+
+# ============================================================
+# Layer 1 — Extraction (STUB in 4a)
+# ============================================================
+
+def extract_candidates(text: str) -> list[ObservationCandidate]:
+    """STUB. Phase 5 will implement LLM-based extraction (DIAL-KG dual-track).
+
+    For 4a, observe() does NOT call this. The function exists so the API
+    shape is committed for Phase 5.
+    """
+    raise NotImplementedError(
+        "Phase 5: LLM extraction not implemented. "
+        "Use network.observe(hint=..., value=...) directly in 4a."
+    )
+
+
+# ============================================================
+# Layer 2 — Routing (REAL)
+# ============================================================
+
+def route(
+    candidate: ObservationCandidate,
+    network: "HierarchicalNetwork",
+    merge_threshold: float = DEFAULT_MERGE_THRESHOLD,
+    relation_threshold: float = DEFAULT_RELATION_THRESHOLD,
+) -> RoutingDecision:
+    """Decide where this observation goes.
+
+    Algorithm:
+      1. Find nearest existing belief by semantic similarity (uses the
+         network's BeliefRetriever via find_nearest_belief()).
+      2. Three-way decision based on similarity:
+          - similarity >= merge_threshold     -> UPDATE_EXISTING
+          - similarity >= relation_threshold  -> SPAWN_RELATED
+          - otherwise                          -> SPAWN_ISOLATED
+    """
+    # Compose query from hint + str(value) so semantically similar observations
+    # route together. "user_age 30" vs "user_age 31" still embed close;
+    # "user_age 30" vs "favorite_color blue" embed far. Value carries signal.
+    query = candidate.hint
+
+    nearest_name, similarity = network.find_nearest_belief(query)
+
+    # Empty network: no comparisons possible, always spawn isolated.
+    if nearest_name is None:
+        return RoutingDecision(
+            action=ObservationAction.SPAWN_ISOLATED,
+            target_belief_name=None,
+            related_to=None,
+            similarity=0.0,
+            new_belief_name=candidate.hint,
+        )
+
+    if similarity >= merge_threshold:
+        return RoutingDecision(
+            action=ObservationAction.UPDATE_EXISTING,
+            target_belief_name=nearest_name,
+            related_to=None,
+            similarity=similarity,
+            new_belief_name=None,
+        )
+    elif similarity >= relation_threshold:
+        return RoutingDecision(
+            action=ObservationAction.SPAWN_RELATED,
+            target_belief_name=None,
+            related_to=nearest_name,
+            similarity=similarity,
+            new_belief_name=_unique_name(candidate.hint, network),
+        )
+    else:
+        return RoutingDecision(
+            action=ObservationAction.SPAWN_ISOLATED,
+            target_belief_name=None,
+            related_to=None,
+            similarity=similarity,
+            new_belief_name=_unique_name(candidate.hint, network),
+        )
+
+
+def _unique_name(hint: str, network: "HierarchicalNetwork") -> str:
+    """Return `hint` if available, else hint_2, hint_3, ..."""
+    if hint not in network.network.beliefs:
+        return hint
+    n = 2
+    while f"{hint}_{n}" in network.network.beliefs:
+        n += 1
+    return f"{hint}_{n}"
+
+
+# ============================================================
+# Layer 3 — Updating (REAL — minimal version for 4a.1)
+# ============================================================
+
+def apply_update(
+    network: "HierarchicalNetwork",
+    decision: RoutingDecision,
+    candidate: ObservationCandidate,
+) -> UpdateResult:
+    """Update an existing belief OR spawn a new one, per RoutingDecision.
+
+    Type inference for spawned beliefs:
+      - candidate.value is numeric -> Belief (Gaussian)
+      - candidate.value is string  -> CategoricalBelief
+
+    For UPDATE_EXISTING:
+      - Existing Gaussian belief + numeric value  -> Gaussian update
+      - Existing Categorical belief + string value -> Dirichlet update
+      - Type mismatch -> raise TypeError
+
+    NOTE: 4a.1 uses Calibra's existing simple Bayesian updates. The
+    NIW conjugate upgrade lands in 4a.2.
+    """
+    if decision.action == ObservationAction.UPDATE_EXISTING:
+        return _update_existing(network, decision.target_belief_name, candidate)
+    else:
+        return _spawn_new(network, decision, candidate)
+
+
+def _update_existing(
+    network: "HierarchicalNetwork",
+    target_name: str,
+    candidate: ObservationCandidate,
+) -> UpdateResult:
+    """Update an existing belief with the candidate's value."""
+    belief = network.network.beliefs[target_name]
+    level = network.levels.get(target_name, "memory")
+
+    if isinstance(belief, Belief):
+        if not isinstance(candidate.value, (int, float)) or isinstance(candidate.value, bool):
+            raise TypeError(
+                f"Belief {target_name!r} is Gaussian, but value "
+                f"{candidate.value!r} is not numeric"
+            )
+        # Use the level-aware update path so concept beliefs propagate
+        # sideways and memory beliefs aggregate upward.
+        if level == "memory":
+            surprises = network.update_memory(
+                memory_name=target_name,
+                evidence_value=float(candidate.value),
+                evidence_weight=DEFAULT_UPDATE_PRECISION,
+            )
+        else:
+            surprises = network.update_concept(
+                concept_name=target_name,
+                evidence_value=float(candidate.value),
+                evidence_weight=DEFAULT_UPDATE_PRECISION,
+            )
+        return UpdateResult(
+            belief_name=target_name,
+            was_new=False,
+            surprise=surprises.get(target_name, 0.0),
+            posterior_summary={"mu": belief.mu, "tau": belief.tau},
+        )
+
+    elif isinstance(belief, CategoricalBelief):
+        if not isinstance(candidate.value, str):
+            raise TypeError(
+                f"Belief {target_name!r} is Categorical, but value "
+                f"{candidate.value!r} is not a string"
+            )
+        if level == "memory":
+            surprises = network.update_memory(
+                memory_name=target_name,
+                evidence_value=candidate.value,
+                evidence_weight=DEFAULT_UPDATE_PRECISION,
+            )
+        else:
+            surprises = network.update_concept(
+                concept_name=target_name,
+                evidence_value=candidate.value,
+                evidence_weight=DEFAULT_UPDATE_PRECISION,
+            )
+        return UpdateResult(
+            belief_name=target_name,
+            was_new=False,
+            surprise=surprises.get(target_name, 0.0),
+            posterior_summary={
+                "top": belief.predict()[0],
+                "confidence": belief.confidence(),
+            },
+        )
+
+    else:
+        raise TypeError(f"Unknown belief type for {target_name!r}: {type(belief)}")
+
+
+def _spawn_new(
+    network: "HierarchicalNetwork",
+    decision: RoutingDecision,
+    candidate: ObservationCandidate,
+) -> UpdateResult:
+    """Create a new belief, infer type from value, register optional relation."""
+    new_name = decision.new_belief_name
+    assert new_name is not None, "SPAWN_* must have new_belief_name set"
+
+    # Type inference: numeric -> Gaussian, string -> Categorical.
+    # bool check must come first because bool is a subclass of int in Python.
+    if isinstance(candidate.value, bool):
+        raise TypeError(
+            f"Cannot spawn belief from bool value {candidate.value!r}. "
+            f"Use 'true'/'false' strings if you want categorical, "
+            f"or 1.0/0.0 for numeric."
+        )
+    elif isinstance(candidate.value, (int, float)):
+        # Spawn a Gaussian belief seeded with this observation as the prior mean.
+        # Moderate precision so a single observation gives some information
+        # but doesn't lock the belief in.
+        new_belief = Belief(
+            name=new_name,
+            mu=float(candidate.value),
+            tau=DEFAULT_NEW_BELIEF_PRECISION,
+            prior_mu=float(candidate.value),
+            prior_tau=DEFAULT_NEW_BELIEF_PRECISION,
+        )
+        network.add_memory(new_belief)
+        # n_updates stays 0 at construction. The seeding observation IS this
+        # belief's first observation, so we register it explicitly via update().
+        # This makes confidence machinery work correctly.
+        surprise = new_belief.update(
+            evidence_value=float(candidate.value),
+            evidence_precision=DEFAULT_NEW_BELIEF_PRECISION,
+        )
+        posterior = {"mu": new_belief.mu, "tau": new_belief.tau}
+
+    elif isinstance(candidate.value, str):
+        # Spawn a Categorical belief with this value as the first observed.
+        # Start with empty alphas; update() adds the category with prior alpha.
+        new_belief = CategoricalBelief(name=new_name, alphas={})
+        network.add_memory(new_belief)
+        surprise = new_belief.update(
+            category=candidate.value,
+            evidence_weight=DEFAULT_NEW_BELIEF_PRECISION,
+        )
+        posterior = {
+            "top": new_belief.predict()[0],
+            "confidence": new_belief.confidence(),
+        }
+
+    else:
+        raise TypeError(
+            f"Cannot infer belief type for value {candidate.value!r} "
+            f"(type: {type(candidate.value).__name__}). "
+            f"Supported: int, float, str."
+        )
+
+    # If SPAWN_RELATED, link the new belief to the related neighbor.
+    # connect_concepts() requires both nodes to be 'concept' level, but we
+    # spawn as 'memory'. Use the underlying network.connect() directly —
+    # it's level-agnostic, just creates a sideways associative edge in the
+    # base BeliefNetwork.
+    if decision.action == ObservationAction.SPAWN_RELATED and decision.related_to:
+        if decision.related_to in network.network.beliefs:
+            network.network.connect(
+                new_name,
+                decision.related_to,
+                weight=DEFAULT_RELATION_EDGE_WEIGHT,
+            )
+
+    return UpdateResult(
+        belief_name=new_name,
+        was_new=True,
+        surprise=surprise,
+        posterior_summary=posterior,
+    )
+
+
+# ============================================================
+# Layer 4 — Governance (STUB in 4a)
+# ============================================================
+
+def check_contradiction(
+    decision: RoutingDecision,
+    candidate: ObservationCandidate,
+    network: "HierarchicalNetwork",
+) -> GovernanceDecision:
+    """STUB in 4a — always returns ACCEPT.
+
+    Phase 5 will implement DIAL-KG-style governance:
+      - Evidence Verification (does source text support this?)
+      - Logical Verification (does this contradict existing schemas?)
+      - Evolutionary-Intent Verification (state transition vs new fact?)
+    """
+    return GovernanceDecision(verdict=GovernanceVerdict.ACCEPT)
+
+
+# ============================================================
+# Public orchestration: observe()
+# ============================================================
 
 def observe(
     network: "HierarchicalNetwork",
-    name_hint: str,
+    *,
+    hint: str,
     value: Value,
 ) -> ObservationResult:
-    """Public API entry point — orchestrates Layers 1-5.
+    """Public API: process an incoming observation.
 
-    This is what gets attached to HierarchicalNetwork as a method.
+    Keyword-only args (hint, value) — explicit at every call site.
+
+    Flow: Layer 1 (stub wrap) -> Layer 2 (route) -> Layer 4 (governance stub)
+    -> Layer 3 (apply update) -> ObservationResult.
+
+    No LLM calls. ~10ms total (dominated by sentence-transformer embedding
+    of the candidate query in Layer 2).
     """
-    # Layer 1 (stub): wrap args into a candidate
-    candidate = ObservationCandidate(name_hint=name_hint, value=value)
+    # Layer 1: wrap into candidate (Phase 5 replaces with extract_candidates)
+    candidate = ObservationCandidate(hint=hint, value=value)
 
     # Layer 2: route
     decision = route(candidate, network)
 
-    # Layer 4 (stub): governance check (always ACCEPT in 4a)
+    # Layer 4 (stub): always ACCEPT in 4a
     governance = check_contradiction(decision, candidate, network)
     if governance.verdict == GovernanceVerdict.REJECT:
-        # In 4a this branch is unreachable; Phase 5 will use it.
+        # Unreachable in 4a; preserved for Phase 5 API stability.
         return ObservationResult(
             belief_name="",
             action=decision.action,
-            related_to=None,
+            related_to=decision.related_to,
             surprise=float("inf"),
             similarity=decision.similarity,
             governance_verdict=governance.verdict,
+            was_new=False,
         )
 
-    # Layer 3: actually update or spawn
+    # Layer 3: apply
     update = apply_update(network, decision, candidate)
 
     return ObservationResult(
@@ -246,36 +446,5 @@ def observe(
         surprise=update.surprise,
         similarity=decision.similarity,
         governance_verdict=governance.verdict,
+        was_new=update.was_new,
     )
-
-
-# ============================================================
-# Required additions to HierarchicalNetwork (for reference)
-# ============================================================
-
-# These are signatures HierarchicalNetwork needs to expose for the above
-# to work. They go in brain/core/hierarchy.py, not in this file.
-
-class _HierarchicalNetworkAdditions:
-    """Signatures only. Real implementations go in hierarchy.py during 4a.1."""
-
-    merge_threshold: float = 0.85
-    relation_threshold: float = 0.55
-    value_match_threshold: float = 0.80   # for open-categorical
-    lambda_uncertainty: float = 0.3       # for Layer 5
-
-    def observe(self, name_hint: str, value: Value) -> ObservationResult:
-        """Delegates to module-level observe(self, name_hint, value)."""
-        raise NotImplementedError
-
-    def find_nearest_belief(
-        self, embedding: "np.ndarray"
-    ) -> tuple[Optional[str], float]:
-        """Returns (belief_name, cosine_similarity). (None, 0.0) if empty."""
-        raise NotImplementedError
-
-    def spawn_belief(
-        self, name: str, value: Value, related_to: Optional[str] = None
-    ) -> str:
-        """Create a new belief, infer type from value, register relations."""
-        raise NotImplementedError

@@ -52,11 +52,13 @@ class HierarchicalNetwork:
         """Add a memory-level belief."""
         self.network.add_belief(belief)
         self.levels[belief.name] = "memory"
+        self._retriever_cache = None  # Phase 4a: invalidate index
     
     def add_concept(self, belief: AnyBelief) -> None:
         """Add a concept-level belief."""
         self.network.add_belief(belief)
         self.levels[belief.name] = "concept"
+        self._retriever_cache = None  # Phase 4a: invalidate index
     
     def level_of(self, name: str) -> Optional[str]:
         """Return 'memory', 'concept', or None if unknown."""
@@ -179,6 +181,48 @@ class HierarchicalNetwork:
             "sideways_edges": n_sideways,
         }
     
+
+    # --- Phase 4a: lazy retriever for find_nearest_belief() and observe() ---
+
+    _retriever_cache: "Optional[object]" = None
+
+    def _get_retriever(self):
+        """Lazy-build a BeliefRetriever over the current beliefs."""
+        from brain.llm.belief_retrieval import BeliefRetriever
+        if self._retriever_cache is None:
+            self._retriever_cache = BeliefRetriever(self)
+        return self._retriever_cache
+
+    def _invalidate_retriever(self) -> None:
+        """Force the next find_nearest_belief() call to rebuild the index."""
+        self._retriever_cache = None
+
+    def find_nearest_belief(self, query: str):
+        """Return (belief_name, cosine_similarity) of the nearest belief.
+
+        Returns (None, 0.0) if the network is empty.
+        Phase 4a: used by observe() for routing.
+        """
+        if not self.network.beliefs:
+            return (None, 0.0)
+        retriever = self._get_retriever()
+        matches = retriever.find(question=query, top_k=1)
+        if not matches:
+            return (None, 0.0)
+        m = matches[0]
+        return (m.name, m.score)
+
+    def observe(self, *, hint: str, value):
+        """Process an incoming observation. Phase 4a public API.
+
+        See brain.core.observe.observe() for details.
+        Keyword-only args (hint, value) — explicit at every call site.
+        """
+        from brain.core.observe import observe as _observe_fn
+        result = _observe_fn(self, hint=hint, value=value)
+        self._invalidate_retriever()
+        return result
+
     def __repr__(self) -> str:
         s = self.size()
         return (
