@@ -165,3 +165,77 @@ Sequence: 4a (~3hr) -> 4b (~4hr) -> 4c (larger). Phase 3 work tree
 clean at commit 69b5c2b.
 
 ---
+
+---
+
+## Phase 4b attempt (May 1, 2026) — paused pending joint-F redesign
+
+Tried to ship Phase 4b (Bayesian Model Reduction) on top of existing
+`belief_free_energy_proper`. Hit a real architectural problem and
+correctly stopped before shipping a broken merge function.
+
+**The bug.** `belief_free_energy_proper` is a per-belief quantity:
+F = KL(posterior || prior) - mean_log_likelihood. Summing per-belief
+F across the network does NOT yield a meaningful network-level F for
+merge decisions, because per-belief F has no notion of cross-belief
+overlap. Merging two beliefs into one folds two self-contained
+quantities into one self-contained quantity, and the sum changes in
+ways that don't track the actual quality-of-fit of the merged belief
+on the joint evidence.
+
+Diagnostic numbers (the failing case):
+- user_age (30 obs of value=30) → F = 4.52
+- user_height_cm (30 obs of value=175) → F = 55.76
+- merged → F = 30.14 (between the two, because mean log-lik averages)
+- ΔF = -30.14 → "merge accepted"
+- BMR happily merges totally unrelated beliefs. Wrong.
+
+**Path B (mean → sum) was wrong too.** Replacing mean log-likelihood
+with total log-likelihood made ΔF identically zero on every test pair
+because merged.log_likelihood_sum == sum of inputs and the KL terms
+washed out. Reverted (`git checkout brain/core/inference.py`).
+
+**The right fix is Path A — joint-F with observation log.** Belief
+needs to store either (a) its full evidence history or (b) a
+sufficient sample. F(network) is computed by re-scoring all observed
+evidence against the network's joint predictive distribution.
+Merging two beliefs requires re-scoring both originals' evidence
+under the merged belief's predictive distribution — that's the number
+that actually distinguishes redundant merges (high re-scored lls)
+from incoherent merges (low re-scored lls).
+
+Estimated work: 2–3 hours of focused design + implementation. Not a
+midnight task. Requires:
+- Adding evidence_log field to Belief and CategoricalBelief
+- Persistence v3 to handle the new field with v1/v2 backward compat
+- Joint log-likelihood function in inference.py (separate from the
+  existing per-belief belief_free_energy_proper, which stays as-is
+  for calibration's reporting purposes)
+- BMR's propose_merge using the joint quantity
+
+**Lesson for future-Claude.** Per-belief F is well-defined and works
+for the things it was designed for (calibrated_query reporting,
+curiosity engine EIG between two beliefs). It is NOT a substitute
+for proper variational free energy across a network. The 25 tests
+in runner_free_energy_proper.py validated directional invariants
+on individual beliefs but never tested compositional behavior
+across the network, and so the gap was invisible until BMR needed it.
+
+**State preserved.** BMR scaffolding (bmr.py + test_bmr.py + patcher)
+is in `git stash@{0}` labeled "BMR 4b.1 scaffolding — needs joint-F
+redesign". `git stash pop` to retrieve. ~600 lines, of which the
+NIG merge math (`_merge_nig`), the MergeProposal/apply_merge plumbing,
+and the type validation are all reusable. Only the F-comparison
+logic in propose_merge needs replacing.
+
+**Phase 4b sequence (revised).**
+1. Joint-F implementation: evidence_log + persistence v3 + joint_log_likelihood
+2. Pop the BMR stash, replace the F-comparison logic with joint-F
+3. Categorical/OpenCategorical merges (was Stage 4b.2)
+4. Sweep + edge rewriting (was Stage 4b.3)
+
+Phase 4c (per-belief reliability tracking) is independent of F and
+can ship before 4b if priorities shift.
+
+State at pause: HEAD e984485, 271 tests passing, working tree clean,
+stash@{0} preserved.
