@@ -239,3 +239,37 @@ can ship before 4b if priorities shift.
 
 State at pause: HEAD e984485, 271 tests passing, working tree clean,
 stash@{0} preserved.
+
+---
+
+## Phase 4b resumed and shipped (May 2, 2026)
+
+Yesterday's diagnosis: per-belief F doesn't compose; the right fix is
+joint-F with an evidence log. Today: shipped both pieces.
+
+**Phase 4b.0 (commit c4aa4a9).** Joint log-likelihood infrastructure.
+- evidence_log field added to Belief, CategoricalBelief, OpenCategoricalBelief
+- joint_log_likelihood() and joint_free_energy() in inference.py
+- Per-belief log-likelihood helpers using Student-t for NIG (correct
+  conjugate predictive)
+- Persistence updated to round-trip evidence_log + closed a latent
+  bug where saving an OpenCategoricalBelief raised TypeError
+- 30 new tests, 301 total passing
+
+**Phase 4b.1 (commit a414671).** BMR wired through.
+- _merge_nig now sets evidence_log = a + b on merged belief
+- propose_merge builds a hypothetical-merge network clone, computes
+  joint_free_energy on both pre- and post-merge states
+- 22 BMR tests passing including the two load-bearing math tests
+- 323 total passing
+
+**The architectural finding from May 1 was correct.** Path A (joint-F
+with evidence log) was the right fix. Path B (mean -> sum on per-belief
+F) was a shortcut that didn't work. The 30-minute diagnostic session
+that produced the failing-numbers data was time well spent.
+
+**State at end of session:** HEAD a414671, working tree clean, 323
+tests passing. BMR functional for NIG-Gaussian pairs. Phase 4b.2
+(Categorical + OpenCategorical merges) and 4b.3 (sweep + edge
+rewriting) remain. Phase 4c (per-belief reliability tracking) is
+independent of BMR and can ship anytime.
