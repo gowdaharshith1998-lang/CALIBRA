@@ -273,3 +273,64 @@ tests passing. BMR functional for NIG-Gaussian pairs. Phase 4b.2
 (Categorical + OpenCategorical merges) and 4b.3 (sweep + edge
 rewriting) remain. Phase 4c (per-belief reliability tracking) is
 independent of BMR and can ship anytime.
+
+---
+
+## Phase 4b complete (May 2, 2026 — afternoon session)
+
+Continuation of the May 2 morning session. Phase 4b finished in full.
+
+**Phase 4b.2 (commit f77a7c0).** BMR extended to all belief types.
+- _classify_pair() helper: nig / categorical / open_categorical /
+  plain_gaussian / cross_type
+- _merge_categorical(): Dirichlet alpha sum on posteriors. Prior
+  inherits a's prior (single-belief, not summed) — Fix A. Categories
+  present only in b's prior get folded in to avoid zero-prior infinity
+  in KL.
+- _merge_open_categorical(): concat canonicals, greedy re-cluster at
+  max(a.threshold, b.threshold). Lower-count canonical absorbed into
+  higher-count one.
+- propose_merge / apply_merge dispatch on _classify_pair.
+- Cross-type and plain-Gaussian raise ValueError (was
+  NotImplementedError in 4b.1).
+- _BELIEF_COMPLEXITY_TAX = 1.0 added to joint_free_energy (Fix B).
+  Required because Categorical and OpenCategorical merges have NO
+  accuracy improvement (proportions invariant); without per-belief
+  parameter tax, ΔF degenerates to 0. AXIOM uses similar
+  per-component complexity costs. We discovered the same need
+  empirically.
+
+**Phase 4b.3 (commit 13a00e1).** bmr_sweep automation.
+- BMRSweepResult dataclass: full audit data per sweep.
+- _rewrite_edges_after_merge: redirects edges from loser to winner,
+  sums weights on collision, drops self-loops.
+- _find_merge_candidates: hybrid (top-3 by embedding + K random).
+- bmr_sweep: orchestrates with stale-candidate skipping and
+  cross-type filtering.
+
+**State at end of session:** HEAD 13a00e1, working tree clean,
+352 tests passing. Phase 4b COMPLETE end-to-end.
+
+**Two architectural findings worth remembering:**
+
+1. **Joint-F doesn't compose for free** — per-belief F doesn't
+   compose across the network (May 1 finding, fixed in 4b.0).
+
+2. **Accuracy-invariant merges need explicit complexity penalty**
+   — Categorical and OpenCategorical merges produce the same
+   predictive distribution as their inputs, so without a per-belief
+   parameter tax (BIC-style), BMR has no signal to prefer fewer
+   beliefs (May 2 finding, fixed in 4b.2).
+
+**Resume protocol** for next session:
+  cd ~/brain-experiments
+  git log --oneline -8
+  git status
+  python -m pytest brain/tests/ 2>&1 | tail -3
+  tail -50 LAB_NOTEBOOK.md
+
+**What's next:**
+- Phase 4c (per-belief reliability tracking, F-independent) — 5-7 hrs
+- Phase 5.x (LLM extraction + governance) — bigger lift
+- Phase 4c is the more novel contribution; Phase 5 is the bigger
+  product unlock. Either order is defensible.
