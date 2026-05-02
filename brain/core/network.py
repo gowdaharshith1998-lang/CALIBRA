@@ -176,6 +176,27 @@ class BeliefNetwork:
         
         return surprises
     
+    def confirm(self, name: str) -> None:
+        """Record a confirmation on the belief by name (Phase 4c.1).
+
+        Increments belief.n_confirmed. Used to track historical
+        correctness for calibrated_query's reliability gating.
+        """
+        belief = self.beliefs.get(name)
+        if belief is None:
+            raise KeyError(f"Belief {name!r} not in network")
+        belief.confirm()
+
+    def contradict(self, name: str) -> None:
+        """Record a contradiction on the belief by name (Phase 4c.1).
+
+        Increments belief.n_contradicted.
+        """
+        belief = self.beliefs.get(name)
+        if belief is None:
+            raise KeyError(f"Belief {name!r} not in network")
+        belief.contradict()
+
     def decay_all(self, rate: float = 0.99, decay_edges: bool = False) -> None:
         """
         Decay all beliefs in the network.

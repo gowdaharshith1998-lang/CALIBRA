@@ -52,6 +52,9 @@ class CategoricalBelief:
     # Phase 4b.0: per-belief evidence log for joint_log_likelihood().
     # Each entry is the category string passed to update().
     evidence_log: list = field(default_factory=list)
+    # Phase 4c.1: reliability tracking
+    n_confirmed: int = 0
+    n_contradicted: int = 0
     
     def __post_init__(self):
         # Normalize any negative alphas to floor
@@ -222,3 +225,16 @@ class CategoricalBelief:
             f"CategoricalBelief({self.name!r}: "
             f"[{top_str}], confidence={conf:.2f}, n={self.n_updates})"
         )
+
+    # Phase 4c.1 — reliability tracking methods
+    def reliability(self) -> float:
+        """Laplace-smoothed Bernoulli rate of historical correctness."""
+        return (self.n_confirmed + 1) / (self.n_confirmed + self.n_contradicted + 2)
+
+    def confirm(self) -> None:
+        """Record a confirmation. Increments n_confirmed."""
+        self.n_confirmed += 1
+
+    def contradict(self) -> None:
+        """Record a contradiction. Increments n_contradicted."""
+        self.n_contradicted += 1

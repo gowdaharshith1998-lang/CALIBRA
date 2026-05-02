@@ -221,6 +221,9 @@ def _merge_nig(a: Belief, b: Belief, merged_name: str) -> Belief:
         # (good fit, F decreases) from an incoherent merge (poor fit,
         # F increases).
         evidence_log=list(a.evidence_log) + list(b.evidence_log),
+        # Phase 4c.1: reliability counters sum across the merge
+        n_confirmed=a.n_confirmed + b.n_confirmed,
+        n_contradicted=a.n_contradicted + b.n_contradicted,
     )
     # __post_init__ syncs tau from sigma_sq for NIG beliefs, so tau is set.
     return merged
@@ -271,6 +274,9 @@ def _merge_categorical(a: CategoricalBelief, b: CategoricalBelief,
         n_updates=a.n_updates + b.n_updates,
         log_likelihood_sum=a.log_likelihood_sum + b.log_likelihood_sum,
         evidence_log=list(a.evidence_log) + list(b.evidence_log),
+        # Phase 4c.1: reliability counters sum across the merge
+        n_confirmed=a.n_confirmed + b.n_confirmed,
+        n_contradicted=a.n_contradicted + b.n_contradicted,
     )
     return merged
 
@@ -319,6 +325,9 @@ def _merge_open_categorical(a: OpenCategoricalBelief,
         log_likelihood_sum=a.log_likelihood_sum + b.log_likelihood_sum,
         value_match_threshold=threshold,
         evidence_log=list(a.evidence_log) + list(b.evidence_log),
+        # Phase 4c.1: reliability counters sum across the merge
+        n_confirmed=a.n_confirmed + b.n_confirmed,
+        n_contradicted=a.n_contradicted + b.n_contradicted,
     )
     return merged
 

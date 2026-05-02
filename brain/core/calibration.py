@@ -35,6 +35,29 @@ from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
 
 
+# ============================================================
+# Phase 4c.1 — reliability gating helper
+# ============================================================
+#
+# Phase 4c gates calibrated_query on effective_confidence = confidence
+# × reliability instead of raw confidence. This helper computes the
+# effective value; full integration into calibrated_query's state=
+# dispatches is staged for 4c.1b after deeper review (calibration.py
+# has many threshold checks; one localized change at a time is safer
+# than a sweeping rewrite).
+#
+# Tests exercise this helper directly.
+
+def _apply_reliability_gate(belief, raw_confidence: float) -> float:
+    """Return effective_confidence = raw_confidence × belief.reliability().
+
+    Phase 4c.1: this is the gate to use for calibrated_query thresholds
+    instead of raw_confidence. A high-confidence-but-historically-wrong
+    belief gets downweighted accordingly.
+    """
+    return raw_confidence * belief.reliability()
+
+
 class KnowledgeState(Enum):
     """
     Three-level epistemic state for a claim.

@@ -114,6 +114,9 @@ class OpenCategoricalBelief:
     # because joint-F may be computed under a different post-merge
     # canonical structure.
     evidence_log: list = field(default_factory=list)
+    # Phase 4c.1: reliability tracking
+    n_confirmed: int = 0
+    n_contradicted: int = 0
     # Per-instance threshold override (defaults to module constant).
     # Lower threshold = looser clustering (more votes consolidated together).
     # Higher threshold = stricter clustering (more separate categories).
@@ -314,3 +317,16 @@ class OpenCategoricalBelief:
             f"[{top_str}] ({n_canonicals} canonicals), "
             f"confidence={conf:.2f}, n={self.n_updates})"
         )
+
+    # Phase 4c.1 — reliability tracking methods
+    def reliability(self) -> float:
+        """Laplace-smoothed Bernoulli rate of historical correctness."""
+        return (self.n_confirmed + 1) / (self.n_confirmed + self.n_contradicted + 2)
+
+    def confirm(self) -> None:
+        """Record a confirmation. Increments n_confirmed."""
+        self.n_confirmed += 1
+
+    def contradict(self) -> None:
+        """Record a contradiction. Increments n_contradicted."""
+        self.n_contradicted += 1

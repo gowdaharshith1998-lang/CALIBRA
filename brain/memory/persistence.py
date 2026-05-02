@@ -42,7 +42,10 @@ from brain.core.network import BeliefNetwork
 # and prior_alphas/log_likelihood_sum to CategoricalBelief, for textbook
 # variational free energy. v1 files load with priors snapshotted from
 # their loaded state (original prior is unrecoverable from v1 data).
-FORMAT_VERSION = 2
+# v3 added evidence_log to all belief types (Phase 4b.0). The constant
+# was not bumped at the time; backward compat worked anyway via .get(default).
+# v4 adds n_confirmed / n_contradicted reliability counters (Phase 4c.1).
+FORMAT_VERSION = 4
 
 
 def _belief_to_dict(belief) -> dict:
@@ -68,6 +71,9 @@ def _belief_to_dict(belief) -> dict:
             "sigma_sq": getattr(belief, "sigma_sq", 0.0),
             # v3 evidence log (Phase 4b.0)
             "evidence_log": list(belief.evidence_log),
+            # v4 reliability counters (Phase 4c.1)
+            "n_confirmed": belief.n_confirmed,
+            "n_contradicted": belief.n_contradicted,
         }
     elif isinstance(belief, OpenCategoricalBelief):
         # Embeddings serialize as plain float lists; numpy arrays
@@ -93,6 +99,9 @@ def _belief_to_dict(belief) -> dict:
             "value_match_threshold": belief.value_match_threshold,
             # v3 evidence log (Phase 4b.0)
             "evidence_log": list(belief.evidence_log),
+            # v4 reliability counters (Phase 4c.1)
+            "n_confirmed": belief.n_confirmed,
+            "n_contradicted": belief.n_contradicted,
         }
     elif isinstance(belief, CategoricalBelief):
         return {
@@ -106,6 +115,9 @@ def _belief_to_dict(belief) -> dict:
             "log_likelihood_sum": belief.log_likelihood_sum,
             # v3 evidence log (Phase 4b.0)
             "evidence_log": list(belief.evidence_log),
+            # v4 reliability counters (Phase 4c.1)
+            "n_confirmed": belief.n_confirmed,
+            "n_contradicted": belief.n_contradicted,
         }
     else:
         raise TypeError(f"Unknown belief type: {type(belief).__name__}")
@@ -116,6 +128,9 @@ def _dict_to_belief(d: dict):
     btype = d.get("type")
     # Phase 4b.0: evidence_log defaults to [] for v1/v2 files
     evidence_log = list(d.get("evidence_log", []))
+    # Phase 4c.1: reliability counters default to 0 for pre-v4 files
+    n_confirmed = int(d.get("n_confirmed", 0))
+    n_contradicted = int(d.get("n_contradicted", 0))
 
     if btype == "Belief":
         # v2 fields default to current state if absent (loading a v1 file).
@@ -141,6 +156,8 @@ def _dict_to_belief(d: dict):
             nu=nu,
             sigma_sq=sigma_sq,
             evidence_log=evidence_log,
+            n_confirmed=n_confirmed,
+            n_contradicted=n_contradicted,
         )
     elif btype == "OpenCategoricalBelief":
         import numpy as np
@@ -161,6 +178,8 @@ def _dict_to_belief(d: dict):
             log_likelihood_sum=d.get("log_likelihood_sum", 0.0),
             value_match_threshold=d.get("value_match_threshold", 0.80),
             evidence_log=evidence_log,
+            n_confirmed=n_confirmed,
+            n_contradicted=n_contradicted,
         )
     elif btype == "CategoricalBelief":
         # v2 fields default to current state if absent (v1 file).
@@ -176,6 +195,8 @@ def _dict_to_belief(d: dict):
             prior_alphas=prior_alphas,
             log_likelihood_sum=log_likelihood_sum,
             evidence_log=evidence_log,
+            n_confirmed=n_confirmed,
+            n_contradicted=n_contradicted,
         )
     else:
         raise ValueError(f"Unknown belief type in saved data: {btype!r}")
@@ -312,10 +333,16 @@ def _dict_to_hierarchy(data: dict) -> HierarchicalNetwork:
     version = data.get("version")
     if version is None:
         raise ValueError("Saved data missing 'version' field")
-    if version > HIERARCHY_FORMAT_VERSION:
+    # Phase 4c.1: FORMAT_VERSION (flat-network beliefs) and
+    # HIERARCHY_FORMAT_VERSION (hierarchy structure: levels + parents) evolve
+    # independently. A v4 flat-network file (with reliability counters) being
+    # loaded as a hierarchy is fine — the structure layer hasn't changed,
+    # we just have richer beliefs inside. Accept up to the max of the two.
+    _max_known_version = max(FORMAT_VERSION, HIERARCHY_FORMAT_VERSION)
+    if version > _max_known_version:
         raise ValueError(
             f"Saved data is from a newer format (v{version}), "
-            f"this code only understands up to v{HIERARCHY_FORMAT_VERSION}"
+            f"this code only understands up to v{_max_known_version}"
         )
     
     # Build the base network the same way load() does

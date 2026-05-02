@@ -46,6 +46,11 @@ class Belief:
     # Stores every observation passed to update(), used by BMR to
     # re-score evidence under merged-belief posteriors.
     evidence_log: list = field(default_factory=list)
+    # Phase 4c.1: reliability tracking — track record of confirmations
+    # vs contradictions. reliability() returns a Laplace-smoothed rate.
+    # Default (0, 0) → reliability ≈ 0.5 (we don't know yet).
+    n_confirmed: int = 0
+    n_contradicted: int = 0
     # Phase 4a.2: Normal-Inverse-Gamma conjugate parameters (optional).
     # When set (kappa > 0 AND nu > 0), update() uses the NIG conjugate
     # update which tracks uncertainty in BOTH mu AND variance.
@@ -219,3 +224,22 @@ class Belief:
             f"Belief({self.name!r}: μ={mu:.3f} ± {sigma:.3f}, "
             f"confidence={conf:.2f}, n={self.n_updates})"
         )
+
+    # Phase 4c.1 — reliability tracking methods
+    def reliability(self) -> float:
+        """Laplace-smoothed Bernoulli rate of historical correctness.
+
+        Returns (n_confirmed + 1) / (n_confirmed + n_contradicted + 2).
+        Range (0, 1). New beliefs default to ~0.5 (unknown track record).
+        """
+        return (self.n_confirmed + 1) / (self.n_confirmed + self.n_contradicted + 2)
+
+    def confirm(self) -> None:
+        """Record that this belief was queried and the answer was correct.
+        Increments n_confirmed."""
+        self.n_confirmed += 1
+
+    def contradict(self) -> None:
+        """Record that this belief was queried and the answer was wrong.
+        Increments n_contradicted."""
+        self.n_contradicted += 1
