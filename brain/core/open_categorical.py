@@ -108,6 +108,12 @@ class OpenCategoricalBelief:
     last_update: float = field(default_factory=time.time)
     n_updates: int = 0
     log_likelihood_sum: float = 0.0
+    # Phase 4b.0: per-belief evidence log for joint_log_likelihood().
+    # Each entry is the raw observed string passed to update() —
+    # NOT the canonical it clustered into. We need raw strings
+    # because joint-F may be computed under a different post-merge
+    # canonical structure.
+    evidence_log: list = field(default_factory=list)
     # Per-instance threshold override (defaults to module constant).
     # Lower threshold = looser clustering (more votes consolidated together).
     # Higher threshold = stricter clustering (more separate categories).
@@ -193,6 +199,8 @@ class OpenCategoricalBelief:
             self._spawn_canonical(category, evidence_weight)
 
         self.last_update = time.time()
+        # Phase 4b.0: log raw evidence for joint_log_likelihood().
+        self.evidence_log.append(category)
         self.n_updates += 1
         return surprise_value
 

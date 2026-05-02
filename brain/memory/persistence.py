@@ -33,6 +33,7 @@ from pathlib import Path
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.network import BeliefNetwork
 
 
@@ -46,6 +47,9 @@ FORMAT_VERSION = 2
 
 def _belief_to_dict(belief) -> dict:
     """Serialize a single belief to a JSON-safe dict."""
+    # NOTE: isinstance() ordering matters — OpenCategoricalBelief must be
+    # checked before CategoricalBelief if it ever subclasses it. Currently
+    # they're independent dataclasses, but defensive ordering is cheap.
     if isinstance(belief, Belief):
         return {
             "type": "Belief",
@@ -58,6 +62,37 @@ def _belief_to_dict(belief) -> dict:
             "prior_mu": belief.prior_mu,
             "prior_tau": belief.prior_tau,
             "log_likelihood_sum": belief.log_likelihood_sum,
+            # v2 NIG fields (added Phase 4a.2 Y); default 0 for non-NIG
+            "kappa": getattr(belief, "kappa", 0.0),
+            "nu": getattr(belief, "nu", 0.0),
+            "sigma_sq": getattr(belief, "sigma_sq", 0.0),
+            # v3 evidence log (Phase 4b.0)
+            "evidence_log": list(belief.evidence_log),
+        }
+    elif isinstance(belief, OpenCategoricalBelief):
+        # Embeddings serialize as plain float lists; numpy arrays
+        # restored by _dict_to_belief.
+        canonicals_serialized = []
+        for c in belief.canonicals:
+            emb = c["embedding"]
+            # Handle numpy arrays and plain lists
+            emb_list = emb.tolist() if hasattr(emb, "tolist") else list(emb)
+            canonicals_serialized.append({
+                "canonical_text": c["canonical_text"],
+                "count": float(c["count"]),
+                "embedding": emb_list,
+                "aliases": list(c["aliases"]),
+            })
+        return {
+            "type": "OpenCategoricalBelief",
+            "name": belief.name,
+            "canonicals": canonicals_serialized,
+            "last_update": belief.last_update,
+            "n_updates": belief.n_updates,
+            "log_likelihood_sum": belief.log_likelihood_sum,
+            "value_match_threshold": belief.value_match_threshold,
+            # v3 evidence log (Phase 4b.0)
+            "evidence_log": list(belief.evidence_log),
         }
     elif isinstance(belief, CategoricalBelief):
         return {
@@ -69,6 +104,8 @@ def _belief_to_dict(belief) -> dict:
             # v2 fields — prior snapshot + accuracy stat for free energy
             "prior_alphas": dict(belief.prior_alphas),
             "log_likelihood_sum": belief.log_likelihood_sum,
+            # v3 evidence log (Phase 4b.0)
+            "evidence_log": list(belief.evidence_log),
         }
     else:
         raise TypeError(f"Unknown belief type: {type(belief).__name__}")
@@ -77,6 +114,9 @@ def _belief_to_dict(belief) -> dict:
 def _dict_to_belief(d: dict):
     """Deserialize a single belief dict back into the right class."""
     btype = d.get("type")
+    # Phase 4b.0: evidence_log defaults to [] for v1/v2 files
+    evidence_log = list(d.get("evidence_log", []))
+
     if btype == "Belief":
         # v2 fields default to current state if absent (loading a v1 file).
         # Original prior is unrecoverable from v1 data — snapshotting current
@@ -84,6 +124,10 @@ def _dict_to_belief(d: dict):
         prior_mu = d.get("prior_mu", d["mu"])
         prior_tau = d.get("prior_tau", d["tau"])
         log_likelihood_sum = d.get("log_likelihood_sum", 0.0)
+        # NIG fields (Phase 4a.2 Y); default 0 means plain Gaussian
+        kappa = d.get("kappa", 0.0)
+        nu = d.get("nu", 0.0)
+        sigma_sq = d.get("sigma_sq", 0.0)
         return Belief(
             name=d["name"],
             mu=d["mu"],
@@ -93,6 +137,30 @@ def _dict_to_belief(d: dict):
             prior_mu=prior_mu,
             prior_tau=prior_tau,
             log_likelihood_sum=log_likelihood_sum,
+            kappa=kappa,
+            nu=nu,
+            sigma_sq=sigma_sq,
+            evidence_log=evidence_log,
+        )
+    elif btype == "OpenCategoricalBelief":
+        import numpy as np
+        canonicals = []
+        for c in d.get("canonicals", []):
+            emb = c.get("embedding", [])
+            canonicals.append({
+                "canonical_text": c["canonical_text"],
+                "count": float(c["count"]),
+                "embedding": np.array(emb, dtype=np.float32) if emb else None,
+                "aliases": list(c.get("aliases", [])),
+            })
+        return OpenCategoricalBelief(
+            name=d["name"],
+            canonicals=canonicals,
+            last_update=d["last_update"],
+            n_updates=d["n_updates"],
+            log_likelihood_sum=d.get("log_likelihood_sum", 0.0),
+            value_match_threshold=d.get("value_match_threshold", 0.80),
+            evidence_log=evidence_log,
         )
     elif btype == "CategoricalBelief":
         # v2 fields default to current state if absent (v1 file).
@@ -107,6 +175,7 @@ def _dict_to_belief(d: dict):
             n_updates=d["n_updates"],
             prior_alphas=prior_alphas,
             log_likelihood_sum=log_likelihood_sum,
+            evidence_log=evidence_log,
         )
     else:
         raise ValueError(f"Unknown belief type in saved data: {btype!r}")

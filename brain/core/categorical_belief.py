@@ -49,6 +49,9 @@ class CategoricalBelief:
     # Used as the accuracy term in F. Skips infinite log-likelihoods
     # (unknown categories) to avoid corrupting the stat.
     log_likelihood_sum: float = 0.0
+    # Phase 4b.0: per-belief evidence log for joint_log_likelihood().
+    # Each entry is the category string passed to update().
+    evidence_log: list = field(default_factory=list)
     
     def __post_init__(self):
         # Normalize any negative alphas to floor
@@ -105,6 +108,8 @@ class CategoricalBelief:
         # Dirichlet update — just add to the alpha
         self.alphas[category] += evidence_weight
         self.last_update = time.time()
+        # Phase 4b.0: log raw evidence for joint_log_likelihood().
+        self.evidence_log.append(category)
         self.n_updates += 1
         
         return surprise_value

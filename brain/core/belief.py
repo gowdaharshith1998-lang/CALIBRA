@@ -42,6 +42,10 @@ class Belief:
     # Rolling sum of log p(evidence_i | state_i) over all updates.
     # Used as the accuracy term: average log-likelihood of evidence.
     log_likelihood_sum: float = 0.0
+    # Phase 4b.0: per-belief evidence log for joint_log_likelihood().
+    # Stores every observation passed to update(), used by BMR to
+    # re-score evidence under merged-belief posteriors.
+    evidence_log: list = field(default_factory=list)
     # Phase 4a.2: Normal-Inverse-Gamma conjugate parameters (optional).
     # When set (kappa > 0 AND nu > 0), update() uses the NIG conjugate
     # update which tracks uncertainty in BOTH mu AND variance.
@@ -110,6 +114,8 @@ class Belief:
             self.tau = new_tau
 
         self.last_update = time.time()
+        # Phase 4b.0: log raw evidence for joint_log_likelihood().
+        self.evidence_log.append(float(evidence_value))
         self.n_updates += 1
         return surprise_value
 

@@ -29,6 +29,7 @@ uses confidence directly (correct), not F.
 
 from __future__ import annotations
 import math
+import random
 from typing import Optional, Union
 
 from brain.core.belief import Belief, EPSILON
@@ -343,6 +344,215 @@ free_energy_breakdown = commitment_score_breakdown
 # ─────────────────────────────────────────────────────────────────
 
 from dataclasses import dataclass
+
+
+# ============================================================
+# Phase 4b.0 — Joint log-likelihood for network-level scoring (BMR)
+# ============================================================
+#
+# Per-belief F (belief_free_energy_proper above) is the right quantity
+# for individual belief queries, but does NOT compose across the network
+# in a way that supports merge decisions. The network-level quantity
+# below -- joint log-likelihood of all observed evidence under the
+# network's predictive distributions -- DOES compose, and is the signal
+# BMR uses to distinguish redundant merges from incoherent merges.
+#
+# See LAB_NOTEBOOK.md (May 1, 2026 entry) for the diagnosis.
+
+# Probability floor for unknown observations under joint scoring.
+_EPSILON_PROB = 1e-6
+
+
+def _log_likelihood_nig_belief(belief, obs: float) -> float:
+    """log p(obs | NIG-Gaussian posterior).
+
+    Uses the posterior predictive Student-t distribution, which is the
+    exact conjugate predictive under the Normal-Inverse-Gamma prior
+    (Murphy 2007 Sec 3, Eq. 99-100):
+
+        x ~ StudentT(loc=mu, scale=sqrt(sigma_sq*(kappa+1)/kappa), df=nu)
+
+    For nu >> 1 this approaches Gaussian; for small nu it has fatter
+    tails (correctly captures uncertainty about the variance itself).
+    Important for BMR because most merge candidates are low-confidence
+    beliefs with small nu.
+    """
+    if belief.n_updates == 0:
+        return 0.0
+
+    mu = belief.mu
+    nu = belief.nu
+    kappa = belief.kappa
+    sigma_sq = belief.sigma_sq
+
+    scale_sq = sigma_sq * (kappa + 1.0) / kappa
+    if scale_sq <= 0:
+        return math.log(_EPSILON_PROB)
+
+    scale = math.sqrt(scale_sq)
+    z = (obs - mu) / scale
+
+    log_gamma_term = math.lgamma((nu + 1.0) / 2.0) - math.lgamma(nu / 2.0)
+    log_norm_term = -0.5 * math.log(nu * math.pi) - math.log(scale)
+    log_kernel = -((nu + 1.0) / 2.0) * math.log(1.0 + (z * z) / nu)
+
+    return log_gamma_term + log_norm_term + log_kernel
+
+
+def _log_likelihood_plain_gaussian(belief, obs: float) -> float:
+    """log p(obs | plain (non-NIG) Gaussian posterior)."""
+    if belief.n_updates == 0:
+        return 0.0
+    sigma_sq = 1.0 / max(belief.tau, 1e-12)
+    if sigma_sq <= 0:
+        return math.log(_EPSILON_PROB)
+    z_sq = (obs - belief.mu) ** 2 / sigma_sq
+    return -0.5 * math.log(2 * math.pi * sigma_sq) - 0.5 * z_sq
+
+
+def _log_likelihood_categorical_belief(belief, obs: str) -> float:
+    """log p(obs | Dirichlet posterior). Standard Dirichlet predictive."""
+    if belief.n_updates == 0 or not belief.alphas:
+        return 0.0
+    total = sum(belief.alphas.values())
+    if total <= 0:
+        return math.log(_EPSILON_PROB)
+    alpha_c = belief.alphas.get(obs, 0.0)
+    if alpha_c <= 0:
+        return math.log(_EPSILON_PROB)
+    return math.log(alpha_c / total)
+
+
+def _log_likelihood_open_categorical_belief(belief, obs: str) -> float:
+    """log p(obs | OpenCategoricalBelief posterior).
+
+    Find nearest canonical by embedding similarity. Above threshold:
+    p = canonical.count / total. Below threshold: p = epsilon.
+
+    Differs from belief.surprise() which returns +inf for below-threshold;
+    joint-F sums must remain finite.
+    """
+    if belief.n_updates == 0 or not belief.canonicals:
+        return 0.0
+
+    total = sum(c["count"] for c in belief.canonicals)
+    if total <= 0:
+        return math.log(_EPSILON_PROB)
+
+    idx, similarity = belief._find_matching_canonical(obs)
+    if idx is None or similarity < belief.value_match_threshold:
+        return math.log(_EPSILON_PROB)
+
+    prob = belief.canonicals[idx]["count"] / total
+    if prob <= 0:
+        return math.log(_EPSILON_PROB)
+    return math.log(prob)
+
+
+def _log_likelihood_dispatch(belief, obs) -> float:
+    """Dispatch to the right log-likelihood function by belief type."""
+    from brain.core.belief import Belief
+    from brain.core.categorical_belief import CategoricalBelief
+    from brain.core.open_categorical import OpenCategoricalBelief
+
+    if isinstance(belief, Belief) and belief._is_niw():
+        return _log_likelihood_nig_belief(belief, float(obs))
+    elif isinstance(belief, Belief):
+        return _log_likelihood_plain_gaussian(belief, float(obs))
+    elif isinstance(belief, OpenCategoricalBelief):
+        return _log_likelihood_open_categorical_belief(belief, str(obs))
+    elif isinstance(belief, CategoricalBelief):
+        return _log_likelihood_categorical_belief(belief, str(obs))
+    else:
+        raise TypeError(f"Unknown belief type: {type(belief).__name__}")
+
+
+def joint_log_likelihood(
+    network,
+    *,
+    sample_size=None,
+    seed=None,
+):
+    """Sum of log p(obs | belief.posterior) over every (belief, obs) pair
+    in the network's evidence_logs.
+
+    True network-level scalar that BMR uses to score merges. When two
+    beliefs are merged, the merged belief's evidence log is the union
+    of the originals'. Re-scoring under the merged posterior tells you
+    whether the merge fits the joint evidence (high lls -> accept) or
+    not (low lls -> reject).
+    """
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+
+    rng = random.Random(seed) if seed is not None else random.Random()
+
+    total = 0.0
+    for belief in net.beliefs.values():
+        evidence = getattr(belief, "evidence_log", [])
+        if not evidence:
+            continue
+
+        if sample_size is not None and len(evidence) > sample_size:
+            sampled = rng.sample(evidence, sample_size)
+        else:
+            sampled = evidence
+
+        for obs in sampled:
+            total += _log_likelihood_dispatch(belief, obs)
+
+    return total
+
+
+def joint_free_energy(
+    network,
+    *,
+    sample_size=None,
+    seed=None,
+    complexity_weight=1.0,
+):
+    """Network-level variational free energy: F = complexity - accuracy.
+
+    accuracy   = joint_log_likelihood (sum of log p(obs | posterior))
+    complexity = sum of per-belief KL(posterior || prior)
+
+    KL composes correctly across the network (independent factors).
+    Accuracy didn't compose under per-belief F; joint_log_likelihood
+    fixes that.
+    """
+    from brain.core.belief import Belief
+    from brain.core.categorical_belief import CategoricalBelief
+
+    if isinstance(network, HierarchicalNetwork):
+        net = network.network
+    elif isinstance(network, BeliefNetwork):
+        net = network
+    else:
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+
+    accuracy = joint_log_likelihood(network, sample_size=sample_size, seed=seed)
+
+    complexity = 0.0
+    for belief in net.beliefs.values():
+        if isinstance(belief, Belief):
+            if belief.prior_tau > 0:
+                if belief._is_niw() and belief.sigma_sq > 0:
+                    posterior_tau = 1.0 / belief.sigma_sq
+                else:
+                    posterior_tau = max(belief.tau, 1e-12)
+                complexity += _kl_gaussian(
+                    belief.mu, posterior_tau,
+                    belief.prior_mu, belief.prior_tau,
+                )
+        elif isinstance(belief, CategoricalBelief):
+            if belief.alphas and belief.prior_alphas:
+                complexity += _kl_dirichlet(belief.alphas, belief.prior_alphas)
+
+    return complexity_weight * complexity - accuracy
 
 
 @dataclass
