@@ -552,7 +552,16 @@ def joint_free_energy(
             if belief.alphas and belief.prior_alphas:
                 complexity += _kl_dirichlet(belief.alphas, belief.prior_alphas)
 
-    return complexity_weight * complexity - accuracy
+    # Phase 4b.2 fix B: per-belief complexity tax.
+    # Each belief in the network adds a fixed cost. Merging two beliefs
+    # into one always saves exactly this amount. This is BIC-style
+    # parameter counting — required for Categorical and especially
+    # OpenCategorical merges to show ΔF < 0 on redundant pairs (without
+    # this, the per-belief KL terms can wash out and ΔF stays at 0).
+    _BELIEF_COMPLEXITY_TAX = 1.0
+    belief_count_penalty = _BELIEF_COMPLEXITY_TAX * len(net.beliefs)
+
+    return complexity_weight * complexity + belief_count_penalty - accuracy
 
 
 @dataclass

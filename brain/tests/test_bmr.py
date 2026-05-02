@@ -229,44 +229,7 @@ def test_propose_merge_negative_epsilon_raises():
         propose_merge(net, "a", "b", epsilon=-0.5)
 
 
-def test_propose_merge_non_nig_beliefs_raise_not_implemented():
-    """Stage 4b.1 only handles NIG. Plain Gaussian (non-NIG) Belief
-    and Categorical types must raise NotImplementedError."""
-    net = BeliefNetwork()
-    # Plain Gaussian (no NIG params)
-    plain = Belief(name="plain", mu=0.0, tau=1.0)
-    net.add_belief(plain)
-    nig = make_nig("nig", [1.0, 2.0])
-    net.add_belief(nig)
 
-    with pytest.raises(NotImplementedError, match="NIG-Gaussian"):
-        propose_merge(net, "plain", "nig")
-
-
-def test_propose_merge_open_cat_raises_not_implemented():
-    net = BeliefNetwork()
-    o = OpenCategoricalBelief(name="o")
-    o.update(category="dentist")
-    net.add_belief(o)
-    nig = make_nig("nig", [1.0, 2.0])
-    net.add_belief(nig)
-
-    with pytest.raises(NotImplementedError):
-        propose_merge(net, "o", "nig")
-
-
-def test_propose_merge_two_open_cats_raises_not_implemented():
-    """Two same-type non-NIG beliefs still raise in 4b.1."""
-    net = BeliefNetwork()
-    a = OpenCategoricalBelief(name="a")
-    a.update(category="x")
-    b = OpenCategoricalBelief(name="b")
-    b.update(category="x")
-    net.add_belief(a)
-    net.add_belief(b)
-
-    with pytest.raises(NotImplementedError):
-        propose_merge(net, "a", "b")
 
 
 # ============================================================
@@ -386,3 +349,279 @@ def test_unknown_network_type_raises():
         pass
     with pytest.raises(TypeError, match="Unknown network type"):
         propose_merge(Fake(), "a", "b")
+
+
+
+# ============================================================
+# Phase 4b.2 — CategoricalBelief merges
+# ============================================================
+
+
+def make_categorical(name: str, observations: list[str]) -> CategoricalBelief:
+    """Build a CategoricalBelief and feed it the observation list."""
+    b = CategoricalBelief(name=name, alphas={})
+    for c in observations:
+        b.update(category=c)
+    return b
+
+
+def make_network_with_categoricals(named_obs: dict) -> BeliefNetwork:
+    """Build a BeliefNetwork pre-populated with CategoricalBelief instances."""
+    net = BeliefNetwork()
+    for name, obs in named_obs.items():
+        net.add_belief(make_categorical(name, obs))
+    return net
+
+
+def test_merge_two_categorical_beliefs_sums_alphas():
+    """Pointwise sum of alphas across categories present in either input."""
+    from brain.core.bmr import _merge_categorical
+
+    a = make_categorical("a", ["dentist", "dentist", "doctor"])
+    b = make_categorical("b", ["dentist", "nurse", "nurse"])
+
+    merged = _merge_categorical(a, b, merged_name="m")
+
+    # Alphas should sum pointwise — note CategoricalBelief.update() may
+    # add a prior pseudo-count, so we check the merged values match the
+    # sum of the originals' values exactly.
+    for cat in set(list(a.alphas.keys()) + list(b.alphas.keys())):
+        expected = a.alphas.get(cat, 0.0) + b.alphas.get(cat, 0.0)
+        assert merged.alphas.get(cat, 0.0) == pytest.approx(expected)
+
+
+def test_merge_categorical_n_updates_and_lls_additive():
+    a = make_categorical("a", ["x", "y", "z"])
+    b = make_categorical("b", ["w", "v"])
+    from brain.core.bmr import _merge_categorical
+    merged = _merge_categorical(a, b, merged_name="m")
+    assert merged.n_updates == a.n_updates + b.n_updates
+    assert merged.log_likelihood_sum == pytest.approx(
+        a.log_likelihood_sum + b.log_likelihood_sum
+    )
+
+
+def test_merge_categorical_evidence_log_concatenated():
+    a = make_categorical("a", ["x", "y"])
+    b = make_categorical("b", ["z"])
+    from brain.core.bmr import _merge_categorical
+    merged = _merge_categorical(a, b, merged_name="m")
+    assert merged.evidence_log == ["x", "y", "z"]
+
+
+def test_propose_merge_two_redundant_categoricals_lowers_f():
+    """Two CategoricalBeliefs over similar distributions should merge."""
+    net = make_network_with_categoricals({
+        "user_role_v1": ["dentist"] * 20,
+        "user_role_v2": ["dentist"] * 20,
+    })
+    proposal = propose_merge(net, "user_role_v1", "user_role_v2")
+    assert proposal.delta_f < 0, (
+        f"Redundant categoricals should yield delta_f < 0, "
+        f"got {proposal.delta_f}"
+    )
+    assert proposal.accepted, proposal.reason
+
+
+def test_propose_merge_two_unrelated_categoricals_does_not_lower_f():
+    """Two CategoricalBeliefs over very different distributions should NOT merge."""
+    net = make_network_with_categoricals({
+        "user_job":  ["dentist"] * 20,
+        "user_food": ["pizza"] * 20,
+    })
+    proposal = propose_merge(net, "user_job", "user_food")
+    # Merged belief assigns mass to both alphabets; joint_lls drops.
+    assert not proposal.accepted, (
+        f"Unrelated categoricals should NOT merge, got: {proposal.reason}"
+    )
+
+
+def test_apply_categorical_merge_replaces_originals():
+    net = make_network_with_categoricals({
+        "a": ["x"] * 20,
+        "b": ["x"] * 20,
+    })
+    proposal = propose_merge(net, "a", "b")
+    if proposal.accepted:
+        merged = apply_merge(net, proposal)
+        assert proposal.loser_name not in net.beliefs
+        assert net.beliefs[proposal.winner_name] is merged
+        assert isinstance(merged, CategoricalBelief)
+
+
+# ============================================================
+# Phase 4b.2 — OpenCategoricalBelief merges
+# ============================================================
+
+
+def make_open_categorical(name: str, observations: list[str],
+                          threshold: float = 0.80) -> OpenCategoricalBelief:
+    """Build an OpenCategoricalBelief and feed it the observation list."""
+    b = OpenCategoricalBelief(name=name, value_match_threshold=threshold)
+    for s in observations:
+        b.update(category=s)
+    return b
+
+
+def test_merge_two_open_categoricals_no_overlap_concats():
+    """If canonicals don't cluster, the merged belief has all of them."""
+    from brain.core.bmr import _merge_open_categorical
+
+    a = make_open_categorical("a", ["dentist"])
+    b = make_open_categorical("b", ["pizza"])  # not similar to dentist
+
+    merged = _merge_open_categorical(a, b, merged_name="m")
+    canonical_texts = {c["canonical_text"] for c in merged.canonicals}
+    assert canonical_texts == {"dentist", "pizza"}
+    assert len(merged.canonicals) == 2
+
+
+def test_merge_two_open_categoricals_with_overlap_reclusters():
+    """Similar canonicals from the two inputs fold together post-merge.
+
+    'software engineer' (in a) and 'software developer' (in b) embed at
+    >= 0.80 similarity. After merge, they should collapse to one
+    canonical with combined count.
+    """
+    from brain.core.bmr import _merge_open_categorical
+
+    a = make_open_categorical("a", ["software engineer"])
+    b = make_open_categorical("b", ["software developer"])
+
+    merged = _merge_open_categorical(a, b, merged_name="m")
+
+    # Should fold to ONE canonical
+    assert len(merged.canonicals) == 1
+    head = merged.canonicals[0]
+    # Counts should sum
+    assert head["count"] == pytest.approx(a.canonicals[0]["count"]
+                                          + b.canonicals[0]["count"])
+    # Whichever wasn't picked as canonical_text becomes an alias
+    other_text = ("software developer"
+                  if head["canonical_text"] == "software engineer"
+                  else "software engineer")
+    assert other_text in head["aliases"]
+
+
+def test_merge_open_categorical_threshold_is_max_of_inputs():
+    """Stricter threshold wins so we don't fold things one input kept apart."""
+    from brain.core.bmr import _merge_open_categorical
+
+    a = make_open_categorical("a", ["dentist"], threshold=0.80)
+    b = make_open_categorical("b", ["doctor"], threshold=0.95)
+
+    merged = _merge_open_categorical(a, b, merged_name="m")
+    assert merged.value_match_threshold == 0.95
+
+
+def test_merge_open_categorical_evidence_log_concatenated():
+    a = make_open_categorical("a", ["x"])
+    b = make_open_categorical("b", ["y"])
+    from brain.core.bmr import _merge_open_categorical
+    merged = _merge_open_categorical(a, b, merged_name="m")
+    assert merged.evidence_log == ["x", "y"]
+
+
+def test_merge_open_categorical_n_updates_and_lls_additive():
+    a = make_open_categorical("a", ["x", "y"])
+    b = make_open_categorical("b", ["z"])
+    from brain.core.bmr import _merge_open_categorical
+    merged = _merge_open_categorical(a, b, merged_name="m")
+    assert merged.n_updates == a.n_updates + b.n_updates
+
+
+def test_propose_merge_two_redundant_open_categoricals_lowers_f():
+    net = BeliefNetwork()
+    net.add_belief(make_open_categorical("a", ["dentist"] * 20))
+    net.add_belief(make_open_categorical("b", ["dentist"] * 20))
+    proposal = propose_merge(net, "a", "b")
+    assert proposal.delta_f < 0
+    assert proposal.accepted
+
+
+def test_propose_merge_two_unrelated_open_categoricals_does_not_lower_f():
+    net = BeliefNetwork()
+    net.add_belief(make_open_categorical("user_job",  ["dentist"] * 20))
+    net.add_belief(make_open_categorical("user_food", ["pizza"] * 20))
+    proposal = propose_merge(net, "user_job", "user_food")
+    assert not proposal.accepted
+
+
+def test_apply_open_categorical_merge_replaces_originals():
+    net = BeliefNetwork()
+    net.add_belief(make_open_categorical("a", ["dentist"] * 20))
+    net.add_belief(make_open_categorical("b", ["dentist"] * 20))
+    proposal = propose_merge(net, "a", "b")
+    if proposal.accepted:
+        merged = apply_merge(net, proposal)
+        assert isinstance(merged, OpenCategoricalBelief)
+        assert proposal.loser_name not in net.beliefs
+
+
+# ============================================================
+# Phase 4b.2 — Cross-type and plain-Gaussian refusals
+# ============================================================
+
+
+def test_propose_merge_nig_with_categorical_raises_value_error():
+    net = BeliefNetwork()
+    net.add_belief(make_nig("nig", [1.0, 2.0, 3.0]))
+    net.add_belief(make_categorical("cat", ["a", "b"]))
+    with pytest.raises(ValueError, match="Cannot merge"):
+        propose_merge(net, "nig", "cat")
+
+
+def test_propose_merge_nig_with_open_categorical_raises_value_error():
+    net = BeliefNetwork()
+    net.add_belief(make_nig("nig", [1.0, 2.0]))
+    net.add_belief(make_open_categorical("oc", ["dentist"]))
+    with pytest.raises(ValueError, match="Cannot merge"):
+        propose_merge(net, "nig", "oc")
+
+
+def test_propose_merge_categorical_with_open_categorical_raises_value_error():
+    net = BeliefNetwork()
+    net.add_belief(make_categorical("cat", ["a", "b"]))
+    net.add_belief(make_open_categorical("oc", ["dentist"]))
+    with pytest.raises(ValueError, match="Cannot merge"):
+        propose_merge(net, "cat", "oc")
+
+
+def test_propose_merge_plain_gaussian_with_nig_raises_value_error():
+    net = BeliefNetwork()
+    plain = Belief(name="plain", mu=0.0, tau=1.0)  # plain, no NIG params
+    net.add_belief(plain)
+    net.add_belief(make_nig("nig", [1.0, 2.0]))
+    with pytest.raises(ValueError, match="plain"):
+        propose_merge(net, "plain", "nig")
+
+
+def test_propose_merge_two_plain_gaussians_raises_value_error():
+    """Two plain Gaussians (neither NIG) also refused — same reason."""
+    net = BeliefNetwork()
+    net.add_belief(Belief(name="p1", mu=0.0, tau=1.0))
+    net.add_belief(Belief(name="p2", mu=0.0, tau=1.0))
+    with pytest.raises(ValueError, match="plain"):
+        propose_merge(net, "p1", "p2")
+
+
+def test_classify_pair_helper_returns_correct_kinds():
+    """Direct test of the classification helper."""
+    from brain.core.bmr import _classify_pair
+
+    nig_a = make_nig("a", [1.0])
+    nig_b = make_nig("b", [2.0])
+    cat_a = make_categorical("ca", ["x"])
+    cat_b = make_categorical("cb", ["y"])
+    oc_a = make_open_categorical("oa", ["dentist"])
+    oc_b = make_open_categorical("ob", ["doctor"])
+    plain = Belief(name="plain", mu=0.0, tau=1.0)
+
+    assert _classify_pair(nig_a, nig_b) == "nig"
+    assert _classify_pair(cat_a, cat_b) == "categorical"
+    assert _classify_pair(oc_a, oc_b) == "open_categorical"
+    assert _classify_pair(plain, plain) == "plain_gaussian"
+    assert _classify_pair(plain, nig_a) == "plain_gaussian"
+    assert _classify_pair(nig_a, cat_a) == "cross_type"
+    assert _classify_pair(cat_a, oc_a) == "cross_type"
+    assert _classify_pair(nig_a, oc_a) == "cross_type"

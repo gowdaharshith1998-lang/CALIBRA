@@ -36,7 +36,11 @@ import math
 
 from brain.core.belief import Belief, EPSILON
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
+from brain.core.open_categorical import (
+    OpenCategoricalBelief,
+    _encode_one,
+    _cosine,
+)
 from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
 
@@ -97,13 +101,54 @@ def _resolve_network(network: Union[BeliefNetwork, HierarchicalNetwork]) -> Beli
 
 
 def _both_nig_gaussian(a, b) -> bool:
-    """True if both are Belief with NIG params set."""
+    """True if both are Belief with NIG params set.
+
+    Kept for backward compatibility — _classify_pair below is the
+    richer helper used by 4b.2 dispatch.
+    """
     return (
         isinstance(a, Belief)
         and isinstance(b, Belief)
         and a._is_niw()
         and b._is_niw()
     )
+
+
+def _classify_pair(a, b) -> str:
+    """Classify a belief pair for merge dispatch.
+
+    Returns one of:
+      'nig'              — both NIG-Gaussian Belief, ready to merge
+      'categorical'      — both CategoricalBelief, ready to merge
+      'open_categorical' — both OpenCategoricalBelief, ready to merge
+      'plain_gaussian'   — at least one plain (non-NIG) Belief; refuse
+      'cross_type'       — different belief types entirely; refuse
+
+    Plain Gaussians are a Phase 0 holdover; mixing them with NIG would
+    require lossy promotion that could corrupt the math. Refuse cleanly
+    instead. Cross-type pairs are a structural disagreement — never
+    silently coerced.
+    """
+    # NIG + NIG
+    if (isinstance(a, Belief) and isinstance(b, Belief)
+            and a._is_niw() and b._is_niw()):
+        return "nig"
+
+    # Both Belief but at least one is plain Gaussian (no NIG params)
+    if isinstance(a, Belief) and isinstance(b, Belief):
+        return "plain_gaussian"
+
+    # Both OpenCategoricalBelief — checked BEFORE CategoricalBelief in
+    # case OpenCategoricalBelief ever subclasses it (currently independent)
+    if isinstance(a, OpenCategoricalBelief) and isinstance(b, OpenCategoricalBelief):
+        return "open_categorical"
+
+    # Both CategoricalBelief
+    if isinstance(a, CategoricalBelief) and isinstance(b, CategoricalBelief):
+        return "categorical"
+
+    # Anything else is a cross-type pair
+    return "cross_type"
 
 
 def _pick_winner_name(net: BeliefNetwork, name_a: str, name_b: str) -> tuple[str, str]:
@@ -180,6 +225,162 @@ def _merge_nig(a: Belief, b: Belief, merged_name: str) -> Belief:
     return merged
 
 
+def _merge_categorical(a: CategoricalBelief, b: CategoricalBelief,
+                       merged_name: str) -> CategoricalBelief:
+    """Closed-form merge of two Dirichlet-Categorical beliefs.
+
+    Math: under conjugate Dirichlet combination, the posterior alphas
+    of two beliefs over the same alphabet just add pointwise. Categories
+    present in only one input get their full count from that input.
+    Same applies to the prior alphas — the merged prior is the pointwise
+    sum of the two priors (this is what you'd get from observing both
+    pseudo-evidence streams from a common prior of zero, which is
+    consistent with how CategoricalBelief tracks its priors).
+
+    Other fields:
+      n_updates           = sum
+      log_likelihood_sum  = sum
+      evidence_log        = concat (4b.0)
+    """
+    # Pointwise sum of alphas (categories present in either)
+    merged_alphas = dict(a.alphas)
+    for cat, alpha in b.alphas.items():
+        merged_alphas[cat] = merged_alphas.get(cat, 0.0) + alpha
+
+    # Phase 4b.2 fix A: merged.prior is single belief's prior, not the
+    # sum. The merged belief is ONE belief now, so its prior should be
+    # what any single belief's prior would be. Summing both would make
+    # KL(merged_alphas || merged_prior) artificially low (because both
+    # numerator and denominator double), erasing the BMR signal that
+    # consolidating to one belief is genuinely simpler. Keeping a's
+    # prior is a clean choice — picking either input's is equally valid
+    # since they're typically identical at network birth.
+    merged_prior_alphas = dict(a.prior_alphas)
+    # Categories present only in b's prior get folded in (otherwise
+    # would be zero in the merged prior, which would cause infinity
+    # in KL if merged_alphas has mass there)
+    for cat, alpha in b.prior_alphas.items():
+        if cat not in merged_prior_alphas:
+            merged_prior_alphas[cat] = alpha
+
+    merged = CategoricalBelief(
+        name=merged_name,
+        alphas=merged_alphas,
+        prior_alphas=merged_prior_alphas,
+        n_updates=a.n_updates + b.n_updates,
+        log_likelihood_sum=a.log_likelihood_sum + b.log_likelihood_sum,
+        evidence_log=list(a.evidence_log) + list(b.evidence_log),
+    )
+    return merged
+
+
+def _merge_open_categorical(a: OpenCategoricalBelief,
+                            b: OpenCategoricalBelief,
+                            merged_name: str) -> OpenCategoricalBelief:
+    """Merge of two OpenCategoricalBelief instances.
+
+    Algorithm:
+      1. Concat the canonical lists from both inputs.
+      2. Re-cluster: for each pair of canonicals in the merged set,
+         if their embedding similarity >= max(a.threshold, b.threshold),
+         fold the lower-count canonical into the higher-count one
+         (count sum, alias accumulation).
+      3. Threshold: max(a, b) — stricter wins so we don't accidentally
+         fold canonicals one of the originals deliberately kept apart.
+      4. Greedy single-pass clustering — O(N^2) but N is small at merge
+         time (typically <20 canonicals per belief).
+    """
+    # Step 1: concat
+    candidates = []
+    for c in a.canonicals:
+        candidates.append({
+            "canonical_text": c["canonical_text"],
+            "count": float(c["count"]),
+            "embedding": c["embedding"],
+            "aliases": list(c["aliases"]),
+        })
+    for c in b.canonicals:
+        candidates.append({
+            "canonical_text": c["canonical_text"],
+            "count": float(c["count"]),
+            "embedding": c["embedding"],
+            "aliases": list(c["aliases"]),
+        })
+
+    # Step 2-3: greedy re-cluster
+    threshold = max(a.value_match_threshold, b.value_match_threshold)
+    merged_canonicals = _recluster_canonicals(candidates, threshold)
+
+    merged = OpenCategoricalBelief(
+        name=merged_name,
+        canonicals=merged_canonicals,
+        n_updates=a.n_updates + b.n_updates,
+        log_likelihood_sum=a.log_likelihood_sum + b.log_likelihood_sum,
+        value_match_threshold=threshold,
+        evidence_log=list(a.evidence_log) + list(b.evidence_log),
+    )
+    return merged
+
+
+def _recluster_canonicals(candidates: list, threshold: float) -> list:
+    """Greedy re-clustering pass over a list of canonical dicts.
+
+    For each pair, if cosine similarity >= threshold, fold the
+    lower-count one into the higher-count one. Lower-count's
+    canonical_text becomes an alias of the higher; counts sum;
+    alias lists concatenate (deduped).
+
+    Returns a fresh list. Does not mutate inputs.
+    """
+    if not candidates:
+        return []
+
+    # Sort by count descending — higher-count canonicals "absorb" lower ones
+    candidates = sorted(candidates, key=lambda c: -c["count"])
+
+    keep = []
+    absorbed = [False] * len(candidates)
+
+    for i, c_i in enumerate(candidates):
+        if absorbed[i]:
+            continue
+        # c_i is a "head" canonical; look for absorbable neighbors
+        head = {
+            "canonical_text": c_i["canonical_text"],
+            "count": c_i["count"],
+            "embedding": c_i["embedding"],
+            "aliases": list(c_i["aliases"]),
+        }
+        for j in range(i + 1, len(candidates)):
+            if absorbed[j]:
+                continue
+            c_j = candidates[j]
+            # Same canonical_text — fold trivially (no embedding compare needed)
+            if c_j["canonical_text"] == head["canonical_text"]:
+                head["count"] += c_j["count"]
+                # Concatenate aliases, dedupe
+                for alias in c_j["aliases"]:
+                    if alias not in head["aliases"]:
+                        head["aliases"].append(alias)
+                absorbed[j] = True
+                continue
+            # Different canonical_text — compare by embedding
+            sim = _cosine(head["embedding"], c_j["embedding"])
+            if sim >= threshold:
+                head["count"] += c_j["count"]
+                # The absorbed canonical_text becomes an alias of the head
+                if c_j["canonical_text"] not in head["aliases"]:
+                    head["aliases"].append(c_j["canonical_text"])
+                # Plus any aliases the absorbed one had
+                for alias in c_j["aliases"]:
+                    if alias not in head["aliases"]:
+                        head["aliases"].append(alias)
+                absorbed[j] = True
+        keep.append(head)
+
+    return keep
+
+
 def _total_free_energy(network: BeliefNetwork) -> float:
     """Network-level variational free energy via joint_free_energy.
 
@@ -242,14 +443,24 @@ def propose_merge(
     a = net.beliefs[name_a]
     b = net.beliefs[name_b]
 
-    if not _both_nig_gaussian(a, b):
-        # Stage 4b.1: only NIG-Gaussian pairs supported. Other types
-        # arrive in 4b.2.
-        raise NotImplementedError(
-            f"Stage 4b.1 only supports NIG-Gaussian belief pairs. "
-            f"Got {type(a).__name__} (NIG={isinstance(a, Belief) and a._is_niw()}) "
-            f"and {type(b).__name__} (NIG={isinstance(b, Belief) and b._is_niw()}). "
-            f"4b.2 will add Categorical / OpenCategorical support."
+    # Phase 4b.2 dispatch on belief-pair classification
+    pair_kind = _classify_pair(a, b)
+
+    if pair_kind == "cross_type":
+        raise ValueError(
+            f"Cannot merge {type(a).__name__} with {type(b).__name__}. "
+            f"Cross-type merges are a structural disagreement, not a "
+            f"missing feature."
+        )
+
+    if pair_kind == "plain_gaussian":
+        raise ValueError(
+            f"Cannot merge plain (non-NIG) Gaussian beliefs. Both must "
+            f"have NIG params (kappa, nu, sigma_sq). Got a._is_niw()="
+            f"{isinstance(a, Belief) and a._is_niw()}, b._is_niw()="
+            f"{isinstance(b, Belief) and b._is_niw()}. Plain Gaussians "
+            f"are a Phase 0 holdover; promote to NIG explicitly if "
+            f"you need to merge them."
         )
 
     # Compute F before — joint F over the live network.
@@ -257,7 +468,16 @@ def propose_merge(
 
     # Construct the hypothetical merged belief without mutating the network.
     winner_name, loser_name = _pick_winner_name(net, name_a, name_b)
-    merged = _merge_nig(a, b, merged_name=winner_name)
+
+    if pair_kind == "nig":
+        merged = _merge_nig(a, b, merged_name=winner_name)
+    elif pair_kind == "categorical":
+        merged = _merge_categorical(a, b, merged_name=winner_name)
+    elif pair_kind == "open_categorical":
+        merged = _merge_open_categorical(a, b, merged_name=winner_name)
+    else:
+        # Defensive — _classify_pair should have caught everything above
+        raise RuntimeError(f"Unhandled pair_kind: {pair_kind}")
 
     # Phase 4b.1: build a real clone of the network with the merge
     # actually applied, then compute joint F on the clone. Per-belief
@@ -354,16 +574,32 @@ def apply_merge(
     a = net.beliefs[name_a]
     b = net.beliefs[name_b]
 
-    if not _both_nig_gaussian(a, b):
-        raise NotImplementedError(
-            f"Stage 4b.1 only supports NIG-Gaussian merges; types changed "
-            f"between propose and apply. Got {type(a).__name__}, {type(b).__name__}."
+    # Phase 4b.2 dispatch on belief-pair classification
+    pair_kind = _classify_pair(a, b)
+
+    if pair_kind == "cross_type":
+        raise ValueError(
+            f"Cannot merge {type(a).__name__} with {type(b).__name__} — "
+            f"types changed between propose and apply (race condition)."
+        )
+
+    if pair_kind == "plain_gaussian":
+        raise ValueError(
+            f"Cannot merge plain (non-NIG) Gaussian beliefs — types "
+            f"changed between propose and apply (race condition)."
         )
 
     winner_name = proposal.winner_name
     loser_name = proposal.loser_name
 
-    merged = _merge_nig(a, b, merged_name=winner_name)
+    if pair_kind == "nig":
+        merged = _merge_nig(a, b, merged_name=winner_name)
+    elif pair_kind == "categorical":
+        merged = _merge_categorical(a, b, merged_name=winner_name)
+    elif pair_kind == "open_categorical":
+        merged = _merge_open_categorical(a, b, merged_name=winner_name)
+    else:
+        raise RuntimeError(f"Unhandled pair_kind: {pair_kind}")
     # Audit trail: which originals contributed to this merged belief.
     # We attach it as a private attribute since Belief's dataclass fields
     # are fixed; a follow-up commit can promote this to a real field if
