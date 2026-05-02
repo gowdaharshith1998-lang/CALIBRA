@@ -625,3 +625,212 @@ def test_classify_pair_helper_returns_correct_kinds():
     assert _classify_pair(nig_a, cat_a) == "cross_type"
     assert _classify_pair(cat_a, oc_a) == "cross_type"
     assert _classify_pair(nig_a, oc_a) == "cross_type"
+
+
+
+# ============================================================
+# Phase 4b.3 — bmr_sweep tests
+# ============================================================
+
+from brain.core.bmr import (
+    bmr_sweep,
+    BMRSweepResult,
+    _rewrite_edges_after_merge,
+    _find_merge_candidates,
+)
+
+
+def test_bmr_sweep_empty_network_is_no_op():
+    """Sweep on an empty network: no candidates, no merges, no errors."""
+    net = BeliefNetwork()
+    result = bmr_sweep(net, seed=42)
+    assert result.n_candidates_evaluated == 0
+    assert result.n_merges_applied == 0
+    assert result.merges == []
+
+
+def test_bmr_sweep_single_belief_is_no_op():
+    """Sweep with one belief: nothing to pair with."""
+    net = BeliefNetwork()
+    net.add_belief(make_nig("only", [10.0] * 5))
+    result = bmr_sweep(net, seed=42)
+    assert result.n_merges_applied == 0
+    assert "only" in net.beliefs
+
+
+def test_bmr_sweep_finds_and_applies_redundant_pair():
+    """One redundant pair in the network should get merged."""
+    net = make_network_with_nigs({
+        "user_age_v1": [30.0] * 20,
+        "user_age_v2": [30.0] * 20,
+    })
+    initial_count = len(net.beliefs)
+    result = bmr_sweep(net, seed=42)
+    assert result.n_merges_applied >= 1
+    assert len(net.beliefs) < initial_count
+    # Audit trail captures it
+    assert len(result.merges) == result.n_merges_applied
+    for winner, loser, delta_f in result.merges:
+        assert delta_f < 0
+
+
+def test_bmr_sweep_does_not_merge_unrelated_beliefs():
+    """Network with no good merge candidates: zero merges applied."""
+    net = make_network_with_nigs({
+        "user_age": [30.0] * 30,
+        "user_height_cm": [175.0] * 30,
+        "user_weight_kg": [70.0] * 30,
+    })
+    initial_count = len(net.beliefs)
+    result = bmr_sweep(net, seed=42)
+    assert result.n_merges_applied == 0
+    assert len(net.beliefs) == initial_count
+
+
+def test_bmr_sweep_handles_mixed_belief_types():
+    """Sweep should consider redundant pairs of any single type, refuse
+    cross-type pairs cleanly, and not crash."""
+    net = BeliefNetwork()
+    # Two redundant NIGs
+    net.add_belief(make_nig("age_a", [30.0] * 20))
+    net.add_belief(make_nig("age_b", [30.0] * 20))
+    # Two redundant Categoricals
+    net.add_belief(make_categorical("role_a", ["dentist"] * 20))
+    net.add_belief(make_categorical("role_b", ["dentist"] * 20))
+    # One unrelated NIG
+    net.add_belief(make_nig("height", [175.0] * 20))
+
+    initial_count = len(net.beliefs)
+    result = bmr_sweep(net, seed=42)
+    # Should merge the age pair AND the role pair (or some subset)
+    # but never crash on the cross-type pairs that random sampling
+    # might generate.
+    assert result.n_merges_applied >= 1
+    assert len(net.beliefs) < initial_count
+
+
+def test_bmr_sweep_idempotent_on_clean_network():
+    """Running sweep twice on a network with no good merges should be
+    a no-op the second time."""
+    net = make_network_with_nigs({
+        "a": [10.0] * 30,
+        "b": [50.0] * 30,
+        "c": [100.0] * 30,
+    })
+
+    result1 = bmr_sweep(net, seed=42)
+    state_after_1 = set(net.beliefs.keys())
+
+    result2 = bmr_sweep(net, seed=42)
+    state_after_2 = set(net.beliefs.keys())
+
+    assert state_after_1 == state_after_2
+    assert result2.n_merges_applied == 0
+
+
+def test_bmr_sweep_returns_bmrsweepresult():
+    """Sanity check on the return type."""
+    net = BeliefNetwork()
+    result = bmr_sweep(net)
+    assert isinstance(result, BMRSweepResult)
+    assert hasattr(result, "n_candidates_evaluated")
+    assert hasattr(result, "n_merges_applied")
+    assert hasattr(result, "n_rejected")
+    assert hasattr(result, "n_skipped_stale")
+    assert hasattr(result, "merges")
+
+
+# ============================================================
+# Edge rewriting
+# ============================================================
+
+
+def test_edge_rewriting_redirects_incoming_edges():
+    """Edges from C to (loser) should redirect to (winner)."""
+    net = make_network_with_nigs({
+        "a": [30.0] * 20,
+        "b": [30.0] * 20,
+        "c": [100.0] * 20,
+    })
+    # c connects to b
+    net.connect("c", "b", weight=0.5)
+    assert net.edges["c"]["b"] == 0.5
+    assert net.edges["b"]["c"] == 0.5
+
+    # Manually merge a + b (b is loser, since both same conf, alphabetical wins → "a")
+    proposal = propose_merge(net, "a", "b")
+    assert proposal.accepted
+    apply_merge(net, proposal)
+    _rewrite_edges_after_merge(net, proposal.winner_name, proposal.loser_name)
+
+    # Loser's name no longer in edges
+    assert "b" not in net.edges or net.edges.get("b", {}) == {}
+    assert "b" not in net.edges.get("c", {})
+    # Winner now has the redirected edge
+    assert "c" in net.edges[proposal.winner_name]
+    assert net.edges[proposal.winner_name]["c"] == pytest.approx(0.5)
+
+
+def test_edge_rewriting_sums_weights_on_collision():
+    """If both winner and loser had edges to C, post-merge weight is sum."""
+    net = make_network_with_nigs({
+        "a": [30.0] * 20,
+        "b": [30.0] * 20,
+        "c": [100.0] * 20,
+    })
+    net.connect("a", "c", weight=0.3)
+    net.connect("b", "c", weight=0.5)
+    assert net.edges["a"]["c"] == 0.3
+    assert net.edges["b"]["c"] == 0.5
+
+    proposal = propose_merge(net, "a", "b")
+    assert proposal.accepted
+    apply_merge(net, proposal)
+    _rewrite_edges_after_merge(net, proposal.winner_name, proposal.loser_name)
+
+    # Sum of 0.3 + 0.5 = 0.8 on the surviving edge
+    assert net.edges[proposal.winner_name]["c"] == pytest.approx(0.8)
+    assert net.edges["c"][proposal.winner_name] == pytest.approx(0.8)
+
+
+def test_edge_rewriting_drops_self_loops():
+    """If winner and loser had an edge between them, that edge is dropped
+    (not preserved as a self-loop on the merged belief)."""
+    net = make_network_with_nigs({
+        "a": [30.0] * 20,
+        "b": [30.0] * 20,
+    })
+    net.connect("a", "b", weight=0.7)  # a-b edge will become self-loop after merge
+    assert net.edges["a"]["b"] == 0.7
+
+    proposal = propose_merge(net, "a", "b")
+    assert proposal.accepted
+    apply_merge(net, proposal)
+    _rewrite_edges_after_merge(net, proposal.winner_name, proposal.loser_name)
+
+    # No self-loop on the merged belief
+    winner_edges = net.edges.get(proposal.winner_name, {})
+    assert proposal.winner_name not in winner_edges
+
+
+def test_find_merge_candidates_returns_pairs_for_simple_network():
+    net = make_network_with_nigs({
+        "user_age_v1": [30.0] * 20,
+        "user_age_v2": [30.0] * 20,
+        "user_height": [175.0] * 20,
+    })
+    candidates = _find_merge_candidates(net, k_random=2, seed=42)
+    # Should contain at least one valid pair
+    assert len(candidates) > 0
+    # Each candidate is (a, b) with a < b alphabetically (canonical order)
+    for a, b in candidates:
+        assert a < b
+        assert a in net.beliefs
+        assert b in net.beliefs
+
+
+def test_find_merge_candidates_returns_empty_for_too_small_network():
+    net = BeliefNetwork()
+    net.add_belief(make_nig("only", [1.0]))
+    candidates = _find_merge_candidates(net, k_random=5, seed=42)
+    assert candidates == []

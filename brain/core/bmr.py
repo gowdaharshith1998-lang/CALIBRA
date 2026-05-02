@@ -31,8 +31,9 @@ distribution" §3 for the closed-form NIG merge.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
-from typing import Optional, Union, List
+from typing import Optional, Union, List, Tuple
 import math
+import random
 
 from brain.core.belief import Belief, EPSILON
 from brain.core.categorical_belief import CategoricalBelief
@@ -613,3 +614,268 @@ def apply_merge(
     net.beliefs[winner_name] = merged
 
     return merged
+
+
+# ============================================================
+# Phase 4b.3 — bmr_sweep: automated merge passes
+# ============================================================
+#
+# Walks the network, identifies likely-redundant pairs (by embedding
+# similarity + random fallback), evaluates each via propose_merge,
+# applies accepted merges, rewrites graph edges so neighbors of the
+# merged-away belief follow the survivor.
+#
+# This is what turns BMR from a manual single-merge tool into a
+# self-maintaining pass that can run periodically over a growing
+# network.
+
+
+# Default number of random pairs to evaluate per sweep, in addition
+# to embedding-targeted candidates. Catches non-obvious merges that
+# embedding similarity might miss.
+DEFAULT_RANDOM_K = 5
+
+
+@dataclass
+class BMRSweepResult:
+    """The output of bmr_sweep().
+
+    Attributes:
+        n_candidates_evaluated: total candidate pairs we tried
+        n_merges_applied: how many actually merged
+        n_rejected: how many failed the F-decrease + epsilon test
+        n_skipped_stale: candidates that became stale mid-sweep
+            (one of the names was already merged away)
+        merges: list of (winner, loser, delta_f) tuples in apply order
+    """
+    n_candidates_evaluated: int
+    n_merges_applied: int
+    n_rejected: int
+    n_skipped_stale: int
+    merges: list
+
+
+def _rewrite_edges_after_merge(
+    net: BeliefNetwork,
+    winner_name: str,
+    loser_name: str,
+) -> None:
+    """Redirect any edges touching the loser to the winner.
+
+    Algorithm:
+      1. For every neighbor X of the loser:
+         - Compute new edge weight: (existing winner-X edge if any) +
+           (loser-X edge weight). Sum is correct because edges represent
+           accumulated evidence of association; both originals contributed
+           evidence to the same target.
+         - Remove the loser-X edge (and its symmetric X-loser entry).
+         - Add or update the winner-X edge.
+      2. Drop any winner-winner edges that result (would be self-loops).
+
+    Mutates the network in place. Called by bmr_sweep after apply_merge
+    has already removed the loser belief from net.beliefs.
+    """
+    # Collect loser's neighbors before mutation (defensive copy)
+    loser_neighbors = dict(net.edges.get(loser_name, {}))
+
+    for neighbor, loser_weight in loser_neighbors.items():
+        # Skip the edge to ourselves if it exists (shouldn't, but defensive)
+        if neighbor == loser_name:
+            continue
+
+        # Self-loop check: if the neighbor IS the winner, dropping the
+        # loser-winner edge means we don't preserve it as a self-loop on
+        # the merged belief. NOTE: a future phase may promote this to a
+        # "self-strength" property on the merged belief; for now drop.
+        if neighbor == winner_name:
+            # Just remove the loser->winner edges symmetrically
+            if winner_name in net.edges.get(loser_name, {}):
+                del net.edges[loser_name][winner_name]
+            if loser_name in net.edges.get(winner_name, {}):
+                del net.edges[winner_name][loser_name]
+            continue
+
+        # Get any existing winner-neighbor edge
+        existing_winner_weight = net.edges.get(winner_name, {}).get(neighbor, 0.0)
+        new_weight = existing_winner_weight + loser_weight
+
+        # Set/update the symmetric winner<->neighbor edge
+        if winner_name not in net.edges:
+            net.edges[winner_name] = {}
+        if neighbor not in net.edges:
+            net.edges[neighbor] = {}
+        net.edges[winner_name][neighbor] = new_weight
+        net.edges[neighbor][winner_name] = new_weight
+
+        # Remove the loser-neighbor edges
+        if neighbor in net.edges.get(loser_name, {}):
+            del net.edges[loser_name][neighbor]
+        if loser_name in net.edges.get(neighbor, {}):
+            del net.edges[neighbor][loser_name]
+
+    # Clean up any remaining empty entry for the loser
+    if loser_name in net.edges:
+        del net.edges[loser_name]
+
+
+def _find_merge_candidates(
+    network,
+    *,
+    k_random: int = DEFAULT_RANDOM_K,
+    seed=None,
+) -> list:
+    """Build the candidate pair list for a sweep.
+
+    Two sources combined:
+      1. Embedding-targeted: for each belief, its top-3 nearest neighbors
+         (excluding itself). Most real merge candidates are close in
+         embedding space.
+      2. Random fallback: K random pairs from the full belief list.
+         Catches non-obvious merges the embedding-targeted pass might miss.
+
+    Returns a list of (name_a, name_b) tuples with name_a < name_b
+    (alphabetical canonical ordering for dedup).
+    """
+    net = _resolve_network(network)
+    rng = random.Random(seed) if seed is not None else random.Random()
+
+    names = list(net.beliefs.keys())
+    if len(names) < 2:
+        return []
+
+    candidates = set()
+
+    # ---- 1. Embedding-targeted (top-3 per belief) ----
+    # Use BeliefRetriever if we have a HierarchicalNetwork; otherwise
+    # build a one-shot retriever wrapper. For raw BeliefNetwork without
+    # the retriever cache, we fall back to comparing canonical_text /
+    # name embeddings via the open_categorical _encode_one helper.
+    try:
+        from brain.llm.belief_retrieval import BeliefRetriever
+
+        # If we have a HierarchicalNetwork, use its lazy retriever
+        if isinstance(network, HierarchicalNetwork):
+            retriever = network._get_retriever()
+            for name in names:
+                matches = retriever.find(question=name, top_k=4)  # +1 for self
+                for m in matches:
+                    if m.name != name:
+                        a, b = sorted([name, m.name])
+                        candidates.add((a, b))
+        else:
+            # Raw BeliefNetwork — encode names directly with the same
+            # encoder OpenCategoricalBelief uses, then compute pairwise
+            # similarity. O(N^2) on names but only run once per sweep.
+            name_embeddings = {n: _encode_one(n) for n in names}
+            for name in names:
+                emb = name_embeddings[name]
+                # Find top-3 by similarity (excluding self)
+                sims = []
+                for other in names:
+                    if other == name:
+                        continue
+                    sim = _cosine(emb, name_embeddings[other])
+                    sims.append((sim, other))
+                sims.sort(reverse=True)
+                for _, other in sims[:3]:
+                    a, b = sorted([name, other])
+                    candidates.add((a, b))
+    except ImportError:
+        # BeliefRetriever not available; skip embedding-targeted phase
+        pass
+
+    # ---- 2. Random fallback ----
+    if k_random > 0 and len(names) >= 2:
+        for _ in range(k_random):
+            a, b = rng.sample(names, 2)
+            a, b = sorted([a, b])
+            candidates.add((a, b))
+
+    return list(candidates)
+
+
+def bmr_sweep(
+    network,
+    *,
+    k_random: int = DEFAULT_RANDOM_K,
+    epsilon: float = DEFAULT_F_EPSILON,
+    seed=None,
+) -> BMRSweepResult:
+    """Run a single BMR sweep over the network.
+
+    For each candidate pair:
+      - propose_merge: compute ΔF
+      - if accepted: apply_merge + rewrite edges
+      - if stale (a name was already merged away): skip
+      - if rejected (ΔF didn't pass threshold): count and continue
+
+    Cross-type pairs and plain-Gaussian pairs are NOT proposed —
+    candidates are only kept if they're the same belief type. Random
+    sampling can produce mismatched-type pairs; those get filtered out
+    before propose_merge to avoid spamming ValueError.
+
+    Args:
+        network: BeliefNetwork or HierarchicalNetwork
+        k_random: number of random fallback pairs (default 5)
+        epsilon: minimum F-decrease to accept (default 0.1)
+        seed: random seed for reproducibility
+
+    Returns:
+        BMRSweepResult with full audit data
+    """
+    net = _resolve_network(network)
+    candidates = _find_merge_candidates(network, k_random=k_random, seed=seed)
+
+    n_evaluated = 0
+    n_applied = 0
+    n_rejected = 0
+    n_skipped_stale = 0
+    merges = []
+
+    for name_a, name_b in candidates:
+        # Stale check — a previous merge in this sweep may have removed
+        # one of these names. Skip cleanly.
+        if name_a not in net.beliefs or name_b not in net.beliefs:
+            n_skipped_stale += 1
+            continue
+
+        # Type-pair filter — skip pairs that propose_merge would refuse.
+        # Avoids ValueError noise in the sweep for random pairs that
+        # happened to be cross-type.
+        a = net.beliefs[name_a]
+        b = net.beliefs[name_b]
+        kind = _classify_pair(a, b)
+        if kind in ("cross_type", "plain_gaussian"):
+            n_skipped_stale += 1  # treated as stale — sweep can't merge these
+            continue
+
+        n_evaluated += 1
+        try:
+            proposal = propose_merge(network, name_a, name_b, epsilon=epsilon)
+        except (ValueError, NotImplementedError):
+            # Defensive: should be filtered by _classify_pair above, but
+            # in case anything slips through, count as stale.
+            n_skipped_stale += 1
+            continue
+
+        if proposal.accepted:
+            apply_merge(network, proposal)
+            _rewrite_edges_after_merge(
+                net, proposal.winner_name, proposal.loser_name
+            )
+            n_applied += 1
+            merges.append((
+                proposal.winner_name,
+                proposal.loser_name,
+                proposal.delta_f,
+            ))
+        else:
+            n_rejected += 1
+
+    return BMRSweepResult(
+        n_candidates_evaluated=n_evaluated,
+        n_merges_applied=n_applied,
+        n_rejected=n_rejected,
+        n_skipped_stale=n_skipped_stale,
+        merges=merges,
+    )
