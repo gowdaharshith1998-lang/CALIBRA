@@ -24,3 +24,8 @@ Thumbs.db
 __pycache__/
 *.pyc
 curiosity_demo_state.json
+
+# Ruflo runtime state (not committed)
+.claude-flow/data/
+.claude-flow/logs/
+.claude-flow/sessions/
