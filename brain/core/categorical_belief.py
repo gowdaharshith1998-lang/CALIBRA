@@ -26,6 +26,8 @@ from typing import Optional, Iterable
 import math
 import time
 
+from brain.core.belief import MatchOutcome
+
 
 # Numerical floor for alphas — never let any go fully to zero
 ALPHA_FLOOR = 1e-6
@@ -96,9 +98,17 @@ class CategoricalBelief:
         """
         if evidence_weight < 0:
             raise ValueError(f"evidence_weight must be >= 0, got {evidence_weight}")
-        
+
+        # Phase 4c.2: classify outcome BEFORE _ensure_category mutates alphas
+        # so the rare-category check sees the true pre-update state.
+        outcome = self._pre_update_evaluate(category)
+        if outcome == MatchOutcome.CONFIRMING:
+            self.confirm()
+        elif outcome == MatchOutcome.CONTRADICTING:
+            self.contradict()
+
         self._ensure_category(category)
-        
+
         # Compute surprise BEFORE updating
         surprise_value = self.surprise(category)
         
@@ -238,3 +248,32 @@ class CategoricalBelief:
     def contradict(self) -> None:
         """Record a contradiction. Increments n_contradicted."""
         self.n_contradicted += 1
+
+    # Phase 4c.2 — auto-detect outcome classification
+    def _pre_update_evaluate(self, category: str) -> MatchOutcome:
+        """Classify how the incoming category lines up with the current
+        distribution BEFORE any state mutation.
+
+        Fresh belief (n_updates == 0): NEUTRAL — no prior to confirm against.
+        Never-before-seen category on a non-fresh belief: CONTRADICTING
+        (probability 0 < 1/(2N) trivially).
+        Otherwise: CONFIRMING if category is the current mode, CONTRADICTING
+        if its probability is below 1/(2 * n_categories), else NEUTRAL.
+
+        Mode ties resolved deterministically by max() — first key wins,
+        matching predict()'s existing behavior.
+        """
+        if self.n_updates == 0:
+            return MatchOutcome.NEUTRAL
+        n_categories = len(self.alphas)
+        if n_categories == 0:
+            return MatchOutcome.NEUTRAL
+        if category not in self.alphas:
+            return MatchOutcome.CONTRADICTING
+        probs = self.probabilities()
+        mode_cat = max(probs, key=probs.get)
+        if category == mode_cat:
+            return MatchOutcome.CONFIRMING
+        if probs[category] < 1.0 / (2.0 * n_categories):
+            return MatchOutcome.CONTRADICTING
+        return MatchOutcome.NEUTRAL

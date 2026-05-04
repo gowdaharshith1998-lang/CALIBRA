@@ -27,12 +27,19 @@ from typing import Optional
 import math
 import time
 
+from brain.core.belief import MatchOutcome
+
 # Numerical floor — never let alpha/count fall to zero
 COUNT_FLOOR = 1e-6
 
 # Default similarity above which a new observation is treated as a vote
 # for an existing canonical value rather than spawning a new category.
 DEFAULT_VALUE_MATCH_THRESHOLD = 0.80
+
+# Phase 4c.2 — auto-detect threshold: similarity at or above this to an
+# existing canonical counts as CONFIRMING (independent of value_match_threshold,
+# which governs spawn-vs-vote routing).
+AUTO_DETECT_CONFIRM_SIMILARITY = 0.85
 
 # Encoder model — same as BeliefRetriever uses, so the singleton is shared
 DEFAULT_ENCODER = "sentence-transformers/all-MiniLM-L6-v2"
@@ -187,6 +194,14 @@ class OpenCategoricalBelief:
 
         idx, similarity = self._find_matching_canonical(category)
 
+        # Phase 4c.2: classify outcome BEFORE state mutation. Reuses the
+        # idx/similarity already computed above — no extra encode.
+        outcome = self._pre_update_evaluate(idx, similarity)
+        if outcome == MatchOutcome.CONFIRMING:
+            self.confirm()
+        elif outcome == MatchOutcome.CONTRADICTING:
+            self.contradict()
+
         if idx is None:
             # First observation ever — spawn the first canonical
             self._spawn_canonical(category, evidence_weight)
@@ -330,3 +345,24 @@ class OpenCategoricalBelief:
     def contradict(self) -> None:
         """Record a contradiction. Increments n_contradicted."""
         self.n_contradicted += 1
+
+    # Phase 4c.2 — auto-detect outcome classification
+    def _pre_update_evaluate(self, idx, similarity: float) -> MatchOutcome:
+        """Classify how the incoming observation lines up with existing
+        canonicals BEFORE state mutation.
+
+        Fresh belief (n_updates == 0 or no canonicals yet): NEUTRAL — first
+        observation always spawns; not a contradiction.
+        High similarity (>= AUTO_DETECT_CONFIRM_SIMILARITY): CONFIRMING.
+        Below value_match_threshold (would spawn a new canonical):
+        CONTRADICTING.
+        Borderline band (value_match_threshold <= sim <
+        AUTO_DETECT_CONFIRM_SIMILARITY): NEUTRAL.
+        """
+        if self.n_updates == 0 or idx is None:
+            return MatchOutcome.NEUTRAL
+        if similarity >= AUTO_DETECT_CONFIRM_SIMILARITY:
+            return MatchOutcome.CONFIRMING
+        if similarity < self.value_match_threshold:
+            return MatchOutcome.CONTRADICTING
+        return MatchOutcome.NEUTRAL

@@ -229,7 +229,10 @@ def test_reasoning_string_includes_gate_math_when_active():
 def test_reasoning_string_omits_gate_math_when_reliability_one():
     """No track record → reasoning omits 'Reliability gate:' suffix."""
     b = _strong_gaussian()
-    # No confirms/contradicts → effective reliability 1.0 → suffix empty
+    # Phase 4c.2 auto-detect bumps n_confirmed during the 50 updates;
+    # reset to a clean track record so the gate-math omission path
+    # (effective reliability 1.0) is exercised.
+    _set_reliability(b, n_confirmed=0, n_contradicted=0)
     net = _net_with(b)
     result = calibrated_query(net, "x", value=10.0)
     assert "Reliability gate:" not in result.reasoning

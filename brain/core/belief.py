@@ -17,6 +17,7 @@ literature. Friston (2010), the Free Energy Principle.
 
 from __future__ import annotations
 from dataclasses import dataclass, field
+from enum import Enum
 from typing import Optional
 import math
 import time
@@ -24,6 +25,25 @@ import time
 
 # Numerical floor — precision below this is treated as "no information"
 EPSILON = 1e-9
+
+
+# Phase 4c.2 — auto-detect outcomes for reliability tracking.
+# Used by every belief type's _pre_update_evaluate to classify how the
+# incoming observation lines up with the current belief BEFORE state
+# mutation, so update()/observe() can dispatch confirm()/contradict()
+# automatically without changing existing return semantics.
+class MatchOutcome(Enum):
+    CONFIRMING = "CONFIRMING"
+    CONTRADICTING = "CONTRADICTING"
+    NEUTRAL = "NEUTRAL"
+
+
+# NIG-Gaussian thresholds: surprise = -log p, so e.g. log(2.0) ≈ 0.69
+# means "observation had probability >= 1/2 under the current belief"
+# → strong agreement. log(20.0) ≈ 3.0 means "probability < 1/20" →
+# strong contradiction.
+_NIG_CONFIRM_SURPRISE_MAX = math.log(2.0)
+_NIG_CONTRADICT_SURPRISE_MIN = math.log(20.0)
 
 
 @dataclass
@@ -104,6 +124,14 @@ class Belief:
 
         # Compute surprise BEFORE the update
         surprise_value = self.surprise(evidence_value)
+
+        # Phase 4c.2: auto-detect confirm/contradict from pre-update surprise
+        # before any state mutation happens.
+        outcome = self._pre_update_evaluate(surprise_value)
+        if outcome == MatchOutcome.CONFIRMING:
+            self.confirm()
+        elif outcome == MatchOutcome.CONTRADICTING:
+            self.contradict()
 
         # Track log-likelihood for the accuracy term
         if self.tau >= EPSILON:
@@ -243,3 +271,19 @@ class Belief:
         """Record that this belief was queried and the answer was wrong.
         Increments n_contradicted."""
         self.n_contradicted += 1
+
+    # Phase 4c.2 — auto-detect outcome classification
+    def _pre_update_evaluate(self, surprise_value: float) -> MatchOutcome:
+        """Classify how the incoming observation lines up with the current
+        belief BEFORE state mutation.
+
+        Fresh belief (n_updates == 0 or tau < EPSILON): NEUTRAL — no prior
+        state to be confirmed or contradicted against.
+        """
+        if self.n_updates == 0 or self.tau < EPSILON:
+            return MatchOutcome.NEUTRAL
+        if surprise_value < _NIG_CONFIRM_SURPRISE_MAX:
+            return MatchOutcome.CONFIRMING
+        if surprise_value > _NIG_CONTRADICT_SURPRISE_MIN:
+            return MatchOutcome.CONTRADICTING
+        return MatchOutcome.NEUTRAL
