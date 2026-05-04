@@ -75,12 +75,18 @@ def build_server():
             tools.llm_extractor = extractor
             poll = float(os.environ.get("CALIBRA_DRAIN_INTERVAL_SECONDS", "30"))
             max_conc = int(os.environ.get("CALIBRA_DRAIN_MAX_CONCURRENT", "2"))
+            consol_h = float(os.environ.get("CALIBRA_CONSOLIDATE_INTERVAL_HOURS", "24"))
+            compact_h = float(os.environ.get("CALIBRA_COMPACT_INTERVAL_HOURS", "6"))
+            retain_d = float(os.environ.get("CALIBRA_COMPACT_RETAIN_DAYS", "7"))
             drainer = BackgroundDrainer(
                 queue=tools.queue,
                 tools=tools,
                 extractor=extractor,
                 poll_interval=poll,
                 max_concurrent=max_conc,
+                consolidate_interval_hours=consol_h,
+                compact_interval_hours=compact_h,
+                compact_retain_days=retain_d,
             )
             tools.drainer = drainer
             drainer.start()
@@ -126,6 +132,15 @@ def build_server():
     def forget(belief_name: str, scope: str = "project") -> str:
         """Explicit deletion of a belief from a scope."""
         return _json(tools.forget(belief_name, scope))
+
+    @app.tool()
+    def consolidate(
+        scope: str = "project",
+        similarity_threshold: float = 0.92,
+        dry_run: bool = False,
+    ) -> str:
+        """Phase 5.7: union-find consolidate near-duplicate beliefs in a scope."""
+        return _json(tools.consolidate(scope, similarity_threshold, dry_run))
 
     @app.tool()
     def feedback(

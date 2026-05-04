@@ -162,6 +162,9 @@ class BackgroundDrainer:
         poll_interval: float = 30.0,
         max_concurrent: int = 2,
         governance_enabled: bool = True,
+        consolidate_interval_hours: float = 24.0,
+        compact_interval_hours: float = 6.0,
+        compact_retain_days: float = 7.0,
     ):
         self.queue = queue
         self.tools = tools
@@ -169,6 +172,12 @@ class BackgroundDrainer:
         self.poll_interval = poll_interval
         self.max_concurrent = max_concurrent
         self.governance_enabled = governance_enabled
+        # Phase 5.7 / 5.8: periodic background hygiene.
+        self.consolidate_interval_hours = consolidate_interval_hours
+        self.compact_interval_hours = compact_interval_hours
+        self.compact_retain_days = compact_retain_days
+        self._last_consolidate_at = 0.0
+        self._last_compact_at = 0.0
         self._stop_event = threading.Event()
         self._semaphore = threading.Semaphore(max_concurrent)
         self._brain_lock = threading.Lock()
@@ -196,7 +205,41 @@ class BackgroundDrainer:
                 self.drain_now(max_items=10)
             except Exception as e:  # never let the loop die
                 _DRAINER_LOG.warning("drain cycle failed: %s", e)
+            try:
+                self._maybe_consolidate()
+            except Exception as e:
+                _DRAINER_LOG.warning("consolidate cycle failed: %s", e)
+            try:
+                self._maybe_compact()
+            except Exception as e:
+                _DRAINER_LOG.warning("compact cycle failed: %s", e)
             self._stop_event.wait(self.poll_interval)
+
+    def _maybe_consolidate(self) -> None:
+        """Phase 5.7: run consolidation across both scopes if the interval is up."""
+        if self.consolidate_interval_hours <= 0:
+            return
+        now = time.time()
+        if (now - self._last_consolidate_at) < self.consolidate_interval_hours * 3600.0:
+            return
+        with self._brain_lock:
+            try:
+                self.tools.consolidate(scope="project")
+                self.tools.consolidate(scope="global")
+            finally:
+                self._last_consolidate_at = now
+
+    def _maybe_compact(self) -> None:
+        """Phase 5.8: drop drained / failed markers older than retain_days."""
+        if self.compact_interval_hours <= 0:
+            return
+        now = time.time()
+        if (now - self._last_compact_at) < self.compact_interval_hours * 3600.0:
+            return
+        try:
+            self.queue.compact(retain_days=self.compact_retain_days)
+        finally:
+            self._last_compact_at = now
 
     # ------------------------------------------------------------------
     def drain_now(self, max_items: Optional[int] = None) -> int:

@@ -255,6 +255,40 @@ class CalibraTools:
     # Async drain (called by server background task / hooks / scripts)
     # ------------------------------------------------------------------
 
+    def consolidate(
+        self,
+        scope: str = "project",
+        similarity_threshold: float = 0.92,
+        dry_run: bool = False,
+    ) -> dict:
+        """Phase 5.7: collapse near-duplicate beliefs in a single scope.
+
+        Per-scope only — never merges across global / project. Run twice
+        (scope="project" then scope="global") to consolidate both.
+        """
+        from brain.consolidation import consolidate_brain
+        s = _scope(scope)
+        net = self.store.network(s)
+        report = consolidate_brain(
+            net,
+            similarity_threshold=similarity_threshold,
+            dry_run=dry_run,
+        )
+        if not dry_run and report.n_beliefs_merged > 0:
+            if s == Scope.GLOBAL:
+                self.store._save_global()
+            else:
+                self.store._save_project()
+        return {
+            "ok": True,
+            "scope": s.value,
+            "dry_run": dry_run,
+            "n_clusters_found": report.n_clusters_found,
+            "n_beliefs_merged": report.n_beliefs_merged,
+            "n_beliefs_remaining": report.n_beliefs_remaining,
+            "merge_log": report.merge_log,
+        }
+
     def feedback(
         self,
         belief_name: str,
