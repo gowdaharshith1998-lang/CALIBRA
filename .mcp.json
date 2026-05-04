@@ -17,6 +17,14 @@
         "CLAUDE_FLOW_MEMORY_BACKEND": "hybrid"
       },
       "autoStart": false
+    },
+    "calibra": {
+      "command": "python",
+      "args": [
+        "-m",
+        "brain.mcp.server"
+      ],
+      "autoStart": false
     }
   }
 }

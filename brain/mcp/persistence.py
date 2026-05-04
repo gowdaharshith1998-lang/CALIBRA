@@ -1,0 +1,147 @@
+"""BrainStore — hybrid global + per-project HierarchicalNetwork loader.
+
+v1 uses JSON via brain.memory.persistence. Auto-saves every N observations
+or every M seconds. Uses fcntl.flock on Linux to prevent corruption when
+multiple Calibra processes run on the same machine. If a brain file is
+corrupt on load, we log to load_errors.log and start with an empty brain
+(do not crash).
+"""
+
+from __future__ import annotations
+import json
+import time
+import threading
+from enum import Enum
+from pathlib import Path
+from typing import Optional
+
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.memory.persistence import save_hierarchy, load_hierarchy
+from brain.mcp.config import CalibraConfig
+
+try:
+    import fcntl  # POSIX only
+    _HAS_FCNTL = True
+except ImportError:  # pragma: no cover
+    _HAS_FCNTL = False
+
+
+class Scope(str, Enum):
+    """Where a belief lives. GLOBAL = ~/.calibra/global.json; PROJECT = cwd."""
+    GLOBAL = "global"
+    PROJECT = "project"
+
+
+def _load_or_empty(path: Path, error_log: Path) -> HierarchicalNetwork:
+    """Load a HierarchicalNetwork from path, or return an empty one.
+
+    On corruption: logs the error and returns an empty network instead of
+    crashing. This matches the spec's "log error and start with empty
+    brain" requirement.
+    """
+    if not path.exists():
+        return HierarchicalNetwork()
+    try:
+        return load_hierarchy(path)
+    except Exception as e:
+        try:
+            error_log.parent.mkdir(parents=True, exist_ok=True)
+            with open(error_log, "a") as f:
+                f.write(f"{time.time():.0f} {path}: {type(e).__name__}: {e}\n")
+        except OSError:
+            pass
+        return HierarchicalNetwork()
+
+
+def _save_with_lock(net: HierarchicalNetwork, path: Path) -> None:
+    """Save with fcntl.flock when available. save_hierarchy already does
+    atomic write via tmp+rename, so the lock just serializes concurrent
+    writers and prevents two processes from racing the rename."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    if _HAS_FCNTL:
+        lock_path = path.with_suffix(path.suffix + ".lock")
+        with open(lock_path, "w") as lock_fd:
+            fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
+            try:
+                save_hierarchy(net, path)
+            finally:
+                fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
+    else:  # pragma: no cover
+        save_hierarchy(net, path)
+
+
+class BrainStore:
+    """Holds the global + project HierarchicalNetworks with auto-save.
+
+    Thread-safety: a single RLock guards both networks. Auto-save is
+    triggered from observe(), so the caller doesn't need to schedule it.
+    """
+
+    def __init__(self, config: CalibraConfig):
+        self.config = config
+        self._lock = threading.RLock()
+        self._global = _load_or_empty(config.global_brain_path, config.load_error_log)
+        self._project = _load_or_empty(config.project_brain_path, config.load_error_log)
+        self._observations_since_save_global = 0
+        self._observations_since_save_project = 0
+        self._last_save_global = time.time()
+        self._last_save_project = time.time()
+
+    # ------------------------------------------------------------------
+    # Brain access
+    # ------------------------------------------------------------------
+
+    def network(self, scope: Scope) -> HierarchicalNetwork:
+        return self._global if scope == Scope.GLOBAL else self._project
+
+    @property
+    def global_brain(self) -> HierarchicalNetwork:
+        return self._global
+
+    @property
+    def project_brain(self) -> HierarchicalNetwork:
+        return self._project
+
+    # ------------------------------------------------------------------
+    # Mutation hooks
+    # ------------------------------------------------------------------
+
+    def mark_observed(self, scope: Scope) -> None:
+        """Bump the per-scope counter and auto-save if thresholds hit."""
+        with self._lock:
+            if scope == Scope.GLOBAL:
+                self._observations_since_save_global += 1
+                if self._should_autosave_global():
+                    self._save_global()
+            else:
+                self._observations_since_save_project += 1
+                if self._should_autosave_project():
+                    self._save_project()
+
+    def _should_autosave_global(self) -> bool:
+        return (
+            self._observations_since_save_global >= self.config.autosave_observations
+            or (time.time() - self._last_save_global) >= self.config.autosave_seconds
+        )
+
+    def _should_autosave_project(self) -> bool:
+        return (
+            self._observations_since_save_project >= self.config.autosave_observations
+            or (time.time() - self._last_save_project) >= self.config.autosave_seconds
+        )
+
+    def _save_global(self) -> None:
+        _save_with_lock(self._global, self.config.global_brain_path)
+        self._observations_since_save_global = 0
+        self._last_save_global = time.time()
+
+    def _save_project(self) -> None:
+        _save_with_lock(self._project, self.config.project_brain_path)
+        self._observations_since_save_project = 0
+        self._last_save_project = time.time()
+
+    def save_all(self) -> None:
+        """Force a save of both brains."""
+        with self._lock:
+            self._save_global()
+            self._save_project()

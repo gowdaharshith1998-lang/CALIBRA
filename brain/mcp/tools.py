@@ -1,0 +1,349 @@
+"""CalibraTools — pure-Python implementations of the 8 MCP tools.
+
+These functions are decoupled from the MCP transport so they can be unit-
+tested without spinning up a server. brain/mcp/server.py wires them into
+the FastMCP app.
+"""
+
+from __future__ import annotations
+import os
+from dataclasses import dataclass
+from typing import Any, Callable, Optional
+
+from brain.core.belief import Belief
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.calibration import calibrated_query, CalibrationResult
+from brain.extraction.base import Extractor, Triple
+from brain.extraction.regex import RegexExtractor
+from brain.mcp.persistence import BrainStore, Scope
+from brain.mcp.extraction_queue import ExtractionQueue
+
+
+def _ensure_added(net: HierarchicalNetwork, hint: str, value: Any) -> str:
+    """Add a belief if needed and return its actual name. Treats hints as
+    memory-level when newly added (matches the rest of Calibra's defaults).
+
+    Uses the standard observe() router so similar hints merge with
+    existing beliefs.
+    """
+    # If exact name already exists, just observe it.
+    if hint in net.network.beliefs:
+        result = net.observe(hint=hint, value=value)
+        return result.belief_name
+
+    # Otherwise, fast-path: add as memory-level then observe so the level
+    # is tracked correctly. observe() may end up routing to a similar
+    # existing belief; in that case the placeholder we just added is
+    # superfluous, so we only add if the network is empty (no nearest).
+    nearest, _sim = net.find_nearest_belief(hint)
+    if nearest is None:
+        # Spawn the belief as memory-level so HierarchicalNetwork tracks it.
+        if isinstance(value, (int, float)):
+            b: Any = Belief(name=hint, mu=float(value), tau=1.0)
+        else:
+            b = CategoricalBelief(name=hint, alphas={str(value): 2.0})
+        net.add_memory(b)
+        return b.name
+
+    result = net.observe(hint=hint, value=value)
+    return result.belief_name
+
+
+@dataclass
+class CalibraTools:
+    """The eight Calibra MCP tools, as plain methods.
+
+    Each method returns a JSON-serialisable dict. Server wrapper just
+    forwards args and serialises the return value.
+    """
+
+    store: BrainStore
+    queue: ExtractionQueue
+    regex_extractor: Extractor
+
+    # Optional async LLM extractor — Phase 6.1 hook point. When None, the
+    # queue accumulates items but they are never processed (drainer is a
+    # no-op). Setting this attaches the LLM caller.
+    llm_extractor: Optional[Extractor] = None
+
+    # ------------------------------------------------------------------
+    # Tools
+    # ------------------------------------------------------------------
+
+    def observe(self, hint: str, value: Any, scope: str = "project") -> dict:
+        """Direct programmatic observation."""
+        s = _scope(scope)
+        net = self.store.network(s)
+        belief_name = _ensure_added(net, hint, value)
+        self.store.mark_observed(s)
+        return {"ok": True, "belief": belief_name, "scope": s.value}
+
+    def observe_text(self, text: str, scope: str = "project") -> dict:
+        """Run RegexExtractor synchronously, queue text for async LLM."""
+        s = _scope(scope)
+        net = self.store.network(s)
+        triples = self.regex_extractor.extract(text)
+        accepted: list[dict] = []
+        for t in triples:
+            if t.confidence < 0.6:
+                continue
+            hint = f"{t.subject}_{t.predicate}"
+            try:
+                _ensure_added(net, hint, t.object)
+                self.store.mark_observed(s)
+                accepted.append({
+                    "subject": t.subject, "predicate": t.predicate,
+                    "object": t.object, "confidence": t.confidence,
+                })
+            except Exception as e:
+                accepted.append({"error": str(e), "subject": t.subject})
+        # Queue for async LLM extraction
+        self.queue.enqueue(text, scope=s.value, project_dir=os.getcwd())
+        return {
+            "ok": True,
+            "scope": s.value,
+            "regex_triples": accepted,
+            "queued_for_llm": True,
+            "queue_depth": self.queue.depth(),
+        }
+
+    def observe_global(self, hint: str, value: Any) -> dict:
+        """Explicitly write to the GLOBAL brain."""
+        return self.observe(hint=hint, value=value, scope="global")
+
+    def query(self, belief_name: str, value: Any = None) -> dict:
+        """Calibrated query against the project brain (or global if not present)."""
+        # Project takes precedence; fall back to global.
+        if belief_name in self.store.project_brain.network.beliefs:
+            net = self.store.project_brain
+            scope = "project"
+        elif belief_name in self.store.global_brain.network.beliefs:
+            net = self.store.global_brain
+            scope = "global"
+        else:
+            return {
+                "ok": True, "scope": None,
+                "state": "unknown", "confidence": 0.0,
+                "reasoning": f"No belief named {belief_name!r} in either brain.",
+            }
+        result: CalibrationResult = calibrated_query(net, belief_name, value)
+        return {
+            "ok": True, "scope": scope,
+            "state": result.state.value,
+            "confidence": float(result.confidence),
+            "surprise": (None if result.surprise != result.surprise else float(result.surprise)),
+            "free_energy": float(result.free_energy),
+            "reasoning": result.reasoning,
+        }
+
+    def recall(
+        self, topic: str, limit: int = 5, include_global: bool = True
+    ) -> dict:
+        """Top-K relevant beliefs from project (and optionally global)."""
+        results: list[dict] = []
+        per_brain = max(limit, 1)
+        results.extend(self._recall_in(self.store.project_brain, "project", topic, per_brain))
+        if include_global:
+            results.extend(self._recall_in(self.store.global_brain, "global", topic, per_brain))
+
+        # Combined ranking: similarity × confidence × reliability.
+        for r in results:
+            r["combined_score"] = (
+                r["similarity"] * r["confidence"] * r["reliability"]
+            )
+        results.sort(key=lambda r: r["combined_score"], reverse=True)
+        return {"ok": True, "topic": topic, "results": results[:limit]}
+
+    def _recall_in(
+        self,
+        net: HierarchicalNetwork,
+        scope_name: str,
+        topic: str,
+        k: int,
+    ) -> list[dict]:
+        if not net.network.beliefs:
+            return []
+        try:
+            from brain.llm.belief_retrieval import BeliefRetriever
+            retriever = BeliefRetriever(net)
+            matches = retriever.find(question=topic, top_k=k)
+        except Exception:
+            return []
+        out: list[dict] = []
+        for m in matches:
+            b = net.network.beliefs[m.name]
+            confidence = float(b.confidence()) if hasattr(b, "confidence") else 0.0
+            reliability = float(b.reliability()) if hasattr(b, "reliability") else 1.0
+            out.append({
+                "belief": m.name,
+                "scope": scope_name,
+                "description": m.description,
+                "similarity": float(m.score),
+                "confidence": confidence,
+                "reliability": reliability,
+                "summary": _belief_summary(b),
+            })
+        return out
+
+    def status(self) -> dict:
+        """Brain stats: counts, mean confidence, queue depth."""
+        g = self.store.global_brain
+        p = self.store.project_brain
+        return {
+            "ok": True,
+            "n_beliefs_global": len(g.network.beliefs),
+            "n_beliefs_project": len(p.network.beliefs),
+            "mean_confidence": _mean_confidence([g, p]),
+            "mean_reliability": _mean_reliability([g, p]),
+            "n_high_confidence": _count(lambda b: getattr(b, "confidence", lambda: 0)() >= 0.8, [g, p]),
+            "n_volatile": _count(lambda b: getattr(b, "n_updates", 0) >= 5 and getattr(b, "confidence", lambda: 1)() < 0.5, [g, p]),
+            "queue_depth": self.queue.depth(),
+        }
+
+    def list_beliefs(
+        self, scope: str = "project", limit: int = 50, min_confidence: float = 0.0
+    ) -> dict:
+        """Inspection: list beliefs in a scope."""
+        s = _scope(scope)
+        net = self.store.network(s)
+        items: list[dict] = []
+        for name, b in net.network.beliefs.items():
+            conf = float(b.confidence()) if hasattr(b, "confidence") else 0.0
+            if conf < min_confidence:
+                continue
+            items.append({
+                "name": name,
+                "confidence": conf,
+                "level": net.levels.get(name),
+                "summary": _belief_summary(b),
+            })
+        items.sort(key=lambda r: r["confidence"], reverse=True)
+        return {"ok": True, "scope": s.value, "beliefs": items[:limit]}
+
+    def forget(self, belief_name: str, scope: str = "project") -> dict:
+        """Explicit deletion."""
+        s = _scope(scope)
+        net = self.store.network(s)
+        if belief_name not in net.network.beliefs:
+            return {"ok": False, "error": f"no such belief in {s.value}"}
+        del net.network.beliefs[belief_name]
+        net.levels.pop(belief_name, None)
+        net.parents.pop(belief_name, None)
+        # Drop edges referencing this belief (edges is dict[str, dict[str, float]]).
+        edges = net.network.edges
+        for neighbor in list(edges.get(belief_name, {}).keys()):
+            edges.get(neighbor, {}).pop(belief_name, None)
+        edges.pop(belief_name, None)
+        try:
+            net._invalidate_retriever()
+        except AttributeError:
+            pass
+        # Force a save so the deletion is durable immediately.
+        if s == Scope.GLOBAL:
+            self.store._save_global()
+        else:
+            self.store._save_project()
+        return {"ok": True, "scope": s.value, "deleted": belief_name}
+
+    # ------------------------------------------------------------------
+    # Async drain (called by server background task / hooks / scripts)
+    # ------------------------------------------------------------------
+
+    def drain_queue(self, max_items: Optional[int] = None) -> int:
+        """Process pending queue items via the configured LLM extractor.
+
+        Returns count processed. If no llm_extractor is configured, this
+        is a no-op (returns 0).
+        """
+        if self.llm_extractor is None:
+            return 0
+        ex = self.llm_extractor
+        store = self.store
+
+        def handler(item) -> list[Triple]:
+            triples = ex.extract(item.text)
+            scope = Scope(item.scope)
+            net = store.network(scope)
+            for t in triples:
+                if t.confidence < 0.6:
+                    continue
+                hint = f"{t.subject}_{t.predicate}"
+                # Dedupe: skip if (subject, predicate) is already present
+                if hint in net.network.beliefs:
+                    continue
+                _ensure_added(net, hint, t.object)
+                store.mark_observed(scope)
+            return triples
+
+        return self.queue.drain(handler, max_items=max_items)
+
+
+# ──────────────────────────────────────────────────────────────────────
+# Helpers
+# ──────────────────────────────────────────────────────────────────────
+
+
+def _scope(s: str) -> Scope:
+    if s not in ("global", "project"):
+        raise ValueError(f"scope must be 'global' or 'project', got {s!r}")
+    return Scope(s)
+
+
+def _belief_summary(b: Any) -> dict:
+    if isinstance(b, Belief):
+        return {
+            "type": "Belief", "mu": float(b.mu), "tau": float(b.tau),
+            "n_updates": int(getattr(b, "n_updates", 0)),
+        }
+    if isinstance(b, CategoricalBelief):
+        # Top mode + counts
+        if b.alphas:
+            top = max(b.alphas.items(), key=lambda kv: kv[1])
+            return {
+                "type": "Categorical",
+                "top": top[0], "alpha": float(top[1]),
+                "n_categories": len(b.alphas),
+            }
+        return {"type": "Categorical", "n_categories": 0}
+    return {"type": type(b).__name__}
+
+
+def _mean_confidence(brains) -> float:
+    confs = []
+    for net in brains:
+        for b in net.network.beliefs.values():
+            if hasattr(b, "confidence"):
+                confs.append(float(b.confidence()))
+    return sum(confs) / len(confs) if confs else 0.0
+
+
+def _mean_reliability(brains) -> float:
+    rels = []
+    for net in brains:
+        for b in net.network.beliefs.values():
+            if hasattr(b, "reliability"):
+                rels.append(float(b.reliability()))
+    return sum(rels) / len(rels) if rels else 1.0
+
+
+def _count(pred, brains) -> int:
+    n = 0
+    for net in brains:
+        for b in net.network.beliefs.values():
+            try:
+                if pred(b):
+                    n += 1
+            except Exception:
+                pass
+    return n
+
+
+def make_default_tools(store: BrainStore, queue: ExtractionQueue) -> CalibraTools:
+    """Convenience factory used by the server entry point."""
+    return CalibraTools(
+        store=store,
+        queue=queue,
+        regex_extractor=RegexExtractor(),
+        llm_extractor=None,
+    )
