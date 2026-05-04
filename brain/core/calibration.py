@@ -187,7 +187,22 @@ def calibrated_query(
         )
 
     # Compute the per-belief signals up front so all branches see them.
-    confidence = belief.confidence()
+    _raw_confidence = belief.confidence()
+    _has_track_record = (
+        hasattr(belief, 'reliability')
+        and (getattr(belief, 'n_confirmed', 0) + getattr(belief, 'n_contradicted', 0)) > 0
+    )
+    _reliability = belief.reliability() if _has_track_record else 1.0
+    confidence = (
+        _apply_reliability_gate(belief, _raw_confidence)
+        if _has_track_record
+        else _raw_confidence
+    )
+    _gate_suffix = (
+        f" Reliability gate: raw {_raw_confidence:.3f} × reliability {_reliability:.3f} = effective {confidence:.3f}."
+        if _reliability < 1.0
+        else ""
+    )
     # Free energy via the Stage 4 textbook function (defer import to avoid cycle)
     from brain.core.inference import belief_free_energy_proper
     free_energy = belief_free_energy_proper(belief)
@@ -202,7 +217,7 @@ def calibrated_query(
             reasoning=(
                 f"Belief {belief_name!r} exists but has no evidence "
                 f"(n_updates=0). Brain has not yet learned anything about it."
-            ),
+            ) + _gate_suffix,
         )
 
     # Branches 3-4: topic query (no value) — confidence alone decides
@@ -217,7 +232,7 @@ def calibrated_query(
                     f"Topic query: belief {belief_name!r} has high confidence "
                     f"({confidence:.3f} >= {CONFIDENCE_CEILING}). "
                     f"Brain has an answer."
-                ),
+                ) + _gate_suffix,
             )
         elif confidence <= CONFIDENCE_FLOOR:
             return CalibrationResult(
@@ -229,7 +244,7 @@ def calibrated_query(
                     f"Topic query: belief {belief_name!r} has very low "
                     f"confidence ({confidence:.3f} <= {CONFIDENCE_FLOOR}). "
                     f"Brain should not commit to an answer."
-                ),
+                ) + _gate_suffix,
             )
         else:
             return CalibrationResult(
@@ -241,7 +256,7 @@ def calibrated_query(
                     f"Topic query: belief {belief_name!r} has middling "
                     f"confidence ({confidence:.3f}). Brain has an opinion "
                     f"but should hedge."
-                ),
+                ) + _gate_suffix,
             )
 
     # Branch 5: claim query — value provided. Validate type matches belief.
@@ -269,7 +284,7 @@ def calibrated_query(
                     f"Confident (confidence={confidence:.3f}) and claim "
                     f"agrees (surprise={surprise:.3f} <= "
                     f"{HIGH_SURPRISE_THRESHOLD})."
-                ),
+                ) + _gate_suffix,
             )
         else:
             # Confident but claim contradicts → UNKNOWN
@@ -283,7 +298,7 @@ def calibrated_query(
                     f"contradicts (surprise={surprise:.3f} > "
                     f"{HIGH_SURPRISE_THRESHOLD}). Brain disagrees and "
                     f"should not endorse the claim."
-                ),
+                ) + _gate_suffix,
             )
     elif confidence <= CONFIDENCE_FLOOR:
         # Too little evidence — UNKNOWN regardless of surprise
@@ -296,7 +311,7 @@ def calibrated_query(
                 f"Belief {belief_name!r} too weak "
                 f"(confidence={confidence:.3f} <= {CONFIDENCE_FLOOR}) "
                 f"to commit on claim."
-            ),
+            ) + _gate_suffix,
         )
     else:
         # Middling confidence — UNCERTAIN
@@ -309,7 +324,7 @@ def calibrated_query(
                 f"Middling confidence ({confidence:.3f}). "
                 f"Brain has an opinion (surprise={surprise:.3f}) but "
                 f"should hedge."
-            ),
+            ) + _gate_suffix,
         )
 
 
@@ -334,7 +349,22 @@ def _calibrated_query_categorical(
     """
     from brain.core.inference import belief_free_energy_proper
 
-    confidence = belief.confidence()
+    _raw_confidence = belief.confidence()
+    _has_track_record = (
+        hasattr(belief, 'reliability')
+        and (getattr(belief, 'n_confirmed', 0) + getattr(belief, 'n_contradicted', 0)) > 0
+    )
+    _reliability = belief.reliability() if _has_track_record else 1.0
+    confidence = (
+        _apply_reliability_gate(belief, _raw_confidence)
+        if _has_track_record
+        else _raw_confidence
+    )
+    _gate_suffix = (
+        f" Reliability gate: raw {_raw_confidence:.3f} × reliability {_reliability:.3f} = effective {confidence:.3f}."
+        if _reliability < 1.0
+        else ""
+    )
     free_energy = belief_free_energy_proper(belief)
 
     # Branch 2: belief exists but has no evidence → UNKNOWN
@@ -347,7 +377,7 @@ def _calibrated_query_categorical(
             reasoning=(
                 f"Categorical belief {belief_name!r} exists but has no evidence "
                 f"(n_updates=0). Brain has not yet learned anything about it."
-            ),
+            ) + _gate_suffix,
         )
 
     # Branches 3-4: topic query (no value) — confidence alone decides
@@ -363,7 +393,7 @@ def _calibrated_query_categorical(
                     f"Topic query: categorical belief {belief_name!r} has high "
                     f"confidence ({confidence:.3f} >= {CONFIDENCE_CEILING}). "
                     f"Top category: {top_cat!r} (p={top_prob:.3f})."
-                ),
+                ) + _gate_suffix,
             )
         elif confidence <= CONFIDENCE_FLOOR:
             return CalibrationResult(
@@ -375,7 +405,7 @@ def _calibrated_query_categorical(
                     f"Topic query: categorical belief {belief_name!r} has very "
                     f"low confidence ({confidence:.3f} <= {CONFIDENCE_FLOOR}). "
                     f"Brain should not commit to an answer."
-                ),
+                ) + _gate_suffix,
             )
         else:
             return CalibrationResult(
@@ -387,7 +417,7 @@ def _calibrated_query_categorical(
                     f"Topic query: categorical belief {belief_name!r} has "
                     f"middling confidence ({confidence:.3f}). Brain has an "
                     f"opinion but should hedge."
-                ),
+                ) + _gate_suffix,
             )
 
     # Branch 5: claim query — value provided. Validate type matches belief.
@@ -421,7 +451,7 @@ def _calibrated_query_categorical(
                     f"Confident (confidence={confidence:.3f}) and claim {value!r} "
                     f"has high posterior (p={posterior:.3f} >= "
                     f"{LOW_PROBABILITY_THRESHOLD})."
-                ),
+                ) + _gate_suffix,
             )
         else:
             # Confident but brain assigns low probability to claim → UNKNOWN
@@ -435,7 +465,7 @@ def _calibrated_query_categorical(
                     f"has low posterior (p={posterior:.3f} < "
                     f"{LOW_PROBABILITY_THRESHOLD}). Brain disagrees and should "
                     f"not endorse the claim."
-                ),
+                ) + _gate_suffix,
             )
     elif confidence <= CONFIDENCE_FLOOR:
         # Too little evidence — UNKNOWN regardless of posterior
@@ -448,7 +478,7 @@ def _calibrated_query_categorical(
                 f"Categorical belief {belief_name!r} too weak "
                 f"(confidence={confidence:.3f} <= {CONFIDENCE_FLOOR}) "
                 f"to commit on claim {value!r}."
-            ),
+            ) + _gate_suffix,
         )
     else:
         # Middling confidence — UNCERTAIN
@@ -461,7 +491,7 @@ def _calibrated_query_categorical(
                 f"Middling confidence ({confidence:.3f}) on categorical belief. "
                 f"Claim {value!r} has posterior p={posterior:.3f}. Brain should "
                 f"hedge."
-            ),
+            ) + _gate_suffix,
         )
 
 
