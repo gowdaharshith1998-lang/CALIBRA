@@ -415,3 +415,23 @@ Branch `active-inference` is at HEAD with the 4c.1b → 5.1 commits all pushed c
 
 Recommended: do 5.1b briefly (just enough to feed real text), then jump to LoCoMo. Don't get stuck building governance and intent before validating the thesis empirically.
 
+
+---
+
+## 2026-05-04 — Phase 6.3 LoCoMo partial run
+
+Both gating blockers resolved; harness exercised end-to-end on real
+LoCoMo data (`locomo10.json`, Maharana et al., ACL 2024).
+
+30-question subset (3 conversations × 10 questions):
+- claude-baseline (full transcript): EM 0.067 / F1 0.266 / J 0.300
+- calibra-on-claude (regex-only, drain disabled): 0.0 across the board
+
+Honest finding: regex extraction produces ~nothing from LoCoMo's
+narrative dialogue, so calibra-arm context blocks were empty for
+every question. Producing a defensible Calibra-vs-baseline number
+needs `ClaudeCodeExtractor` running per turn — ~40 hours of compute
+for the full dataset, ~5 hours for a 200-Q stratified subsample.
+
+Full report: `benchmarks/locomo/results/REPORT_2026-05-04.md`.
+Status: `phase_6.3.partial` shipped; production-grade run deferred.
