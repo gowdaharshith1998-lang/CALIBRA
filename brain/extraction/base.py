@@ -56,6 +56,16 @@ class Triple:
             )
 
 
+class ExtractionError(RuntimeError):
+    """Raised when extraction can't be attempted (binary missing, etc).
+
+    Recoverable failures (timeout, parse error, single-call failure) do
+    NOT raise — they return [] and log to ~/.calibra/extraction_errors.log
+    so the drainer can move past the queue item.
+    """
+    pass
+
+
 class Extractor(ABC):
     """Abstract base for any text-to-triples extractor."""
 
