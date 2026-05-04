@@ -16,13 +16,32 @@ Tools registered:
 from __future__ import annotations
 import atexit
 import json
+import os
 from typing import Any, Optional
 
+from brain.extraction.base import Extractor
+from brain.extraction.llm_adapters import ClaudeCodeExtractor
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import default_config
 from brain.mcp.persistence import BrainStore
-from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.extraction_queue import BackgroundDrainer, ExtractionQueue
 from brain.mcp.tools import CalibraTools
+
+
+def _build_llm_extractor() -> Optional[Extractor]:
+    """Phase 5.1b: pick the LLM extractor based on CALIBRA_EXTRACTOR.
+
+    - "claude_code" (default) → ClaudeCodeExtractor (subprocess `claude -p`)
+    - "noop" → None (queue accumulates, drainer never starts)
+    - "mock" → None (tests inject their own)
+
+    Slowest but free under Max plan. Future phases can add "anthropic_api"
+    once API spend is enabled.
+    """
+    name = os.environ.get("CALIBRA_EXTRACTOR", "claude_code").lower()
+    if name == "claude_code":
+        return ClaudeCodeExtractor()
+    return None
 
 
 def build_tools() -> CalibraTools:
@@ -46,6 +65,26 @@ def build_server():
 
     # Register save-on-shutdown
     atexit.register(tools.store.save_all)
+
+    # Phase 5.1b: wire the real LLM extractor + start background drainer.
+    # Tests can disable with CALIBRA_DRAIN_DISABLED=1.
+    drainer: Optional[BackgroundDrainer] = None
+    if os.environ.get("CALIBRA_DRAIN_DISABLED") != "1":
+        extractor = _build_llm_extractor()
+        if extractor is not None:
+            tools.llm_extractor = extractor
+            poll = float(os.environ.get("CALIBRA_DRAIN_INTERVAL_SECONDS", "30"))
+            max_conc = int(os.environ.get("CALIBRA_DRAIN_MAX_CONCURRENT", "2"))
+            drainer = BackgroundDrainer(
+                queue=tools.queue,
+                tools=tools,
+                extractor=extractor,
+                poll_interval=poll,
+                max_concurrent=max_conc,
+            )
+            tools.drainer = drainer
+            drainer.start()
+            atexit.register(drainer.stop)
 
     # ─── tool registrations ───────────────────────────────────────────
     @app.tool()
@@ -92,6 +131,12 @@ def build_server():
     def recall_agent(task_description: str, limit: int = 5) -> str:
         """Find the most relevant Ruflo agents for a task (Phase 6.0c)."""
         return _json(tools.recall_agent(task_description, limit))
+
+    @app.tool()
+    def drain_queue(max_items: Optional[int] = None) -> str:
+        """Synchronously drain pending queue items (Phase 5.1b on-demand)."""
+        n = tools.drain_queue(max_items=max_items)
+        return _json({"ok": True, "drained": int(n)})
 
     return app, tools
 

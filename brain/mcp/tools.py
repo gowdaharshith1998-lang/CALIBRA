@@ -67,6 +67,11 @@ class CalibraTools:
     # no-op). Setting this attaches the LLM caller.
     llm_extractor: Optional[Extractor] = None
 
+    # Optional reference to the BackgroundDrainer (Phase 5.1b). When set,
+    # drain_queue() forwards to drainer.drain_now() instead of running the
+    # legacy single-threaded handler. Set by server.py at boot.
+    drainer: Optional[Any] = None
+
     # ------------------------------------------------------------------
     # Tools
     # ------------------------------------------------------------------
@@ -258,9 +263,13 @@ class CalibraTools:
     def drain_queue(self, max_items: Optional[int] = None) -> int:
         """Process pending queue items via the configured LLM extractor.
 
-        Returns count processed. If no llm_extractor is configured, this
-        is a no-op (returns 0).
+        Phase 5.1b: when a BackgroundDrainer is attached, forward to it so
+        we share the bounded-concurrency semaphore and idempotency model.
+        Otherwise, fall back to the single-threaded legacy handler that
+        drives whatever Extractor is on llm_extractor (None → no-op).
         """
+        if self.drainer is not None:
+            return self.drainer.drain_now(max_items=max_items)
         if self.llm_extractor is None:
             return 0
         ex = self.llm_extractor

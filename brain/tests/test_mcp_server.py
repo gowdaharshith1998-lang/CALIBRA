@@ -50,6 +50,8 @@ def test_make_default_tools_returns_wired_calibra_tools(tmp_path):
 def test_build_server_registers_all_eight_tools(tmp_path, monkeypatch):
     monkeypatch.setenv("CALIBRA_GLOBAL_DIR", str(tmp_path / "g"))
     monkeypatch.setenv("MCP_PROJECT_DIR", str(tmp_path / "proj"))
+    # Phase 5.1b: don't spawn a real `claude -p` drainer during tests.
+    monkeypatch.setenv("CALIBRA_DRAIN_DISABLED", "1")
     from brain.mcp.server import build_server
     app, tools = build_server()
     expected = {
@@ -59,6 +61,8 @@ def test_build_server_registers_all_eight_tools(tmp_path, monkeypatch):
     # FastMCP exposes its tool registry via _tool_manager
     registered = set(app._tool_manager._tools.keys())
     assert expected.issubset(registered), f"missing: {expected - registered}"
+    # Phase 5.1b: drain_queue exposed for on-demand draining
+    assert "drain_queue" in registered
 
 
 def test_post_turn_hook_runs_observe_text(tmp_path):
