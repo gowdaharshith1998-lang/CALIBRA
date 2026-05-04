@@ -10,22 +10,33 @@ without an LLM available.
 
 from __future__ import annotations
 import json
+import logging
 import time
 import threading
-from dataclasses import dataclass, asdict
+from dataclasses import dataclass, asdict, field
 from pathlib import Path
-from typing import Callable, Optional
+from typing import Any, Callable, Optional, TYPE_CHECKING
 
-from brain.extraction.base import Extractor, Triple
+from brain.extraction.base import Extractor, ExtractionError, Triple
+
+if TYPE_CHECKING:
+    from brain.mcp.tools import CalibraTools
 
 
 @dataclass
 class QueueItem:
-    """One line in the extraction queue."""
+    """One line in the extraction queue.
+
+    `status` defaults to "pending". Phase 5.1b BackgroundDrainer flips it to
+    "drained" on success, "failed" if the extractor raised
+    ExtractionError. Pre-Phase-5.1b queue files lack the `status` key —
+    `_read_items` handles that via dict-tolerant construction below.
+    """
     text: str
     scope: str            # "global" | "project"
     enqueued_at: float
     project_dir: str       # which project this came from
+    status: str = "pending"
 
 
 class ExtractionQueue:
@@ -68,8 +79,20 @@ class ExtractionQueue:
                 if not line:
                     continue
                 try:
-                    items.append(QueueItem(**json.loads(line)))
+                    obj = json.loads(line)
                 except (ValueError, TypeError):
+                    continue
+                if not isinstance(obj, dict):
+                    continue
+                try:
+                    items.append(QueueItem(
+                        text=obj["text"],
+                        scope=obj["scope"],
+                        enqueued_at=float(obj["enqueued_at"]),
+                        project_dir=obj["project_dir"],
+                        status=obj.get("status", "pending"),
+                    ))
+                except (KeyError, TypeError, ValueError):
                     continue
         return items
 
@@ -108,3 +131,144 @@ class ExtractionQueue:
         with self._lock:
             if self.path.exists():
                 self.path.unlink()
+
+
+# ─────────────────────────────────────────────────────────────────────
+# Phase 5.1b: BackgroundDrainer — periodic, bounded-concurrency drain.
+# ─────────────────────────────────────────────────────────────────────
+
+
+_DRAINER_LOG = logging.getLogger("calibra.drainer")
+
+
+class BackgroundDrainer:
+    """Periodic background drainer for the extraction queue.
+
+    Runs in a daemon thread. Stops cleanly on shutdown via stop().
+    LLM calls are bounded by a semaphore (max_concurrent) so the user's
+    interactive Claude Code session is never starved.
+
+    Idempotency model: each pending item is processed once, then its
+    status flips to "drained" or "failed" and the queue file is rewritten
+    with all items (drained markers preserved). On crash mid-cycle the
+    in-flight items remain "pending" and are retried on next start.
+    """
+
+    def __init__(
+        self,
+        queue: "ExtractionQueue",
+        tools: "CalibraTools",
+        extractor: Extractor,
+        poll_interval: float = 30.0,
+        max_concurrent: int = 2,
+    ):
+        self.queue = queue
+        self.tools = tools
+        self.extractor = extractor
+        self.poll_interval = poll_interval
+        self.max_concurrent = max_concurrent
+        self._stop_event = threading.Event()
+        self._semaphore = threading.Semaphore(max_concurrent)
+        self._brain_lock = threading.Lock()
+        self._thread: Optional[threading.Thread] = None
+
+    # ------------------------------------------------------------------
+    def start(self) -> None:
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop_event.clear()
+        t = threading.Thread(target=self._run_loop, name="CalibraDrainer", daemon=True)
+        t.start()
+        self._thread = t
+
+    def stop(self, timeout: float = 65.0) -> None:
+        self._stop_event.set()
+        t = self._thread
+        if t is not None:
+            t.join(timeout=timeout)
+        self._thread = None
+
+    def _run_loop(self) -> None:
+        while not self._stop_event.is_set():
+            try:
+                self.drain_now(max_items=10)
+            except Exception as e:  # never let the loop die
+                _DRAINER_LOG.warning("drain cycle failed: %s", e)
+            self._stop_event.wait(self.poll_interval)
+
+    # ------------------------------------------------------------------
+    def drain_now(self, max_items: Optional[int] = None) -> int:
+        """On-demand drain. Returns number of pending items processed."""
+        with self.queue._lock:
+            items = self.queue._read_items()
+
+        pending_indices = [i for i, it in enumerate(items) if it.status == "pending"]
+        if max_items is not None:
+            pending_indices = pending_indices[:max_items]
+        if not pending_indices:
+            return 0
+
+        outcomes: dict[int, tuple[str, list[Triple]]] = {}
+        threads: list[threading.Thread] = []
+        for idx in pending_indices:
+            t = threading.Thread(
+                target=self._extract_one,
+                args=(idx, items[idx], outcomes),
+            )
+            t.start()
+            threads.append(t)
+        for t in threads:
+            t.join()
+
+        with self._brain_lock:
+            for idx in pending_indices:
+                kind, triples = outcomes.get(idx, ("fail", []))
+                if kind == "ok":
+                    self._apply_triples(items[idx], triples)
+                    items[idx].status = "drained"
+                else:
+                    items[idx].status = "failed"
+
+            with self.queue._lock:
+                with open(self.queue.path, "w") as f:
+                    for it in items:
+                        f.write(json.dumps(asdict(it)) + "\n")
+
+        return len(pending_indices)
+
+    # ------------------------------------------------------------------
+    def _extract_one(
+        self,
+        idx: int,
+        item: QueueItem,
+        outcomes: dict[int, tuple[str, list[Triple]]],
+    ) -> None:
+        with self._semaphore:
+            try:
+                triples = self.extractor.extract(item.text)
+                outcomes[idx] = ("ok", triples)
+            except ExtractionError as e:
+                _DRAINER_LOG.warning("permanent extraction failure: %s", e)
+                outcomes[idx] = ("fail", [])
+            except Exception as e:  # be defensive
+                _DRAINER_LOG.warning("unexpected extraction error: %s", e)
+                outcomes[idx] = ("fail", [])
+
+    def _apply_triples(self, item: QueueItem, triples: list[Triple]) -> None:
+        """Route extracted triples to the appropriate brain scope."""
+        from brain.mcp.persistence import Scope
+        from brain.mcp.tools import _ensure_added
+
+        scope = Scope(item.scope)
+        net = self.tools.store.network(scope)
+        for t in triples:
+            if t.confidence < 0.6:
+                continue
+            hint = f"{t.subject}_{t.predicate}"
+            if hint in net.network.beliefs:
+                continue  # dedupe — never double-apply
+            try:
+                _ensure_added(net, hint, t.object)
+                self.tools.store.mark_observed(scope)
+            except Exception as e:
+                _DRAINER_LOG.warning("apply triple failed (%s): %s", hint, e)
