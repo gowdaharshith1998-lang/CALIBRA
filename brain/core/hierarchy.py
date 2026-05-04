@@ -223,6 +223,15 @@ class HierarchicalNetwork:
         self._invalidate_retriever()
         return result
 
+    def refined_observe(self, observation, **kwargs):
+        """Phase 4d: iterative refinement around routing → check → re-rank.
+
+        observation = (hint, value) tuple. See brain.core.refinement.refined_observe
+        for the loop logic and return-dict shape.
+        """
+        from brain.core.refinement import refined_observe
+        return refined_observe(self, observation, **kwargs)
+
     def __repr__(self) -> str:
         s = self.size()
         return (
