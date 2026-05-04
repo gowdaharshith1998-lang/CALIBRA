@@ -27,7 +27,7 @@ from typing import Optional
 import math
 import time
 
-from brain.core.belief import MatchOutcome
+from brain.core.belief import MatchOutcome, DECAY_MIN, DECAY_MAX
 
 # Numerical floor — never let alpha/count fall to zero
 COUNT_FLOOR = 1e-6
@@ -345,6 +345,21 @@ class OpenCategoricalBelief:
     def contradict(self) -> None:
         """Record a contradiction. Increments n_contradicted."""
         self.n_contradicted += 1
+
+    # Phase 4f — per-belief volatility-driven decay rate
+    @property
+    def volatility(self) -> float:
+        """Volatility in [0, 1] derived from confirm/contradict track record.
+        Default 0.5 if no track record yet."""
+        total = self.n_confirmed + self.n_contradicted
+        if total == 0:
+            return 0.5
+        return self.n_contradicted / total
+
+    @property
+    def decay_rate(self) -> float:
+        """Per-unit-time effective decay rate in [DECAY_MIN, DECAY_MAX]."""
+        return DECAY_MIN + (DECAY_MAX - DECAY_MIN) * self.volatility
 
     # Phase 4c.2 — auto-detect outcome classification
     def _pre_update_evaluate(self, idx, similarity: float) -> MatchOutcome:

@@ -38,6 +38,14 @@ class MatchOutcome(Enum):
     NEUTRAL = "NEUTRAL"
 
 
+# Phase 4f — per-belief volatility-driven decay rates.
+# Stable beliefs (rarely contradicted) decay slowly; volatile beliefs
+# (often contradicted) decay fast. See LLM-DSaR (March 2026) and
+# EvoReasoner (September 2025) for motivation.
+DECAY_MIN = 0.01  # very slow forgetting for stable beliefs
+DECAY_MAX = 0.5   # fast forgetting for volatile beliefs
+
+
 # NIG-Gaussian thresholds: surprise = -log p, so e.g. log(2.0) ≈ 0.69
 # means "observation had probability >= 1/2 under the current belief"
 # → strong agreement. log(20.0) ≈ 3.0 means "probability < 1/20" →
@@ -271,6 +279,30 @@ class Belief:
         """Record that this belief was queried and the answer was wrong.
         Increments n_contradicted."""
         self.n_contradicted += 1
+
+    # Phase 4f — per-belief volatility-driven decay rate
+    @property
+    def volatility(self) -> float:
+        """Volatility in [0, 1] derived from confirm/contradict track record.
+
+        0.0 = perfectly stable (only confirmations), 1.0 = maximum volatility
+        (only contradictions). Default 0.5 if no track record yet.
+        """
+        total = self.n_confirmed + self.n_contradicted
+        if total == 0:
+            return 0.5
+        return self.n_contradicted / total
+
+    @property
+    def decay_rate(self) -> float:
+        """Per-unit-time effective decay rate in [DECAY_MIN, DECAY_MAX].
+
+        Linear interpolation from volatility. Property is exposed but NOT
+        yet wired into self.decay() — the existing decay() method takes a
+        retention factor, not a forgetting rate. Wiring is deferred until
+        a general time-based decay loop is added.
+        """
+        return DECAY_MIN + (DECAY_MAX - DECAY_MIN) * self.volatility
 
     # Phase 4c.2 — auto-detect outcome classification
     def _pre_update_evaluate(self, surprise_value: float) -> MatchOutcome:
