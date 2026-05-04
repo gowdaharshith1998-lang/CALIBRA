@@ -132,6 +132,85 @@ class ExtractionQueue:
             if self.path.exists():
                 self.path.unlink()
 
+    # ──────────────────────────────────────────────────────────────────
+    # Phase 5.8: queue compaction
+    # ──────────────────────────────────────────────────────────────────
+
+    def compact(self, retain_days: float = 7.0) -> "CompactionReport":
+        """Drop drained / failed markers older than `retain_days`.
+
+        Pending items are always preserved regardless of age — they still
+        need to be processed. Drained / failed markers older than the
+        cutoff are dropped because we no longer need them for idempotency
+        once the file rotates.
+
+        Atomic rewrite via tempfile + os.replace — the queue file is
+        never half-written even if the process crashes mid-compact.
+        """
+        import os
+        import tempfile
+
+        if not self.path.exists():
+            return CompactionReport(
+                items_before=0, items_after=0, items_dropped=0,
+                bytes_before=0, bytes_after=0,
+            )
+
+        cutoff = time.time() - retain_days * 86400.0
+
+        with self._lock:
+            items = self._read_items()
+            bytes_before = self.path.stat().st_size
+
+            kept: list[QueueItem] = []
+            for it in items:
+                if it.status == "pending":
+                    kept.append(it)
+                elif it.enqueued_at >= cutoff:
+                    kept.append(it)
+                # else: drop drained / failed older than retain_days.
+
+            tmp = tempfile.NamedTemporaryFile(
+                mode="w",
+                dir=str(self.path.parent),
+                prefix=".queue.compact.",
+                suffix=".tmp",
+                delete=False,
+            )
+            try:
+                for it in kept:
+                    tmp.write(json.dumps(asdict(it)) + "\n")
+                tmp.flush()
+                os.fsync(tmp.fileno())
+                tmp.close()
+                os.replace(tmp.name, self.path)
+            except Exception:
+                try:
+                    os.unlink(tmp.name)
+                except OSError:
+                    pass
+                raise
+
+            bytes_after = self.path.stat().st_size
+
+        return CompactionReport(
+            items_before=len(items),
+            items_after=len(kept),
+            items_dropped=len(items) - len(kept),
+            bytes_before=bytes_before,
+            bytes_after=bytes_after,
+        )
+
+
+@dataclass
+class CompactionReport:
+    """Phase 5.8 — what compact() did."""
+    items_before: int
+    items_after: int
+    items_dropped: int
+    bytes_before: int
+    bytes_after: int
+
 
 # ─────────────────────────────────────────────────────────────────────
 # Phase 5.1b: BackgroundDrainer — periodic, bounded-concurrency drain.
