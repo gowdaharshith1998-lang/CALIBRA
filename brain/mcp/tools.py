@@ -250,6 +250,11 @@ class CalibraTools:
     # Async drain (called by server background task / hooks / scripts)
     # ------------------------------------------------------------------
 
+    def recall_agent(self, task_description: str, limit: int = 5) -> dict:
+        """Phase 6.0c: ranked agents from the global brain for a task."""
+        from brain.mcp.agent_library import recall_agent as _impl
+        return _impl(self, task_description, limit=limit)
+
     def drain_queue(self, max_items: Optional[int] = None) -> int:
         """Process pending queue items via the configured LLM extractor.
 

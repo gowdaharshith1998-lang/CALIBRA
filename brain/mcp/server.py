@@ -88,6 +88,11 @@ def build_server():
         """Explicit deletion of a belief from a scope."""
         return _json(tools.forget(belief_name, scope))
 
+    @app.tool()
+    def recall_agent(task_description: str, limit: int = 5) -> str:
+        """Find the most relevant Ruflo agents for a task (Phase 6.0c)."""
+        return _json(tools.recall_agent(task_description, limit))
+
     return app, tools
 
 
