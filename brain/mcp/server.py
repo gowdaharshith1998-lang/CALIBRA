@@ -10,7 +10,7 @@ Architecture pattern adapted from:
 
 Tools registered:
   observe, observe_text, observe_global, query, recall, status,
-  list_beliefs, forget
+  list_beliefs, forget, feedback, recall_agent, drain_queue
 """
 
 from __future__ import annotations
@@ -126,6 +126,16 @@ def build_server():
     def forget(belief_name: str, scope: str = "project") -> str:
         """Explicit deletion of a belief from a scope."""
         return _json(tools.forget(belief_name, scope))
+
+    @app.tool()
+    def feedback(
+        belief_name: str,
+        kind: str,
+        scope: str = "project",
+        weight: float = 1.0,
+    ) -> str:
+        """Phase 5.5: record explicit user feedback (confirm | contradict)."""
+        return _json(tools.feedback(belief_name, kind, scope, weight))
 
     @app.tool()
     def recall_agent(task_description: str, limit: int = 5) -> str:

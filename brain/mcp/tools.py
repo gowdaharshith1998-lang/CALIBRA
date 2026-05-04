@@ -255,6 +255,22 @@ class CalibraTools:
     # Async drain (called by server background task / hooks / scripts)
     # ------------------------------------------------------------------
 
+    def feedback(
+        self,
+        belief_name: str,
+        kind: str,
+        scope: str = "project",
+        weight: float = 1.0,
+    ) -> dict:
+        """Phase 5.5: explicit user feedback on a belief.
+
+        kind="confirm" increments n_confirmed; kind="contradict" increments
+        n_contradicted. Reliability tracks via the Phase 4c.1 Laplace formula
+        already on each belief class. Weight is capped at 10.0.
+        """
+        from brain.mcp.feedback import record_feedback
+        return record_feedback(self, belief_name, kind, scope=scope, weight=weight)
+
     def recall_agent(self, task_description: str, limit: int = 5) -> dict:
         """Phase 6.0c: ranked agents from the global brain for a task."""
         from brain.mcp.agent_library import recall_agent as _impl
