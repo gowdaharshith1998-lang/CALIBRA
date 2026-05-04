@@ -173,3 +173,11 @@ npx @claude-flow/cli@latest doctor --fix
 ```
 
 **Agent tool** handles execution (agents, files, code, git). **MCP tools** handle coordination (swarm, memory, hooks). **CLI** is the same via Bash.
+
+## Commit message rules (Hg)
+
+NEVER add Co-Authored-By: trailers to commit messages. NEVER attribute
+commits to RuFlo, ruvnet, ruv.net, or any tooling/agent. Commits are
+authored by Hg (gowdaharshith1998-lang) only. The agent is a tool, not
+a co-author. If a Ruflo template injects a trailer, strip it before
+committing.
