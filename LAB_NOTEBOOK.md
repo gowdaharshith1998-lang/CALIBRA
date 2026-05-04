@@ -334,3 +334,84 @@ Continuation of the May 2 morning session. Phase 4b finished in full.
 - Phase 5.x (LLM extraction + governance) — bigger lift
 - Phase 4c is the more novel contribution; Phase 5 is the bigger
   product unlock. Either order is defensible.
+## 2026-05-04 — Six phases shipped: 4c.1b, 4c.2, 4d, 4f, 4e, 5.1
+
+Test count 376 → 448 across two work blocks. ~30 minutes of execution per block (the rest was tooling/setup overhead). All commits clean of co-author trailers (had to filter-branch out three RuFlo trailers post-hoc). Branch pushed to `github.com/gowdaharshith1998-lang/CALIBRA`.
+
+### Block 1 — Daytime via Ruflo + Claude Code (3 phases, 376 → 410)
+
+#### Phase 4c.1b — `_apply_reliability_gate` integrated into `calibrated_query`
+Pattern B integration. `confidence = belief.confidence()` replaced at both calibrated_query sites with the gated three-line block. All 16 reasoning-string returns (8 Gaussian + 8 Categorical) get the gate suffix when track record exists.
+
+#### Phase 4c.2 — Auto-detect confirms/contradicts on update()
+Three per-belief-type matching policies driving n_confirmed/n_contradicted automatically. Factored `MatchOutcome` enum + `_pre_update_evaluate` per type. NIG uses surprise thresholds (log(2.0) confirm, log(20.0) contradict). Categorical uses mode-match / rare-category. OpenCategorical piggybacks on existing `_find_matching_canonical` (zero extra encodes).
+
+#### Phase 4d — Looped belief refinement (Parcae-inspired)
+`refined_observe()` loops routing → check → re-rank until convergence (margin > threshold OR stable top across two loops) or max_loops fallback. Lives in `hierarchy.py` (NOT `network.py` as the original spec said) because that's where `observe()`, `find_nearest_belief()`, and `BeliefRetriever` actually live.
+
+### Block 2 — Overnight via Claude Code auto-mode (3 phases, 410 → 448)
+
+#### Phase 4f — Per-belief volatility-driven decay rates
+`volatility` and `decay_rate` properties on all three belief types. `volatility = n_contradicted / (n_confirmed + n_contradicted)`, defaults to 0.5 with no track record. `decay_rate` linearly interpolates between `DECAY_MIN=0.01` (stable) and `DECAY_MAX=0.5` (volatile). Motivated by LLM-DSaR (March 2026) and EvoReasoner (September 2025).
+
+**Deliberate non-wiring:** `decay_rate` is exposed but NOT yet wired into the existing `decay()` method. Reason: `decay()` takes a retention factor (rate=0.99 means slow), not a forgetting rate. Different semantics. Wiring deferred until a general time-based decay loop is added. Documented in code.
+
+#### Phase 4e — Conformal calibration infrastructure (pending real data)
+TECP-style split conformal implementation citing Kang et al. 2025 (MDPI Mathematics 13(20):3351). `ConformalCalibrator` class with `calibrate()`, `threshold()`, `coverage_on()`. Nonconformity score `s_i = 1 - confidence_i`, threshold at `ceil((n+1)(1-α))/n` empirical quantile of correct-example scores. `wrap_calibrated_query` adapter attaches a `conformal_pass` flag without changing existing `KnowledgeState` dispatch.
+
+**Deliberate scaffolding-only:** Synthetic calibration fixture is for unit tests ONLY — clearly marked in module docstring, fixture file, and commit message. Real coverage guarantees require real data, which will come from the LoCoMo benchmark when that lands. Phase 4e.real_calibration is the production path.
+
+#### Phase 5.1 — Extraction layer infrastructure
+`brain/extraction/` module: `Triple` dataclass, `Extractor` ABC, `MockExtractor` (tests), `RegexExtractor` (six deterministic patterns), `pipeline.observe_text()`. Three LLM adapter stubs (`OpusExtractor`, `OllamaExtractor`, `GenericLLMExtractor`) all raise `NotImplementedError`. Prompt templates pre-written as module constants per Zhao et al. 2025 consensus.
+
+**Deliberate scaffolding-only:** No LLM adapter wired. That's Phase 5.1b — needs a model choice (Phi-4 via Ollama? Opus via API? Llama 3.3?), validation on real text, and governance from Phase 5.2.
+
+### Spec defects caught and corrected (record permanently)
+
+Six spec defects of mine caught during execution:
+
+1. **Default reliability is 0.5, not 1.0.** Laplace smoothing means a fresh belief returns `(0+1)/(0+0+2) = 0.5`. Pattern B as literally specified would have halved every confidence in the baseline, breaking 13 tests. Fix: gate fires only when `(n_confirmed + n_contradicted) > 0`. Fresh beliefs treated as effective_reliability=1.0; baseline preserved.
+
+2. **8 returns vs 16 returns.** Spec said "8" because I was looking at one branch. Reality: 16 (8 Gaussian + 8 Categorical). Both branches need the gate suffix. Pattern B handles this naturally because each branch defines its own local `_gate_suffix`.
+
+3. **OpenCategoricalBelief is not in calibrated_query dispatch.** Test #11 of test_calibration_reliability.py couldn't pass as written. Resolution: test the helper directly on OpenCategoricalBelief, don't expand calibrated_query scope. Dispatch expansion deferred to a hypothetical Phase 4c.1c.
+
+4. **`refined_observe` belongs in hierarchy.py, not network.py.** The agent caught this — the observation pipeline lives on HierarchicalNetwork, not BeliefNetwork.
+
+5. **Inf-surprise guard.** When every candidate is type-mismatched against the observation (all surprises = inf), naive convergence-check fires and tries to commit a meaningless candidate. Guard added: skip commit when top_surprise is inf; fall through to fallback.
+
+6. **`decay_rate` semantic mismatch with existing `decay()`.** The agent correctly identified that `decay()` takes a retention factor, not a forgetting rate, and refused to wire `decay_rate` into it. Property exposed and tested; wiring waits for a proper time-based decay loop. This was the right call.
+
+### Process notes
+
+**Ruflo / swarm experiment:** The 8-agent SendMessage pipeline collapsed because spawned subagents lacked SendMessage and Bash/Edit permissions. Fell back to single-agent sequential execution (which is just regular Claude Code with Ruflo's hooks). Swarm parallelism never materialized on this codebase. The Ruflo install (264 files, 77K insertions) is dormant in the repo. Worth knowing for future runs — probably a non-issue for sequential phases, may be worth revisiting on a 50+ file phase like Phase 6 protocol layer.
+
+**Auto-mode for unattended runs:** Claude Code's auto-mode (Shift+Tab to cycle) handled Bash + Edit permissions for the overnight run without babysitting. Worked cleanly for the three-phase build. Worth keeping for future overnight queues.
+
+**Co-author trailer cleanup:** Ruflo's commit templates injected `Co-Authored-By: RuFlo <ruv@ruv.net>` into all three overnight commit messages. Cleaned up post-hoc with `git filter-branch --msg-filter`. Added a project rule to CLAUDE.md to prevent recurrence.
+
+**GitHub remote:** Added remote for the first time today. Repo at `github.com/gowdaharshith1998-lang/CALIBRA` (private). All branches pushed. Personal Access Token authentication via HTTPS.
+
+### Velocity
+
+- 6 phases shipped in 2 calendar days
+- ~60 minutes of actual code execution time (30 min daytime, 30 min overnight)
+- ~3 hours of supporting overhead (Ruflo install/setup, GitHub remote setup, commit cleanup, escalation rounds)
+- Real ratio: ~3.5x overhead to execution
+
+The roadmap's "12 month" plan is now visibly a 4-6 week plan if pace holds. LoCoMo benchmark (the empirical proof of the AGI infrastructure thesis) is reachable in 1-2 more work sessions.
+
+### Resume protocol
+
+Branch `active-inference` is at HEAD with the 4c.1b → 5.1 commits all pushed clean (no co-author trailers, no orphaned references). 448 tests passing. Working tree clean except for Ruflo runtime dirs (gitignored).
+
+**Next session pickup options:**
+
+1. **Phase 5.1b (Phase 5.1 wiring)** — pick a model, validate extraction reliability, wire one real LLM adapter
+2. **Phase 5.2 (governance)** — depends on 5.1b; rejects bad extractions, audit log
+3. **Phase 5.3 (evolutionary intent)** — project-scoped sub-networks
+4. **Phase 6.x (protocol layer)** — provider-agnostic LLM interface; the engineering blocker for the "any LLM" thesis
+5. **LoCoMo benchmark experiment** — empirical proof of the AGI infrastructure thesis; the highest-leverage strategic move; needs Phase 5.1b first to feed real text into Calibra
+
+Recommended: do 5.1b briefly (just enough to feed real text), then jump to LoCoMo. Don't get stuck building governance and intent before validating the thesis empirically.
+
