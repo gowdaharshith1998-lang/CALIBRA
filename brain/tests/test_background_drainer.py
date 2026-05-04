@@ -65,7 +65,7 @@ def test_drain_now_processes_pending_items(tmp_path):
             self.n += 1
             return [_triple("user", f"prop_{self.n}", f"val_{self.n}")]
 
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=PerCall())
+    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False)
     n = drainer.drain_now()
 
     assert n == 3
@@ -96,7 +96,7 @@ def test_drain_now_skips_already_drained_items(tmp_path):
             return [_triple("user", f"p{self.calls}", "v")]
 
     ex = CountingExtractor()
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=ex)
+    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=ex, governance_enabled=False)
     n = drainer.drain_now()
 
     assert n == 2
@@ -114,7 +114,7 @@ def test_drain_now_marks_failed_items_after_retries(tmp_path):
         def extract(self, text):
             raise ExtractionError("simulated permanent failure")
 
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=AlwaysFail())
+    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=AlwaysFail(), governance_enabled=False)
     n = drainer.drain_now()
 
     assert n == 1
@@ -133,6 +133,7 @@ def test_background_thread_starts_and_stops(tmp_path):
         queue=queue, tools=tools,
         extractor=MockExtractor(),
         poll_interval=0.05,
+        governance_enabled=False,
     )
 
     drainer.start()
@@ -174,6 +175,7 @@ def test_concurrent_extractions_respect_semaphore(tmp_path):
         queue=queue, tools=tools,
         extractor=SlowExtractor(),
         max_concurrent=2,
+        governance_enabled=False,
     )
     n = drainer.drain_now()
 
@@ -202,7 +204,7 @@ def test_idempotent_under_simulated_crash(tmp_path):
             self.n += 1
             return [_triple("user", f"p{self.n}", "v")]
 
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=PerCall())
+    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False)
     n = drainer.drain_now()
 
     # Two valid items processed; corrupt line silently skipped.

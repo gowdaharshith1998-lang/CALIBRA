@@ -1,0 +1,11 @@
+{
+  "_comment": "Phase 5.2 thresholds. Tunable without code changes.",
+  "logical": {
+    "hint_similarity_threshold": 0.85,
+    "object_similarity_threshold": 0.80,
+    "contradiction_hedge_factor": 0.5
+  },
+  "intent": {
+    "inferred_hedge_factor": 0.7
+  }
+}

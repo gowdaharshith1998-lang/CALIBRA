@@ -1,0 +1,25 @@
+{
+  "_comment": "Phase 5.2 predicate allow-list. Extend rather than replace; new predicates encountered during extraction get logged to ~/.calibra/extraction_errors.log so curation can be data-driven.",
+  "allowed": [
+    "is_a",
+    "name",
+    "located_in",
+    "lives_in",
+    "works_at",
+    "works_on",
+    "likes",
+    "dislikes",
+    "favorite",
+    "sold_to",
+    "built_with",
+    "member_of",
+    "owns",
+    "created_by",
+    "scheduled_for",
+    "intends_to_ship",
+    "plans_to",
+    "manages",
+    "reports_to",
+    "job"
+  ]
+}

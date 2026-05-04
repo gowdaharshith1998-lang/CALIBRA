@@ -161,12 +161,14 @@ class BackgroundDrainer:
         extractor: Extractor,
         poll_interval: float = 30.0,
         max_concurrent: int = 2,
+        governance_enabled: bool = True,
     ):
         self.queue = queue
         self.tools = tools
         self.extractor = extractor
         self.poll_interval = poll_interval
         self.max_concurrent = max_concurrent
+        self.governance_enabled = governance_enabled
         self._stop_event = threading.Event()
         self._semaphore = threading.Semaphore(max_concurrent)
         self._brain_lock = threading.Lock()
@@ -255,7 +257,14 @@ class BackgroundDrainer:
                 outcomes[idx] = ("fail", [])
 
     def _apply_triples(self, item: QueueItem, triples: list[Triple]) -> None:
-        """Route extracted triples to the appropriate brain scope."""
+        """Route extracted triples to the appropriate brain scope.
+
+        Phase 5.2: when `governance_enabled`, every triple is gated by
+        `apply_governance` BEFORE commit. Mode is STRICT for first-
+        extraction (hint not yet in net) and PERMISSIVE for reinforcement.
+        Rejected triples are logged and skipped; hedged triples have
+        their confidence overwritten before commit.
+        """
         from brain.mcp.persistence import Scope
         from brain.mcp.tools import _ensure_added
 
@@ -265,6 +274,27 @@ class BackgroundDrainer:
             if t.confidence < 0.6:
                 continue
             hint = f"{t.subject}_{t.predicate}"
+
+            if self.governance_enabled:
+                from brain.governance import apply_governance, Mode
+                mode = Mode.PERMISSIVE if hint in net.network.beliefs else Mode.STRICT
+                source = t.source_text or item.text
+                verdict = apply_governance(t, source, net, mode)
+                if not verdict.accept:
+                    _DRAINER_LOG.info(
+                        "governance vetoed (%s/%s): %s",
+                        verdict.filter, hint, verdict.reason,
+                    )
+                    continue
+                if verdict.hedged_confidence is not None:
+                    t = Triple(
+                        subject=t.subject,
+                        predicate=t.predicate,
+                        object=t.object,
+                        confidence=verdict.hedged_confidence,
+                        source_text=t.source_text,
+                    )
+
             if hint in net.network.beliefs:
                 continue  # dedupe — never double-apply
             try:
