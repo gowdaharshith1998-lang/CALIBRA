@@ -6,8 +6,11 @@ roundtrip per turn. The MCP server is still the production deployment.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+import os
+import time
+from dataclasses import dataclass, field
 from pathlib import Path
+from typing import Optional, Any
 
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig
@@ -23,9 +26,16 @@ class CalibraAdapter:
     """
     cfg: CalibraConfig
     tools: CalibraTools
+    _drainer: Optional[Any] = field(default=None, repr=False)
+    _n_extractions: int = field(default=0, repr=False)
 
     @classmethod
-    def fresh(cls, tmp_dir: Path) -> "CalibraAdapter":
+    def fresh(
+        cls,
+        tmp_dir: Path,
+        *,
+        llm_extractor=None,
+    ) -> "CalibraAdapter":
         cfg = CalibraConfig(
             global_dir=tmp_dir / "global",
             project_dir=tmp_dir / "proj",
@@ -36,13 +46,62 @@ class CalibraAdapter:
         queue = ExtractionQueue(cfg.queue_path)
         tools = CalibraTools(
             store=store, queue=queue, regex_extractor=RegexExtractor(),
+            llm_extractor=llm_extractor,
         )
-        return cls(cfg=cfg, tools=tools)
+        drainer = None
+        if llm_extractor is not None:
+            from brain.mcp.extraction_queue import BackgroundDrainer
+            drainer = BackgroundDrainer(
+                queue, tools, llm_extractor,
+                poll_interval=999.0,   # don't auto-poll; we call drain_now() explicitly
+                max_concurrent=5,
+                governance_enabled=True,
+                consolidate_interval_hours=0,  # disable during benchmark
+                compact_interval_hours=0,
+            )
+            tools.drainer = drainer
+        return cls(cfg=cfg, tools=tools, _drainer=drainer)
 
     def observe_turn(self, text: str) -> None:
         if not text.strip():
             return
         self.tools.observe_text(text, scope="project")
+
+    def drain_and_wait(
+        self,
+        max_wait_s: float = 1200.0,
+        max_items: Optional[int] = None,
+    ) -> int:
+        """Drain the extraction queue synchronously. Returns n items processed.
+
+        Args:
+            max_wait_s: hard wall-clock limit on drain time.
+            max_items:  limit total items extracted across all drain_now() calls.
+                        None = no limit (drain everything). When set, captures
+                        the N most important (earliest) items and leaves the
+                        rest unprocessed. Useful for time-boxing extraction.
+        """
+        if self._drainer is None:
+            return 0
+        deadline = time.time() + max_wait_s
+        n_processed = 0
+        batch_size = 10
+        while time.time() < deadline:
+            depth = self.tools.queue.depth()
+            if depth == 0:
+                break
+            remaining_budget = (max_items - n_processed) if max_items is not None else batch_size
+            if remaining_budget <= 0:
+                break
+            n = self._drainer.drain_now(max_items=min(batch_size, remaining_budget))
+            n_processed += n
+            if n == 0:
+                break
+            if self.tools.queue.depth() == 0:
+                break
+            time.sleep(0.5)
+        self._n_extractions = n_processed
+        return n_processed
 
     def recall_context(self, query: str, limit: int = 5) -> str:
         """Return a short text block of recalled beliefs, suitable for
@@ -59,3 +118,12 @@ class CalibraAdapter:
                 value = "?"
             lines.append(f"- {r['belief']} = {value} (confidence={r['confidence']:.2f})")
         return "\n".join(lines)
+
+    def brain_stats(self) -> dict:
+        """Return brain state metrics for the report."""
+        s = self.tools.status()
+        return {
+            "n_beliefs": s.get("n_beliefs_project", 0) + s.get("n_beliefs_global", 0),
+            "mean_confidence": s.get("mean_confidence", 0.0),
+            "n_extractions": self._n_extractions,
+        }

@@ -99,3 +99,55 @@ def aggregate(scores: list[Score]) -> dict:
         "f1": sum(s.f1 for s in scores) / len(scores),
         "j": sum(s.j for s in scores) / len(scores),
     }
+
+
+def bootstrap_ci(
+    values: list[float],
+    *,
+    n: int = 10_000,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> tuple[float, float]:
+    """Non-parametric bootstrap CI for the mean. Returns (lower, upper)."""
+    import random
+    rng = random.Random(seed)
+    k = len(values)
+    if k == 0:
+        return (0.0, 0.0)
+    boot_means: list[float] = []
+    for _ in range(n):
+        s = sum(values[rng.randint(0, k - 1)] for _ in range(k)) / k
+        boot_means.append(s)
+    boot_means.sort()
+    lo = boot_means[max(0, int(alpha / 2 * n))]
+    hi = boot_means[min(n - 1, int((1 - alpha / 2) * n))]
+    return (lo, hi)
+
+
+def paired_bootstrap_ci(
+    a: list[float],
+    b: list[float],
+    *,
+    n: int = 10_000,
+    alpha: float = 0.05,
+    seed: int = 42,
+) -> tuple[float, float, float]:
+    """Paired bootstrap CI for mean(a) - mean(b).
+
+    Returns (mean_delta, lower, upper).
+    """
+    import random
+    rng = random.Random(seed)
+    k = len(a)
+    if k == 0:
+        return (0.0, 0.0, 0.0)
+    deltas = [x - y for x, y in zip(a, b)]
+    mean_delta = sum(deltas) / k
+    boot_deltas: list[float] = []
+    for _ in range(n):
+        s = sum(deltas[rng.randint(0, k - 1)] for _ in range(k)) / k
+        boot_deltas.append(s)
+    boot_deltas.sort()
+    lo = boot_deltas[max(0, int(alpha / 2 * n))]
+    hi = boot_deltas[min(n - 1, int((1 - alpha / 2) * n))]
+    return (mean_delta, lo, hi)

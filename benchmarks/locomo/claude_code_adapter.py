@@ -5,6 +5,7 @@ in tests. Exponential backoff on rate limits / transient failures.
 """
 
 from __future__ import annotations
+import asyncio
 import os
 import subprocess
 import time
@@ -57,3 +58,43 @@ class ClaudeCodeAdapter:
                 time.sleep(backoff)
                 backoff *= 2
         raise RuntimeError(f"claude -p failed after {self.retries+1} attempts: {last_err}")
+
+    async def ask_async(
+        self,
+        prompt: str,
+        semaphore: asyncio.Semaphore,
+    ) -> str:
+        """Async `claude -p` using asyncio.create_subprocess_exec."""
+        async with semaphore:
+            backoff = self.initial_backoff_s
+            last_err: Optional[str] = None
+            for attempt in range(self.retries + 1):
+                try:
+                    proc = await asyncio.create_subprocess_exec(
+                        self.bin_path, "-p", prompt,
+                        stdout=asyncio.subprocess.PIPE,
+                        stderr=asyncio.subprocess.PIPE,
+                    )
+                    try:
+                        stdout, stderr = await asyncio.wait_for(
+                            proc.communicate(), timeout=self.timeout_s
+                        )
+                    except asyncio.TimeoutError:
+                        proc.kill()
+                        await proc.communicate()
+                        last_err = f"timeout after {self.timeout_s}s"
+                        if attempt < self.retries:
+                            await asyncio.sleep(backoff)
+                            backoff = min(backoff * 2, 60.0)
+                        continue
+                    if proc.returncode == 0:
+                        return stdout.decode().strip()
+                    last_err = stderr.decode().strip() or f"exit {proc.returncode}"
+                except FileNotFoundError as e:
+                    raise RuntimeError(f"claude binary not found: {e}") from e
+                if attempt < self.retries:
+                    await asyncio.sleep(backoff)
+                    backoff = min(backoff * 2, 60.0)
+            raise RuntimeError(
+                f"claude -p async failed after {self.retries + 1} attempts: {last_err}"
+            )

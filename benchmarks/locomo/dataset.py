@@ -43,6 +43,7 @@ class LocomoQuestion:
     id: str
     text: str
     answer: str
+    category: str = "unknown"
 
 
 @dataclass
@@ -101,7 +102,10 @@ def _parse_file(path: Path, *, require_full_size: bool = False) -> list[LocomoCo
 def _parse_conv(c: dict) -> LocomoConversation:
     turns = [LocomoTurn(role=t["role"], text=t["text"]) for t in c.get("turns", [])]
     questions = [
-        LocomoQuestion(id=str(q["id"]), text=q["text"], answer=q["answer"])
+        LocomoQuestion(
+            id=str(q["id"]), text=q["text"], answer=q["answer"],
+            category=str(q.get("category", "unknown")),
+        )
         for q in c.get("questions", [])
     ]
     return LocomoConversation(

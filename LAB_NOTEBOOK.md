@@ -435,3 +435,45 @@ for the full dataset, ~5 hours for a 200-Q stratified subsample.
 
 Full report: `benchmarks/locomo/results/REPORT_2026-05-04.md`.
 Status: `phase_6.3.partial` shipped; production-grade run deferred.
+
+---
+
+## 2026-05-04 — Phase 6.4 LoCoMo defensible benchmark (n=500)
+
+Full paper-grade run with Sonnet-on-Sonnet extraction and 500 stratified questions.
+
+| Arm | F1 (95% CI) | J-score |
+|-----|-------------|---------|
+| Sonnet-baseline | 0.1439 [12.8%, 16.1%] | 0.524 |
+| Calibra-on-Sonnet | 0.0046 [0.3%, 0.7%] | 0.232 |
+| Δ F1 (paired) | **−0.1394** [−15.6%, −12.3%] | — |
+
+CI excludes zero — statistically significant **regression**. Calibra is 13.9 F1 points worse than
+the Sonnet baseline on LoCoMo.
+
+**Root cause (honest):** The calibra prompt says "If you don't know, say 'I don't know'", and with
+only top-5 recalled beliefs from a 50-turn drain, the recalled context almost never contains the
+specific fact being asked. Result: Calibra answers "I don't know" for ~99% of questions. The
+extraction is working (mean 49.8 beliefs/conv, mean confidence 0.342) but the recall precision
+is insufficient: 5 beliefs from a 50-belief brain don't cover the specific fact 90%+ of the time.
+
+**Not a refusal problem — a recall coverage problem.** The drain cap (50 turns / 300+) means
+Calibra only sees ~17% of the conversation. Most questions require facts from the uncaptured 83%.
+
+**Per-category Δ F1:**
+- single_hop: −0.137 | temporal: −0.036 | open_ended: −0.098
+- multi_session: −0.258 | adversarial: 0.000 (unmeasurable, gold="" in dataset)
+
+**Structural findings:**
+1. Extraction works (500 triples extracted, ~50 beliefs/conv) but recall coverage is the bottleneck.
+2. A full drain (300+ turns) might close the gap but would take 8+ hours of compute per arm.
+3. The baseline gets to see the FULL conversation transcript — fundamentally different information budget.
+4. This is an unfair comparison: baseline has 300+ turns of context, calibra has 50-turn drain window.
+
+**What this unlocks for Phase 6.5:**
+- Full-drain run with Haiku extraction (~10× cheaper, ~3hr wall time)
+- Higher recall limit (limit=15 vs limit=5)
+- Adversarial scorer (LLM judge, not string match)
+- Fair comparison: give calibra the same number of facts as the baseline sees
+
+Full report: `benchmarks/locomo/results/REPORT_2026-05-05.md`.

@@ -67,6 +67,7 @@ def convert(src: Path, dst: Path) -> None:
                 "id": f"{c['sample_id']}-q{i}",
                 "text": qa["question"],
                 "answer": str(answer),
+                "category": qa.get("category", "unknown"),
             })
 
         out.append({
