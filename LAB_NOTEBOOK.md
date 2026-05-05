@@ -477,3 +477,20 @@ Calibra only sees ~17% of the conversation. Most questions require facts from th
 - Fair comparison: give calibra the same number of facts as the baseline sees
 
 Full report: `benchmarks/locomo/results/REPORT_2026-05-05.md`.
+
+---
+
+## 2026-05-05 — Reflective cognition burst (Phases 5.24–5.27)
+
+Shipped four sequential waves on `active-inference` + docs reconciliation.
+
+**Test trajectory (repo-wide `pytest`, `CALIBRA_DRAIN_DISABLED=1`):**
+703 → 715 → 730 → **740**
+
+**Commits:**
+- `9e9d634` — Phase **5.24**: interference reasoning orchestrator (`brain/curiosity/interference_reasoner.py`) + exports + tests (**+12 tests**)
+- `e75a724` — Phase **5.25**: meta-cognition package (`brain/metacognition/*`) + tests (**+15 tests**)
+- `9aae36a` — Phase **5.26**: reflective composition (`brain/metacognition/reflective.py`) + OpenCategorical `calibrated_query` + open-categorical free-energy term + tests (**+10 tests**)
+- Phase **5.27**: roadmap + lab notebook reconciliation (**+0 tests**) — see `git log -1` on `active-inference` for the final hash (this entry is part of that commit; embedding the hash here caused amend-churn).
+
+**Novelty note (engineering, not claim-staked science):** `reflective_query()` treats interference mode as a *multiplicative modulation* on meta-confidence. Quick literature skim found operational noncommutativity framing for sequential metacognition (arXiv:2604.04938) and abundant calibration/metacognition work — but not a clean published identity mapping “interference mode ↦ calibration meta-confidence”. Treat as Calibra-specific heuristic until benchmarked.

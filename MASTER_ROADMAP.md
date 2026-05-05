@@ -13,7 +13,7 @@ The vision has four concentric layers. Each layer is a real plan; later layers d
 
 | Layer | Description | Time horizon | Status |
 |---|---|---|---|
-| **0** | Shipped foundation | Done | 448 tests passing, on origin/active-inference |
+| **0** | Shipped foundation | Done | **740 tests passing** (verified `pytest`, May 5 2026), on origin/active-inference |
 | **1** | Calibra v1 — calibrated memory layer | 4-8 weeks | Phase 6.x in flight tonight |
 | **2** | Multi-system cognitive architecture | 6-12 months | Designed, not started |
 | **3** | Quantum-inspired classical implementations | 6-18 months | Agreed, not scheduled |
@@ -55,7 +55,7 @@ You have shipped a foundation that no other AI memory product currently matches 
 
 **Joint variational free energy at network level** (Phase 4b.0). Network-wide F that's mathematically correct (sign fixed in Stage 4 of the free-energy fix). Calibra is one of the first production systems computing this properly.
 
-**448 tests** guard everything.
+**740 tests** guard everything (was 448 at roadmap draft time — the count moved as phases landed).
 
 ---
 
@@ -89,7 +89,9 @@ This is what's actively shipping. The four-phase Phase 6 spec running tonight is
 
 The actual benchmark run. Output: REPORT.md with aggregate scores, sample-question comparisons, honest commentary on where Calibra helps and where it doesn't.
 
-## 1.5 Governance pipeline (Phase 5.2 — designed, not started)
+## 1.5 Governance pipeline (Phase 5.2 — **SHIPPED**)
+
+**Status update (May 5 2026):** Implemented under `brain/governance/` (three filters: evidence / logical / evolutionary intent), with tests in `brain/tests/test_governance_filters.py`.
 
 DIAL-KG inspired three-stage filter on every proposed update:
 
@@ -99,15 +101,25 @@ DIAL-KG inspired three-stage filter on every proposed update:
 
 The third filter is genuinely novel. Not in DIAL-KG. Not in Mem0. Not in Hindsight. Adapted from Friston's active inference but applied to graph structure rather than perception.
 
-## 1.6 Continual learning hooks (Phase 5.5)
+## 1.6 Reflective cognition composition (Phases 5.24–5.26 — **SHIPPED**)
+
+This is the “architectural payoff” wiring: parallel-hypothesis interference (Layer 3.3 application) composed with a meta-cognition layer (Idea 1 / Layer 2.10 prototype) into a single query API.
+
+- **5.24 Interference reasoning orchestrator:** `brain/curiosity/interference_reasoner.py` — `OpenCategoricalBelief` top-2 contention → phase-encoded hypotheses → interference-weighted EIG + templated curiosity question.
+- **5.25 Meta-cognition layer:** `brain/metacognition/` — `MetaBelief` track record + `meta_query()` layered over `calibrated_query()` (additive API).
+- **5.26 Reflective query:** `brain/metacognition/reflective.py` — `reflective_query()` composes base calibration + meta calibration + (optional) interference modulation.
+
+**Supporting fix shipped with 5.26:** `calibrated_query()` now supports `OpenCategoricalBelief` (mirrors categorical semantics using canonical probabilities), and `belief_free_energy_proper()` includes an open-categorical Dirichlet-complexity term so calibration outputs remain coherent in tests.
+
+## 1.7 Continual learning hooks (Phase 5.5)
 
 Real-time updates from interactions. Every accepted suggestion strengthens relevant beliefs; every rejection weakens them. Online beta updates. Conflict resolution when feedback arrives out of order.
 
-## 1.7 LLM adapter wiring (Phase 5.1b)
+## 1.8 LLM adapter wiring (Phase 5.1b)
 
 Pick one model — Phi-4 via Ollama, or Opus via API key when budget allows — and wire it as a real `OllamaExtractor` or `OpusExtractor`. This unlocks the "feed it freeform text" workflow that Layer 2+ needs.
 
-## 1.8 OMNIX MVP (Phase 6.x commercial)
+## 1.9 OMNIX MVP (Phase 6.x commercial)
 
 **The packaging.** VS Code extension and Cursor variant. Before any AI coding suggestion, query Calibra. KNOW → answer normally. UNCERTAIN → hedge or ask. UNKNOWN → refuse to fabricate.
 
@@ -115,7 +127,7 @@ Plus codebase ingestion (walk a repo → per-project knowledge graph) and contin
 
 **Pitch:** "Other AI coding tools confidently hallucinate. OMNIX admits when it doesn't know. Built on Calibra — the first calibrated knowledge layer for LLMs."
 
-## 1.9 What Layer 1 is at completion
+## 1.10 What Layer 1 is at completion
 
 Six things at once:
 1. Bayesian belief network with proper conjugate priors
@@ -231,6 +243,8 @@ From the original April 26 conversation, you locked onto five capabilities the b
 
 **Idea 1 — The brain models itself.** Beliefs about beliefs. The brain has confidence in its own reasoning, surprise when its predictions about itself fail, and the recursive structure that lets it ask "do I actually know this?" — meta-cognition. Implementation: a separate sub-network whose nodes are entries in the main network. Layer 2.10.
 
+**Status update (May 5 2026):** A first-cut implementation shipped early as Phase **5.25** in `brain/metacognition/` (track-record meta reliability layered on top of `calibrated_query`). The full “prefrontal region” modularization described in §2.8 remains future work.
+
 **Idea 2 — The brain dreams.** Idle-time consolidation that runs the active inference loop without external input. Replays observations, runs counterfactuals, propagates beliefs through itself, integrates uncertain regions. This is Layer 2.2 (the sleep loop) — same idea named differently.
 
 **Idea 3 — The brain admits its own ignorance and acts on it.** Calibra v1 already does this (KNOW/UNCERTAIN/UNKNOWN). It's the load-bearing capability.
@@ -239,7 +253,7 @@ From the original April 26 conversation, you locked onto five capabilities the b
 
 **Idea 5 — Brains compose with other brains.** Two brains, each modeling a different person, predict each other. Three brains model a small group. This is theory-of-mind in cognitive science. Implementation: a Calibra instance contains beliefs about another Calibra instance's beliefs. Layer 2.11.
 
-The previous Claude noted in April: each of these is roughly 3-6 months of work, done well. Idea 3 is shipped. Idea 4 is partially shipped. Ideas 1, 2, 5 are Layer 2 work.
+The previous Claude noted in April: each of these is roughly 3-6 months of work, done well. Idea 3 is shipped. Idea 4 is partially shipped. **Idea 1 now has a v0 implementation (Phase 5.25) + a composed API (Phase 5.26).** Ideas 2, 5 remain primarily Layer 2 work.
 
 ---
 
@@ -316,7 +330,7 @@ class QuantumBelief:
 
 **Implementation path.** Wraps around Layer 2.3 (curiosity engine). When the curiosity engine is choosing what to explore, instead of running the active inference loop with one belief state, it runs in parallel with multiple incompatible belief states and computes interference between the resulting EIG distributions.
 
-**Status.** Speculative but real. Phase 7-8 work, after Layer 2.3 is solid.
+**Status (May 5 2026):** **Partially shipped** as an application layer on the curiosity stack — Phase **5.24** (`brain/curiosity/interference_reasoner.py`) implements contention fan-out + interference-weighted EIG for `OpenCategoricalBelief`. The broader roadmap vision (parallel LLM responses per hypothesis) is still future work; what exists today is the interference scaffold tied to explicit categorical contenders + phase derivation.
 
 ## 3.4 Why these three and not "quantum neural networks"
 
