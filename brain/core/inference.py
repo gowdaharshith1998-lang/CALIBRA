@@ -34,6 +34,7 @@ from typing import Optional, Union
 
 from brain.core.belief import Belief, EPSILON
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
 
@@ -288,6 +289,21 @@ def belief_free_energy_proper(belief) -> float:
             return 0.0
         
         complexity = _kl_dirichlet(belief.alphas, belief.prior_alphas)
+        accuracy = belief.log_likelihood_sum / belief.n_updates
+        return COMPLEXITY_WEIGHT * complexity - accuracy
+
+    elif isinstance(belief, OpenCategoricalBelief):
+        if not getattr(belief, "canonicals", None) or belief.n_updates == 0:
+            return 0.0
+
+        alphas_q = {
+            str(c["canonical_text"]): float(c["count"])
+            for c in belief.canonicals
+        }
+        # Symmetric Dirichlet prior over the currently-active canonical set.
+        alpha0 = 1.0
+        alphas_p = {k: alpha0 for k in alphas_q.keys()}
+        complexity = _kl_dirichlet(alphas_q, alphas_p)
         accuracy = belief.log_likelihood_sum / belief.n_updates
         return COMPLEXITY_WEIGHT * complexity - accuracy
     

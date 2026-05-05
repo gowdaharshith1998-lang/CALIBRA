@@ -7,6 +7,7 @@ from brain.metacognition.meta_belief import (
     PredictionOutcome,
 )
 from brain.metacognition.meta_query import MetaCalibrationResult, meta_query, record_outcome
+from brain.metacognition.reflective import ReflectiveResult, reflective_query
 from brain.metacognition.meta_store import MetaStore
 
 __all__ = [
@@ -18,4 +19,6 @@ __all__ = [
     "MetaCalibrationResult",
     "meta_query",
     "record_outcome",
+    "ReflectiveResult",
+    "reflective_query",
 ]

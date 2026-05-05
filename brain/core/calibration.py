@@ -31,6 +31,7 @@ from typing import Optional, Union
 
 from brain.core.belief import Belief, EPSILON
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
 
@@ -181,6 +182,8 @@ def calibrated_query(
     # Stage 3: dispatch to per-type handler.
     if isinstance(belief, CategoricalBelief):
         return _calibrated_query_categorical(belief, belief_name, value)
+    if isinstance(belief, OpenCategoricalBelief):
+        return _calibrated_query_open_categorical(belief, belief_name, value)
     if not isinstance(belief, Belief):
         raise TypeError(
             f"Unknown belief type for {belief_name!r}: {type(belief).__name__}"
@@ -517,6 +520,155 @@ def _category_posterior(belief: "CategoricalBelief", category: str) -> float:
         return 0.0
     return belief.alphas[category] / total
 
+
+def _calibrated_query_open_categorical(
+    belief: "OpenCategoricalBelief",
+    belief_name: str,
+    value: Optional[object],
+) -> CalibrationResult:
+    """
+    Calibrated query for OpenCategoricalBelief.
+
+    Mirrors the categorical decision structure, but posteriors come from
+    `belief.probabilities()` over canonical strings.
+    """
+    from brain.core.inference import belief_free_energy_proper
+
+    _raw_confidence = belief.confidence()
+    _has_track_record = (
+        hasattr(belief, "reliability")
+        and (getattr(belief, "n_confirmed", 0) + getattr(belief, "n_contradicted", 0)) > 0
+    )
+    _reliability = belief.reliability() if _has_track_record else 1.0
+    confidence = (
+        _apply_reliability_gate(belief, _raw_confidence)
+        if _has_track_record
+        else _raw_confidence
+    )
+    _gate_suffix = (
+        f" Reliability gate: raw {_raw_confidence:.3f} × reliability {_reliability:.3f} = effective {confidence:.3f}."
+        if _reliability < 1.0
+        else ""
+    )
+    free_energy = belief_free_energy_proper(belief)
+
+    if belief.n_updates == 0:
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=float("nan"),
+            free_energy=free_energy,
+            reasoning=(
+                f"Open categorical belief {belief_name!r} exists but has no evidence "
+                f"(n_updates=0). Brain has not yet learned anything about it."
+            )
+            + _gate_suffix,
+        )
+
+    probs = belief.probabilities()
+
+    if value is None:
+        if confidence >= CONFIDENCE_CEILING:
+            top_cat = max(probs, key=probs.get) if probs else "<empty>"
+            top_prob = float(probs.get(top_cat, 0.0)) if probs else 0.0
+            return CalibrationResult(
+                state=KnowledgeState.KNOW,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: open categorical belief {belief_name!r} has high "
+                    f"confidence ({confidence:.3f} >= {CONFIDENCE_CEILING}). "
+                    f"Top canonical: {top_cat!r} (p={top_prob:.3f})."
+                )
+                + _gate_suffix,
+            )
+        if confidence <= CONFIDENCE_FLOOR:
+            return CalibrationResult(
+                state=KnowledgeState.UNKNOWN,
+                confidence=confidence,
+                surprise=float("nan"),
+                free_energy=free_energy,
+                reasoning=(
+                    f"Topic query: open categorical belief {belief_name!r} has very "
+                    f"low confidence ({confidence:.3f} <= {CONFIDENCE_FLOOR}). "
+                    f"Brain should not commit to an answer."
+                )
+                + _gate_suffix,
+            )
+        return CalibrationResult(
+            state=KnowledgeState.UNCERTAIN,
+            confidence=confidence,
+            surprise=float("nan"),
+            free_energy=free_energy,
+            reasoning=(
+                f"Topic query: open categorical belief {belief_name!r} has "
+                f"middling confidence ({confidence:.3f}). Brain has an opinion "
+                f"but should hedge."
+            )
+            + _gate_suffix,
+        )
+
+    if not isinstance(value, str):
+        raise TypeError(
+            f"Open categorical belief {belief_name!r} expects string value; "
+            f"got {type(value).__name__}: {value!r}"
+        )
+
+    posterior = float(probs.get(value, 0.0))
+    import math
+
+    surprise = -math.log(posterior) if posterior > 0.0 else float("inf")
+
+    if confidence >= CONFIDENCE_CEILING:
+        if posterior >= LOW_PROBABILITY_THRESHOLD:
+            return CalibrationResult(
+                state=KnowledgeState.KNOW,
+                confidence=confidence,
+                surprise=surprise,
+                free_energy=free_energy,
+                reasoning=(
+                    f"Confident (confidence={confidence:.3f}) and claim {value!r} "
+                    f"has high posterior (p={posterior:.3f} >= {LOW_PROBABILITY_THRESHOLD})."
+                )
+                + _gate_suffix,
+            )
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=surprise,
+            free_energy=free_energy,
+            reasoning=(
+                f"Confident (confidence={confidence:.3f}) but claim {value!r} "
+                f"has low posterior (p={posterior:.3f} < {LOW_PROBABILITY_THRESHOLD}). "
+                f"Brain disagrees and should not endorse the claim."
+            )
+            + _gate_suffix,
+        )
+    if confidence <= CONFIDENCE_FLOOR:
+        return CalibrationResult(
+            state=KnowledgeState.UNKNOWN,
+            confidence=confidence,
+            surprise=surprise,
+            free_energy=free_energy,
+            reasoning=(
+                f"Open categorical belief {belief_name!r} too weak "
+                f"(confidence={confidence:.3f} <= {CONFIDENCE_FLOOR}) "
+                f"to commit on claim {value!r}."
+            )
+            + _gate_suffix,
+        )
+    return CalibrationResult(
+        state=KnowledgeState.UNCERTAIN,
+        confidence=confidence,
+        surprise=surprise,
+        free_energy=free_energy,
+        reasoning=(
+            f"Middling confidence ({confidence:.3f}) on open categorical belief. "
+            f"Claim {value!r} has posterior p={posterior:.3f}. Brain should hedge."
+        )
+        + _gate_suffix,
+    )
 
 
 # ─────────────────────────────────────────────────────────────────

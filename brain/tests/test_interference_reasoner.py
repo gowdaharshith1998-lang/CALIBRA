@@ -49,7 +49,7 @@ def test_interference_reason_returns_none_on_no_contention():
 
 
 def test_interference_reason_constructive_high_confidence(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
 
     # Force aligned phases → constructive.
     def fake_derive_phase(time_s, context, *, salt="calibra.phase_belief"):
@@ -65,7 +65,7 @@ def test_interference_reason_constructive_high_confidence(monkeypatch):
 
 
 def test_interference_reason_destructive_low_confidence(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
 
     # Force opposed phases: label 'a' at 0, label 'b' at pi.
     def fake_derive_phase(time_s, context, *, salt="calibra.phase_belief"):
@@ -80,7 +80,7 @@ def test_interference_reason_destructive_low_confidence(monkeypatch):
 
 
 def test_interference_reason_orthogonal_neutral(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
 
     # Force orthogonal phases: 0 and pi/2.
     def fake_derive_phase(time_s, context, *, salt="calibra.phase_belief"):
@@ -94,7 +94,7 @@ def test_interference_reason_orthogonal_neutral(monkeypatch):
 
 
 def test_weighted_eig_higher_under_constructive(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
 
     # Constructive.
     monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
@@ -113,7 +113,7 @@ def test_weighted_eig_higher_under_constructive(monkeypatch):
 
 
 def test_weighted_eig_lower_under_destructive(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
 
     # Destructive.
     def fake_derive_phase(time_s, context, *, salt="calibra.phase_belief"):
@@ -135,7 +135,7 @@ def test_weighted_eig_lower_under_destructive(monkeypatch):
 
 
 def test_recommended_question_uses_top_hypothesis_label(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
     monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
     r = interference_reason(b, time_s=1.0, context="ctx")
     assert r is not None
@@ -144,7 +144,7 @@ def test_recommended_question_uses_top_hypothesis_label(monkeypatch):
 
 
 def test_phase_derivation_called_deterministically(monkeypatch):
-    b = _belief_with_counts("job", {"a": 5, "b": 4})
+    b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
     calls: list[str] = []
 
     def fake_derive_phase(time_s, context, *, salt="calibra.phase_belief"):
