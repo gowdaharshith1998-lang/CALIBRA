@@ -50,15 +50,15 @@ def test_save_and_round_trip_via_mark_observed(tmp_path):
     assert store2.project_brain.network.beliefs["x"].mu == 5.0
 
 
-def test_corrupt_json_is_logged_not_crashed(tmp_path):
+def test_corrupt_db_is_logged_not_crashed(tmp_path):
     cfg = _cfg(tmp_path)
     cfg.project_dir.mkdir(parents=True, exist_ok=True)
-    cfg.project_brain_path.write_text("{not valid json")
+    cfg.project_brain_path.write_bytes(b"not a sqlite database")
     store = BrainStore(cfg)
     # No crash, empty brain returned.
     assert len(store.project_brain.network.beliefs) == 0
     assert cfg.load_error_log.exists()
-    assert "project.json" in cfg.load_error_log.read_text()
+    assert "project.db" in cfg.load_error_log.read_text()
 
 
 def test_autosave_triggers_after_n_observations(tmp_path):

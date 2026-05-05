@@ -8,7 +8,6 @@ corrupt on load, we log to load_errors.log and start with an empty brain
 """
 
 from __future__ import annotations
-import json
 import time
 import threading
 from enum import Enum
@@ -16,7 +15,6 @@ from pathlib import Path
 from typing import Optional
 
 from brain.core.hierarchy import HierarchicalNetwork
-from brain.memory.persistence import save_hierarchy, load_hierarchy
 from brain.mcp.config import CalibraConfig
 
 try:
@@ -32,17 +30,15 @@ class Scope(str, Enum):
     PROJECT = "project"
 
 
-def _load_or_empty(path: Path, error_log: Path) -> HierarchicalNetwork:
-    """Load a HierarchicalNetwork from path, or return an empty one.
+def _load_or_empty(path: Path, error_log: Path, scope: str) -> HierarchicalNetwork:
+    """Load from SQLite (Phase 5.10), migrating legacy ``.json`` once if needed."""
+    from brain.mcp.sqlite_brain import load_hierarchy_sqlite, maybe_migrate_legacy_json
 
-    On corruption: logs the error and returns an empty network instead of
-    crashing. This matches the spec's "log error and start with empty
-    brain" requirement.
-    """
+    maybe_migrate_legacy_json(path, scope)
     if not path.exists():
         return HierarchicalNetwork()
     try:
-        return load_hierarchy(path)
+        return load_hierarchy_sqlite(path, scope)
     except Exception as e:
         try:
             error_log.parent.mkdir(parents=True, exist_ok=True)
@@ -53,21 +49,21 @@ def _load_or_empty(path: Path, error_log: Path) -> HierarchicalNetwork:
         return HierarchicalNetwork()
 
 
-def _save_with_lock(net: HierarchicalNetwork, path: Path) -> None:
-    """Save with fcntl.flock when available. save_hierarchy already does
-    atomic write via tmp+rename, so the lock just serializes concurrent
-    writers and prevents two processes from racing the rename."""
+def _save_with_lock(net: HierarchicalNetwork, path: Path, scope: str) -> None:
+    """Save with fcntl.flock when available. SQLite write is atomic (tmp+replace)."""
+    from brain.mcp.sqlite_brain import save_hierarchy_sqlite
+
     path.parent.mkdir(parents=True, exist_ok=True)
     if _HAS_FCNTL:
         lock_path = path.with_suffix(path.suffix + ".lock")
         with open(lock_path, "w") as lock_fd:
             fcntl.flock(lock_fd.fileno(), fcntl.LOCK_EX)
             try:
-                save_hierarchy(net, path)
+                save_hierarchy_sqlite(net, path, scope)
             finally:
                 fcntl.flock(lock_fd.fileno(), fcntl.LOCK_UN)
     else:  # pragma: no cover
-        save_hierarchy(net, path)
+        save_hierarchy_sqlite(net, path, scope)
 
 
 class BrainStore:
@@ -94,7 +90,9 @@ class BrainStore:
         with self._lock:
             if self._global is None:
                 self._global = _load_or_empty(
-                    self.config.global_brain_path, self.config.load_error_log
+                    self.config.global_brain_path,
+                    self.config.load_error_log,
+                    "global",
                 )
             return self._global
 
@@ -102,7 +100,9 @@ class BrainStore:
         with self._lock:
             if self._project is None:
                 self._project = _load_or_empty(
-                    self.config.project_brain_path, self.config.load_error_log
+                    self.config.project_brain_path,
+                    self.config.load_error_log,
+                    "project",
                 )
             return self._project
 
@@ -152,14 +152,14 @@ class BrainStore:
     def _save_global(self) -> None:
         if self._global is None:
             return
-        _save_with_lock(self._global, self.config.global_brain_path)
+        _save_with_lock(self._global, self.config.global_brain_path, "global")
         self._observations_since_save_global = 0
         self._last_save_global = time.time()
 
     def _save_project(self) -> None:
         if self._project is None:
             return
-        _save_with_lock(self._project, self.config.project_brain_path)
+        _save_with_lock(self._project, self.config.project_brain_path, "project")
         self._observations_since_save_project = 0
         self._last_save_project = time.time()
 

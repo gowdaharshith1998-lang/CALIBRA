@@ -11,8 +11,8 @@ import numpy as np
 import pytest
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
 from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
 from brain.extraction.base import Triple
 from brain.extraction.base import Extractor
@@ -109,14 +109,14 @@ def test_drain_concurrency_respects_env_var(monkeypatch, tmp_path):
 
 
 def test_lazy_load_scope_global_not_loaded_when_only_project(tmp_path):
-    gpath = tmp_path / "global.json"
+    from brain.memory.persistence import save_hierarchy
+
     ppath = tmp_path / "project.json"
-    gpath.write_text("{}")
-    ppath.write_text("{}")
+    save_hierarchy(HierarchicalNetwork(), ppath)
 
     loads: list[Path] = []
 
-    def tracking(p: Path, log: Path) -> HierarchicalNetwork:
+    def tracking(p: Path, log: Path, scope: str) -> HierarchicalNetwork:
         loads.append(p)
         return HierarchicalNetwork()
 

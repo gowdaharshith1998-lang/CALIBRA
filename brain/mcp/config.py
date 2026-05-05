@@ -31,11 +31,11 @@ class CalibraConfig:
 
     @property
     def global_brain_path(self) -> Path:
-        return self.global_dir / "global.json"
+        return self.global_dir / "global.db"
 
     @property
     def project_brain_path(self) -> Path:
-        return self.project_dir / "project.json"
+        return self.project_dir / "project.db"
 
     @property
     def queue_path(self) -> Path:
