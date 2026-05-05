@@ -47,15 +47,18 @@ def _build_llm_extractor() -> Optional[Extractor]:
 def build_tools() -> CalibraTools:
     """Build a CalibraTools wired to default paths. Used by tests too."""
     from brain.working_memory.store import WorkingMemory
+    from brain.episodic.episode import EpisodeStore
 
     config = default_config()
     store = BrainStore(config)
     queue = ExtractionQueue(config.queue_path)
+    ep_path = config.global_dir / "episodes.db"
     return CalibraTools(
         store=store, queue=queue,
         regex_extractor=RegexExtractor(),
         llm_extractor=None,
         working_memory=WorkingMemory(),
+        episode_store=EpisodeStore(ep_path),
     )
 
 
@@ -181,6 +184,16 @@ def build_server():
     def working_memory_consolidate(item_id: str) -> str:
         """Phase 5.11: promote a WM item into long-term beliefs."""
         return _json(tools.working_memory_consolidate(item_id))
+
+    @app.tool()
+    def episodes_list(since: float = 0.0, limit: int = 50, scope: str = "project") -> str:
+        """Phase 5.12: list episodic memories since unix time."""
+        return _json(tools.episodes_list(since=since, limit=limit, scope=scope))
+
+    @app.tool()
+    def episodes_recall(query: str, scope: str = "project", limit: int = 20) -> str:
+        """Phase 5.12: substring recall over episode summaries."""
+        return _json(tools.episodes_recall(query=query, scope=scope, limit=limit))
 
     return app, tools
 

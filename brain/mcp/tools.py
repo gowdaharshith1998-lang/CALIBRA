@@ -19,6 +19,7 @@ from brain.extraction.regex import RegexExtractor
 from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.extraction_queue import ExtractionQueue
 from brain.working_memory.store import WorkingMemory
+from brain.episodic.episode import EpisodeStore
 
 
 def _ensure_added(net: HierarchicalNetwork, hint: str, value: Any) -> str:
@@ -74,6 +75,7 @@ class CalibraTools:
     drainer: Optional[Any] = None
 
     working_memory: Optional[WorkingMemory] = None
+    episode_store: Optional[EpisodeStore] = None
 
     # ------------------------------------------------------------------
     # Tools
@@ -380,6 +382,35 @@ class CalibraTools:
         except Exception as e:
             return {"ok": False, "error": str(e)}
 
+    def episodes_list(self, since: float = 0.0, limit: int = 50, scope: str = "project") -> dict:
+        if self.episode_store is None:
+            return {"ok": False, "error": "episodes disabled", "episodes": []}
+        eps = self.episode_store.list_since(scope, since, limit=limit)
+        return {
+            "ok": True,
+            "episodes": [
+                {
+                    "episode_id": e.episode_id,
+                    "summary": e.summary,
+                    "start_at": e.start_at,
+                    "end_at": e.end_at,
+                }
+                for e in eps
+            ],
+        }
+
+    def episodes_recall(self, query: str, scope: str = "project", limit: int = 20) -> dict:
+        if self.episode_store is None:
+            return {"ok": False, "error": "episodes disabled", "episodes": []}
+        eps = self.episode_store.recall_substring(scope, query, limit=limit)
+        return {
+            "ok": True,
+            "episodes": [
+                {"episode_id": e.episode_id, "summary": e.summary}
+                for e in eps
+            ],
+        }
+
 
 # ──────────────────────────────────────────────────────────────────────
 # Helpers
@@ -443,10 +474,12 @@ def _count(pred, brains) -> int:
 
 def make_default_tools(store: BrainStore, queue: ExtractionQueue) -> CalibraTools:
     """Convenience factory used by the server entry point."""
+    ep = EpisodeStore(store.config.global_dir / "episodes.db")
     return CalibraTools(
         store=store,
         queue=queue,
         regex_extractor=RegexExtractor(),
         llm_extractor=None,
         working_memory=WorkingMemory(),
+        episode_store=ep,
     )
