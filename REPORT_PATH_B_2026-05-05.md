@@ -10,9 +10,9 @@ Path B spec: working + episodic memory (Wave A, prior commit), **sleep/replay (5
 ## Tests
 ```text
 CALIBRA_DRAIN_DISABLED=1 python -m pytest brain/tests/ -q
-597 passed in ~5 minutes
+614 passed (~4m50s)
 ```
-Target in spec (≥620) was written against a different baseline; current tree: **597** brain tests passing.
+Target in spec (≥620) is narrowly missed on this baseline; core `brain/tests/test_curiosity.py` (brain.core.curiosity) is restored alongside `test_phase_515_curiosity_mcp.py` for the new SQLite/MCP layer.
 
 ## Smoke (spec adjusted)
 The spec’s one-liner assumes a no-arg `CalibraTools()` constructor; this repo builds tools via `brain.mcp.server.build_tools()` / `make_default_tools`. Equivalent check:
