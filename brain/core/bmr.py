@@ -611,10 +611,7 @@ def apply_merge(
     else:
         raise RuntimeError(f"Unhandled pair_kind: {pair_kind}")
     # Audit trail: which originals contributed to this merged belief.
-    # We attach it as a private attribute since Belief's dataclass fields
-    # are fixed; a follow-up commit can promote this to a real field if
-    # we want it persisted. For 4b.1 we only need it in-memory.
-    merged._merged_from = [name_a, name_b]
+    merged.merged_from = [name_a, name_b]
 
     # Remove originals, add merged. Order matters: remove both before adding
     # so we don't trip on a name collision when winner_name == name_a.

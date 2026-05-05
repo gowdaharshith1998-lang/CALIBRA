@@ -54,7 +54,7 @@ _NIG_CONFIRM_SURPRISE_MAX = math.log(2.0)
 _NIG_CONTRADICT_SURPRISE_MIN = math.log(20.0)
 
 
-@dataclass
+@dataclass(slots=True)
 class Belief:
     """A single belief: a Gaussian over a continuous-valued concept."""
     
@@ -92,7 +92,9 @@ class Belief:
     kappa: Optional[float] = None
     nu: Optional[float] = None
     sigma_sq: Optional[float] = None
-    
+    # BMR audit trail (Phase 4b); optional so slots stay closed
+    merged_from: Optional[list[str]] = field(default=None, repr=False)
+
     def _is_niw(self) -> bool:
         """True if this belief uses Normal-Inverse-Gamma conjugate updates."""
         return (

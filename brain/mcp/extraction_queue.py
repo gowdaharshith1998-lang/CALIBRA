@@ -239,7 +239,7 @@ class BackgroundDrainer:
         tools: "CalibraTools",
         extractor: Extractor,
         poll_interval: float = 30.0,
-        max_concurrent: int = 2,
+        max_concurrent: int = 1,
         governance_enabled: bool = True,
         consolidate_interval_hours: float = 24.0,
         compact_interval_hours: float = 6.0,

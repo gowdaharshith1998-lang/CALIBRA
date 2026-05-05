@@ -80,14 +80,16 @@ def _encode_one(text: str):
 def _cosine(a, b) -> float:
     """Cosine similarity between two already-normalized vectors."""
     import numpy as np
-    return float(np.dot(a, b))
+    a32 = np.asarray(a, dtype=np.float32)
+    b32 = np.asarray(b, dtype=np.float32)
+    return float(np.dot(a32, b32))
 
 
 # ============================================================
 # OpenCategoricalBelief
 # ============================================================
 
-@dataclass
+@dataclass(slots=True)
 class OpenCategoricalBelief:
     """A categorical belief over an open vocabulary.
 
@@ -128,6 +130,7 @@ class OpenCategoricalBelief:
     # Lower threshold = looser clustering (more votes consolidated together).
     # Higher threshold = stricter clustering (more separate categories).
     value_match_threshold: float = DEFAULT_VALUE_MATCH_THRESHOLD
+    merged_from: Optional[list[str]] = field(default=None, repr=False)
 
     def total_count(self) -> float:
         """Sum of all canonical counts."""
@@ -224,10 +227,13 @@ class OpenCategoricalBelief:
 
     def _spawn_canonical(self, text: str, count: float) -> None:
         """Add a new canonical with the given text and starting count."""
+        import numpy as np
+
+        emb = np.asarray(_encode_one(text), dtype=np.float16)
         self.canonicals.append({
             "canonical_text": text,
             "count": float(count),
-            "embedding": _encode_one(text),
+            "embedding": emb,
             "aliases": [],
         })
 

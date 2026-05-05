@@ -135,11 +135,15 @@ class BeliefRetriever:
         if not self._belief_descriptions:
             self._embeddings = None
             return
-        self._embeddings = self._encoder.encode(
+        raw = self._encoder.encode(
             self._belief_descriptions,
             convert_to_numpy=True,
             normalize_embeddings=True,  # so dot product == cosine sim
         )
+        import numpy as np
+
+        # Phase 5.9: halve RAM for the belief matrix at rest (float32 → float16)
+        self._embeddings = raw.astype(np.float16)
 
     def refresh(self) -> None:
         """Rebuild the index. Call when beliefs are added/removed."""
@@ -165,7 +169,8 @@ class BeliefRetriever:
             convert_to_numpy=True,
             normalize_embeddings=True,
         )
-        scores = (self._embeddings @ q_emb.T).flatten()
+        mat = self._embeddings.astype(np.float32)
+        scores = (mat @ q_emb.T).flatten()
 
         k = min(top_k, len(scores))
         top_indices = np.argsort(-scores)[:k]

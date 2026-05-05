@@ -287,8 +287,8 @@ def test_apply_accepted_merge_replaces_originals():
     assert proposal.winner_name in net.beliefs
     assert net.beliefs[proposal.winner_name] is merged
     # Audit trail
-    assert hasattr(merged, "_merged_from")
-    assert set(merged._merged_from) == {"user_age_v1", "user_age_v2"}
+    assert merged.merged_from is not None
+    assert set(merged.merged_from) == {"user_age_v1", "user_age_v2"}
 
 
 def test_apply_rejected_proposal_raises():

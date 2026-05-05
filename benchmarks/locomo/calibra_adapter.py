@@ -13,7 +13,7 @@ from pathlib import Path
 from typing import Optional, Any
 
 from brain.extraction.regex import RegexExtractor
-from brain.mcp.config import CalibraConfig
+from brain.mcp.config import CalibraConfig, max_drain_concurrency
 from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.extraction_queue import ExtractionQueue
 from brain.mcp.tools import CalibraTools
@@ -54,7 +54,7 @@ class CalibraAdapter:
             drainer = BackgroundDrainer(
                 queue, tools, llm_extractor,
                 poll_interval=999.0,   # don't auto-poll; we call drain_now() explicitly
-                max_concurrent=5,
+                max_concurrent=max_drain_concurrency(default=5),
                 governance_enabled=True,
                 consolidate_interval_hours=0,  # disable during benchmark
                 compact_interval_hours=0,

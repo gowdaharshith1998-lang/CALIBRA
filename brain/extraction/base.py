@@ -22,7 +22,7 @@ from typing import Optional, Union
 ObjectValue = Union[str, int, float]
 
 
-@dataclass
+@dataclass(slots=True)
 class Triple:
     """One extracted (subject, predicate, object) fact with provenance.
 

@@ -36,7 +36,7 @@ ALPHA_FLOOR = 1e-6
 DEFAULT_PRIOR_ALPHA = 1.0
 
 
-@dataclass
+@dataclass(slots=True)
 class CategoricalBelief:
     """A belief over discrete categories, parameterized as a Dirichlet."""
     
@@ -57,7 +57,8 @@ class CategoricalBelief:
     # Phase 4c.1: reliability tracking
     n_confirmed: int = 0
     n_contradicted: int = 0
-    
+    merged_from: Optional[list[str]] = field(default=None, repr=False)
+
     def __post_init__(self):
         # Normalize any negative alphas to floor
         for cat in self.alphas:

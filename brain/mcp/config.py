@@ -42,6 +42,24 @@ class CalibraConfig:
         return self.global_dir / "queue.jsonl"
 
 
+def max_drain_concurrency(*, default: int = 1) -> int:
+    """Bounded parallelism for BackgroundDrainer extraction subprocesses.
+
+    Phase 5.9: prefer ``CALIBRA_MAX_DRAIN_CONCURRENCY``; fall back to the
+    legacy ``CALIBRA_DRAIN_MAX_CONCURRENT``. Default ``1`` keeps RAM-safe
+    on 14GB hosts; LoCoMo / throughput workloads set a higher value.
+    """
+    v = os.environ.get("CALIBRA_MAX_DRAIN_CONCURRENCY")
+    if v is None:
+        v = os.environ.get("CALIBRA_DRAIN_MAX_CONCURRENT")
+    if v is None:
+        return default
+    try:
+        return max(1, int(v))
+    except ValueError:
+        return default
+
+
 def default_config() -> CalibraConfig:
     """Build a CalibraConfig from env vars + sensible defaults.
 

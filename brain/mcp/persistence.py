@@ -75,32 +75,51 @@ class BrainStore:
 
     Thread-safety: a single RLock guards both networks. Auto-save is
     triggered from observe(), so the caller doesn't need to schedule it.
+
+    Phase 5.9: lazy-load each scope on first access so project-only workloads
+    never pull ~/.calibra/global.json into RAM.
     """
 
     def __init__(self, config: CalibraConfig):
         self.config = config
         self._lock = threading.RLock()
-        self._global = _load_or_empty(config.global_brain_path, config.load_error_log)
-        self._project = _load_or_empty(config.project_brain_path, config.load_error_log)
+        self._global: Optional[HierarchicalNetwork] = None
+        self._project: Optional[HierarchicalNetwork] = None
         self._observations_since_save_global = 0
         self._observations_since_save_project = 0
         self._last_save_global = time.time()
         self._last_save_project = time.time()
+
+    def _ensure_global(self) -> HierarchicalNetwork:
+        with self._lock:
+            if self._global is None:
+                self._global = _load_or_empty(
+                    self.config.global_brain_path, self.config.load_error_log
+                )
+            return self._global
+
+    def _ensure_project(self) -> HierarchicalNetwork:
+        with self._lock:
+            if self._project is None:
+                self._project = _load_or_empty(
+                    self.config.project_brain_path, self.config.load_error_log
+                )
+            return self._project
 
     # ------------------------------------------------------------------
     # Brain access
     # ------------------------------------------------------------------
 
     def network(self, scope: Scope) -> HierarchicalNetwork:
-        return self._global if scope == Scope.GLOBAL else self._project
+        return self._ensure_global() if scope == Scope.GLOBAL else self._ensure_project()
 
     @property
     def global_brain(self) -> HierarchicalNetwork:
-        return self._global
+        return self._ensure_global()
 
     @property
     def project_brain(self) -> HierarchicalNetwork:
-        return self._project
+        return self._ensure_project()
 
     # ------------------------------------------------------------------
     # Mutation hooks
@@ -131,17 +150,23 @@ class BrainStore:
         )
 
     def _save_global(self) -> None:
+        if self._global is None:
+            return
         _save_with_lock(self._global, self.config.global_brain_path)
         self._observations_since_save_global = 0
         self._last_save_global = time.time()
 
     def _save_project(self) -> None:
+        if self._project is None:
+            return
         _save_with_lock(self._project, self.config.project_brain_path)
         self._observations_since_save_project = 0
         self._last_save_project = time.time()
 
     def save_all(self) -> None:
-        """Force a save of both brains."""
+        """Force a save of brains that have been loaded."""
         with self._lock:
-            self._save_global()
-            self._save_project()
+            if self._global is not None:
+                self._save_global()
+            if self._project is not None:
+                self._save_project()

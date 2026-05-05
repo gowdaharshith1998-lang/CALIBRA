@@ -22,7 +22,7 @@ from typing import Any, Optional
 from brain.extraction.base import Extractor
 from brain.extraction.llm_adapters import ClaudeCodeExtractor
 from brain.extraction.regex import RegexExtractor
-from brain.mcp.config import default_config
+from brain.mcp.config import default_config, max_drain_concurrency
 from brain.mcp.persistence import BrainStore
 from brain.mcp.extraction_queue import BackgroundDrainer, ExtractionQueue
 from brain.mcp.tools import CalibraTools
@@ -74,7 +74,7 @@ def build_server():
         if extractor is not None:
             tools.llm_extractor = extractor
             poll = float(os.environ.get("CALIBRA_DRAIN_INTERVAL_SECONDS", "30"))
-            max_conc = int(os.environ.get("CALIBRA_DRAIN_MAX_CONCURRENT", "2"))
+            max_conc = max_drain_concurrency(default=1)
             consol_h = float(os.environ.get("CALIBRA_CONSOLIDATE_INTERVAL_HOURS", "24"))
             compact_h = float(os.environ.get("CALIBRA_COMPACT_INTERVAL_HOURS", "6"))
             retain_d = float(os.environ.get("CALIBRA_COMPACT_RETAIN_DAYS", "7"))
