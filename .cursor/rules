@@ -1,0 +1,18 @@
+# Project-level commit rules (Cursor reads this automatically)
+
+ABSOLUTE COMMIT MESSAGE RULES:
+- NEVER add "Co-Authored-By:" trailers to git commits
+- NEVER add "Co-Authored-by:" or any case-variant
+- NEVER add "Generated with Cursor" attributions
+- NEVER add "Generated with Claude" attributions
+- NEVER add any AI tool attribution as commit trailer
+- NEVER use 🤖 or similar AI/tool emojis in commit messages
+
+When committing:
+1. Write the message directly with no auto-generated attribution block
+2. After every commit, verify with:
+     git log -1 --pretty=full | grep -i "co-author\|generated with" || echo "OK no trailer"
+3. If a trailer slipped in despite this, amend with:
+     git commit --amend -m "<rewrite the message without the trailer>"
+
+Use `git commit --no-verify -m "..."` to bypass any installed hooks if needed.

@@ -29,3 +29,14 @@ curiosity_demo_state.json
 .claude-flow/data/
 .claude-flow/logs/
 .claude-flow/sessions/
+
+# Local state — not for version control
+.calibra/
+.claude-flow/
+.swarm/
+ruvector.db
+*.backup
+
+# Cursor — keep only the rules file
+.cursor/*
+!.cursor/rules
