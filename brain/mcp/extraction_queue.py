@@ -11,6 +11,7 @@ without an LLM available.
 from __future__ import annotations
 import json
 import logging
+import os
 import time
 import threading
 from dataclasses import dataclass, asdict, field
@@ -257,6 +258,9 @@ class BackgroundDrainer:
         self.compact_retain_days = compact_retain_days
         self._last_consolidate_at = 0.0
         self._last_compact_at = 0.0
+        self._last_episode_at = 0.0
+        self._episode_pending: list[tuple[float, str, str, list[str]]] = []
+        self._episode_llm_summaries_used: int = 0
         self._stop_event = threading.Event()
         self._semaphore = threading.Semaphore(max_concurrent)
         self._brain_lock = threading.Lock()
@@ -292,6 +296,10 @@ class BackgroundDrainer:
                 self._maybe_compact()
             except Exception as e:
                 _DRAINER_LOG.warning("compact cycle failed: %s", e)
+            try:
+                self._maybe_episode_consolidate()
+            except Exception as e:
+                _DRAINER_LOG.warning("episode consolidate cycle failed: %s", e)
             self._stop_event.wait(self.poll_interval)
 
     def _maybe_consolidate(self) -> None:
@@ -319,6 +327,57 @@ class BackgroundDrainer:
             self.queue.compact(retain_days=self.compact_retain_days)
         finally:
             self._last_compact_at = now
+
+    def _maybe_episode_consolidate(self) -> None:
+        """Phase 5.12: batch queued observations into episodes on an interval."""
+        store = getattr(self.tools, "episode_store", None)
+        if store is None:
+            return
+        interval_min = float(os.environ.get("CALIBRA_EPISODE_INTERVAL_MIN", "30"))
+        if interval_min <= 0:
+            return
+        now = time.time()
+        if (now - self._last_episode_at) < interval_min * 60.0:
+            return
+        with self._brain_lock:
+            pending = list(self._episode_pending)
+            self._episode_pending.clear()
+        self._last_episode_at = now
+        if not pending:
+            return
+        try:
+            from collections import defaultdict
+
+            from brain.episodic.consolidator import consolidate_episodes
+
+            by_scope: defaultdict[str, list[tuple[float, str, list[str]]]] = defaultdict(list)
+            for ts, scope, text, hints in pending:
+                by_scope[scope].append((ts, text, hints))
+            # Optional LLM summaries: CALIBRA_EPISODE_SUMMARY_LLM + CALIBRA_EPISODE_SUMMARY_DAILY_CAP.
+            summary_fn = self._episode_summary_fn_for_batch()
+            for scope, obs in by_scope.items():
+                consolidate_episodes(scope, obs, store, summary_fn=summary_fn)
+        except Exception as e:
+            _DRAINER_LOG.warning("episode consolidation failed: %s", e)
+
+    def _episode_summary_fn_for_batch(self):
+        """Return None → consolidator heuristic join.
+
+        CALIBRA_EPISODE_SUMMARY_LLM activates future Haiku summaries; gated by
+        CALIBRA_EPISODE_SUMMARY_DAILY_CAP once the summarizer is wired.
+        """
+        use_llm = os.environ.get("CALIBRA_EPISODE_SUMMARY_LLM", "").lower() in ("1", "true", "yes")
+        if use_llm:
+            cap = int(os.environ.get("CALIBRA_EPISODE_SUMMARY_DAILY_CAP", "100"))
+            if getattr(self, "_episode_llm_summaries_used", 0) >= max(0, cap):
+                _DRAINER_LOG.info("episode LLM summary daily cap reached (%s)", cap)
+            else:
+                _DRAINER_LOG.info(
+                    "CALIBRA_EPISODE_SUMMARY_LLM set but extractor summarizer not wired — "
+                    "using heuristic (cap %s).",
+                    cap,
+                )
+        return None
 
     # ------------------------------------------------------------------
     def drain_now(self, max_items: Optional[int] = None) -> int:
@@ -424,3 +483,12 @@ class BackgroundDrainer:
                 self.tools.store.mark_observed(scope)
             except Exception as e:
                 _DRAINER_LOG.warning("apply triple failed (%s): %s", hint, e)
+
+        hints_added = [
+            f"{t.subject}_{t.predicate}"
+            for t in triples
+            if t.confidence >= 0.6
+        ]
+        if hints_added and getattr(self.tools, "episode_store", None) is not None:
+            dedup = list(dict.fromkeys(hints_added))
+            self._episode_pending.append((float(item.enqueued_at), item.scope, item.text, dedup))

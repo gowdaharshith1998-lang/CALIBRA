@@ -169,6 +169,8 @@ def build_server():
         n = tools.drain_queue(max_items=max_items)
         return _json({"ok": True, "drained": int(n)})
 
+    # --- Working memory tools (Phase 5.11) ---
+
     @app.tool()
     def working_memory_add(content: str, related_beliefs: str = "") -> str:
         """Phase 5.11: add a short-term working-memory item."""
@@ -184,6 +186,9 @@ def build_server():
     def working_memory_consolidate(item_id: str) -> str:
         """Phase 5.11: promote a WM item into long-term beliefs."""
         return _json(tools.working_memory_consolidate(item_id))
+
+    # --- Episodic tools (Phase 5.12) ---
+    # BackgroundDrainer runs episode consolidation every CALIBRA_EPISODE_INTERVAL_MIN.
 
     @app.tool()
     def episodes_list(since: float = 0.0, limit: int = 50, scope: str = "project") -> str:

@@ -214,3 +214,49 @@ def test_idempotent_under_simulated_crash(tmp_path):
     assert "good-1" in texts
     assert "good-2" in texts
     assert all(it.status == "drained" for it in items)
+
+
+def test_drainer_episode_buffer_flushes_when_interval_elapsed(tmp_path, monkeypatch):
+    from brain.episodic.episode import EpisodeStore
+
+    monkeypatch.setenv("CALIBRA_EPISODE_INTERVAL_MIN", "0.001")
+
+    cfg = CalibraConfig(
+        global_dir=tmp_path / "g",
+        project_dir=tmp_path / "p",
+        load_error_log=tmp_path / "errs.log",
+    )
+    cfg.global_dir.mkdir(parents=True, exist_ok=True)
+    cfg.project_dir.mkdir(parents=True, exist_ok=True)
+    queue = ExtractionQueue(cfg.queue_path)
+    ep_store = EpisodeStore(tmp_path / "eps.db")
+    tools = CalibraTools(
+        store=BrainStore(cfg),
+        queue=queue,
+        regex_extractor=RegexExtractor(),
+        llm_extractor=None,
+        episode_store=ep_store,
+    )
+
+    for n in range(3):
+        queue.enqueue(text=f"obs-{n}", scope="project", project_dir=str(tmp_path))
+
+    class PerCall(Extractor):
+        def __init__(self) -> None:
+            self.n = 0
+
+        def extract(self, text):
+            self.n += 1
+            return [_triple("user", f"p_{self.n}", f"v_{self.n}")]
+
+    drainer = BackgroundDrainer(
+        queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False,
+    )
+    drainer.drain_now()
+    assert len(drainer._episode_pending) == 3
+
+    drainer._last_episode_at = 0.0
+    drainer._maybe_episode_consolidate()
+
+    eps = ep_store.list_since("project", since=0)
+    assert len(eps) >= 1

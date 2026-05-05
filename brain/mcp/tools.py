@@ -347,6 +347,10 @@ class CalibraTools:
 
         return self.queue.drain(handler, max_items=max_items)
 
+    # ------------------------------------------------------------------
+    # Working memory tools (Phase 5.11)
+    # ------------------------------------------------------------------
+
     def working_memory_add(
         self, content: str, related_beliefs: Optional[list[str]] = None
     ) -> dict:
@@ -381,6 +385,10 @@ class CalibraTools:
             return {"ok": True, "belief": belief}
         except Exception as e:
             return {"ok": False, "error": str(e)}
+
+    # ------------------------------------------------------------------
+    # Episodic tools (Phase 5.12)
+    # ------------------------------------------------------------------
 
     def episodes_list(self, since: float = 0.0, limit: int = 50, scope: str = "project") -> dict:
         if self.episode_store is None:

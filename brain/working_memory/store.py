@@ -37,10 +37,17 @@ class WorkingMemory:
     def __init__(
         self,
         *,
-        capacity: int = 7,
+        capacity: int | None = None,
         half_life_minutes: float | None = None,
     ) -> None:
-        self.capacity = max(1, int(capacity))
+        env_cap = os.environ.get("CALIBRA_WM_CAPACITY")
+        if capacity is not None:
+            raw_cap = capacity
+        elif env_cap is not None:
+            raw_cap = int(env_cap.strip())
+        else:
+            raw_cap = 7
+        self.capacity = max(1, int(raw_cap))
         env_hl = os.environ.get("CALIBRA_WM_HALF_LIFE_MIN")
         if half_life_minutes is not None:
             self.half_life_minutes = float(half_life_minutes)
