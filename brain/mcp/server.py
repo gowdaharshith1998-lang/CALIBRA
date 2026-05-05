@@ -8,9 +8,9 @@ Architecture pattern adapted from:
 - the local omnix MCP server pattern (Python + sqlite, hybrid stores)
 - ruvnet/dynamo-mcp lifecycle reference (pre-shutdown save)
 
-Tools registered:
-  observe, observe_text, observe_global, query, recall, status,
-  list_beliefs, forget, feedback, recall_agent, drain_queue
+Tools registered include observe, observe_text, observe_global, query, recall,
+status, list_beliefs, consolidate, forget, feedback, recall_agent, drain_queue,
+working memory / episodic / sleep / associative / curiosity MCP tools as wired.
 """
 
 from __future__ import annotations
@@ -25,7 +25,7 @@ from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import default_config, max_drain_concurrency
 from brain.mcp.persistence import BrainStore
 from brain.mcp.extraction_queue import BackgroundDrainer, ExtractionQueue
-from brain.mcp.tools import CalibraTools
+from brain.mcp.tools import CalibraTools, make_default_tools
 
 
 def _build_llm_extractor() -> Optional[Extractor]:
@@ -46,20 +46,10 @@ def _build_llm_extractor() -> Optional[Extractor]:
 
 def build_tools() -> CalibraTools:
     """Build a CalibraTools wired to default paths. Used by tests too."""
-    from brain.working_memory.store import WorkingMemory
-    from brain.episodic.episode import EpisodeStore
-
     config = default_config()
     store = BrainStore(config)
     queue = ExtractionQueue(config.queue_path)
-    ep_path = config.global_dir / "episodes.db"
-    return CalibraTools(
-        store=store, queue=queue,
-        regex_extractor=RegexExtractor(),
-        llm_extractor=None,
-        working_memory=WorkingMemory(),
-        episode_store=EpisodeStore(ep_path),
-    )
+    return make_default_tools(store, queue)
 
 
 def build_server():
@@ -199,6 +189,37 @@ def build_server():
     def episodes_recall(query: str, scope: str = "project", limit: int = 20) -> str:
         """Phase 5.12: substring recall over episode summaries."""
         return _json(tools.episodes_recall(query=query, scope=scope, limit=limit))
+
+    # --- Sleep / replay (Phase 5.13) ---
+
+    @app.tool()
+    def sleep_status() -> str:
+        """Phase 5.13: idle/sleep heartbeat and last replay stats."""
+        return _json(tools.sleep_status())
+
+    @app.tool()
+    def sleep_force_replay(scope: str = "project") -> str:
+        """Phase 5.13: bypass idle gate and rehearse episodic traces."""
+        return _json(tools.sleep_force_replay(scope=scope))
+
+    # --- Associative Hopfield recall (Phase 5.14) ---
+
+    @app.tool()
+    def recall_associative(query: str, beta: float = 8.0, scope: str = "project") -> str:
+        """Pattern-completion recall — modern continuous Hopfield dynamics."""
+        return _json(tools.recall_associative(query=query, beta=beta, scope=scope))
+
+    # --- Curiosity (Phase 5.15) ---
+
+    @app.tool()
+    def curiosity_top_k(k: int = 10) -> str:
+        """Highest-EIG unanswered curiosity questions."""
+        return _json(tools.curiosity_top_k(k=k))
+
+    @app.tool()
+    def curiosity_answer(question_id: str, answer: str) -> str:
+        """Record an answer and ingest as an observation."""
+        return _json(tools.curiosity_answer(question_id=question_id, answer=answer))
 
     return app, tools
 

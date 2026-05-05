@@ -7,7 +7,7 @@ import time
 import uuid
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Optional
+from typing import TYPE_CHECKING, Any, Mapping, Optional
 
 from brain.working_memory.decay import decay_activation, elapsed_minutes
 
@@ -143,3 +143,39 @@ class WorkingMemory:
         for iid in to_drop:
             del self._items[iid]
         return len(to_drop)
+
+    def export_items_snapshot(self) -> list[dict[str, Any]]:
+        out = []
+        for it in list(self._items.values()):
+            out.append({
+                "item_id": it.item_id,
+                "content": it.content,
+                "activation": it.activation,
+                "activation_clock": it.activation_clock,
+                "created_at": it.created_at.timestamp(),
+                "last_accessed_at": it.last_accessed_at.timestamp(),
+                "related_belief_ids": list(it.related_belief_ids),
+                "metadata": dict(it.metadata),
+            })
+        return out
+
+    def import_items_snapshot(self, rows: list[Mapping[str, Any]]) -> None:
+        """Replace items from JSON-compatible rows (timestamp fields are unix floats)."""
+        self._items.clear()
+        for row in rows:
+            try:
+                ca = datetime.fromtimestamp(float(row["created_at"]), tz=timezone.utc)
+                la = datetime.fromtimestamp(float(row["last_accessed_at"]), tz=timezone.utc)
+            except (KeyError, TypeError, ValueError, OSError):
+                ca = la = _utcnow()
+            it = WorkingMemoryItem(
+                item_id=str(row["item_id"]),
+                content=str(row["content"]),
+                activation=float(row.get("activation", 1.0)),
+                created_at=ca,
+                last_accessed_at=la,
+                activation_clock=float(row.get("activation_clock", time.time())),
+                related_belief_ids=[str(x) for x in row.get("related_belief_ids", [])],
+                metadata=dict(row.get("metadata") or {}),
+            )
+            self._items[it.item_id] = it

@@ -7,7 +7,8 @@ the FastMCP app.
 
 from __future__ import annotations
 import os
-from dataclasses import dataclass
+import time
+from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from brain.core.belief import Belief
@@ -76,6 +77,19 @@ class CalibraTools:
 
     working_memory: Optional[WorkingMemory] = None
     episode_store: Optional[EpisodeStore] = None
+    contradiction_queue: Optional[Any] = None
+    curiosity_store: Optional[Any] = None
+    last_observation_at: float = field(default_factory=lambda: time.time())
+    sleeping_active: bool = False
+    sleep_last_report: dict = field(default_factory=dict)
+
+    def _touch_observation(self) -> None:
+        """Phase 5.13: idle / sleep loop watches this timestamp."""
+        self.last_observation_at = time.time()
+        dr = getattr(self, "drainer", None)
+        ev = getattr(dr, "_sleep_wake_evt", None) if dr is not None else None
+        if ev is not None:
+            ev.set()
 
     # ------------------------------------------------------------------
     # Tools
@@ -87,6 +101,7 @@ class CalibraTools:
         net = self.store.network(s)
         belief_name = _ensure_added(net, hint, value)
         self.store.mark_observed(s)
+        self._touch_observation()
         return {"ok": True, "belief": belief_name, "scope": s.value}
 
     def observe_text(self, text: str, scope: str = "project") -> dict:
@@ -110,6 +125,7 @@ class CalibraTools:
                 accepted.append({"error": str(e), "subject": t.subject})
         # Queue for async LLM extraction
         self.queue.enqueue(text, scope=s.value, project_dir=os.getcwd())
+        self._touch_observation()
         return {
             "ok": True,
             "scope": s.value,
@@ -419,6 +435,78 @@ class CalibraTools:
             ],
         }
 
+    # ------------------------------------------------------------------
+    # Sleep / replay (Phase 5.13)
+    # ------------------------------------------------------------------
+
+    def sleep_status(self) -> dict:
+        return {
+            "ok": True,
+            "sleeping": bool(self.sleeping_active),
+            "last_observation_at": float(self.last_observation_at),
+            "last_replay": dict(self.sleep_last_report or {}),
+        }
+
+    def sleep_force_replay(self, scope: str = "project") -> dict:
+        from brain.sleep.replay import sleep_replay_cycle
+
+        cq = self.contradiction_queue
+        if cq is None:
+            return {"ok": False, "error": "contradiction_queue disabled"}
+        self.sleeping_active = True
+        try:
+            rep = sleep_replay_cycle(
+                self,
+                scope=scope,
+                contradiction_queue=cq,
+            )
+            d = {
+                "scope": rep.scope,
+                "episodes_processed": rep.episodes_processed,
+                "observations_processed": rep.observations_processed,
+                "n_confirmed_bumps": rep.n_confirmed_bumps,
+                "contradictions_logged": rep.contradictions_logged,
+                "consolidation_ran": rep.consolidation_ran,
+                "snapshot_saved": rep.snapshot_saved,
+                "yielded_early": rep.yielded_early,
+                "dream_pairs": rep.dream_pairs,
+            }
+            self.sleep_last_report = d
+            return {"ok": True, "report": d}
+        finally:
+            self.sleeping_active = False
+
+    # ------------------------------------------------------------------
+    # Associative recall (Phase 5.14)
+    # ------------------------------------------------------------------
+
+    def recall_associative(self, query: str, beta: float = 8.0, scope: str = "project") -> dict:
+        from brain.associative.hopfield import hopfield_recall
+
+        return hopfield_recall(self, query=query, beta=beta, scope=scope)
+
+    # ------------------------------------------------------------------
+    # Curiosity (Phase 5.15)
+    # ------------------------------------------------------------------
+
+    def curiosity_top_k(self, k: int = 10) -> dict:
+        if self.curiosity_store is None:
+            return {"ok": False, "error": "curiosity disabled", "questions": []}
+        rows = self.curiosity_store.top_pending(k=k)
+        return {"ok": True, "questions": rows}
+
+    def curiosity_answer(self, question_id: str, answer: str) -> dict:
+        if self.curiosity_store is None:
+            return {"ok": False, "error": "curiosity disabled"}
+        row = self.curiosity_store.mark_answered(question_id, answer)
+        if row is None:
+            return {"ok": False, "error": "unknown question_id"}
+        self.observe_text(
+            f"Curiosity answer for belief {row.get('related_belief_id')}: {answer}",
+            scope="project",
+        )
+        return {"ok": True, "question_id": question_id, "status": "answered"}
+
 
 # ──────────────────────────────────────────────────────────────────────
 # Helpers
@@ -482,12 +570,21 @@ def _count(pred, brains) -> int:
 
 def make_default_tools(store: BrainStore, queue: ExtractionQueue) -> CalibraTools:
     """Convenience factory used by the server entry point."""
+    from brain.curiosity.store import CuriosityStore
+    from brain.sleep.contradictions import ContradictionQueue
+    from brain.sleep.snapshot import load_wm_snapshot, snapshot_path
+
     ep = EpisodeStore(store.config.global_dir / "episodes.db")
+    cq = ContradictionQueue(store.config.global_dir / "replay_contradictions.jsonl")
+    wm = WorkingMemory()
+    load_wm_snapshot(wm, snapshot_path(store.config.global_dir))
     return CalibraTools(
         store=store,
         queue=queue,
         regex_extractor=RegexExtractor(),
         llm_extractor=None,
-        working_memory=WorkingMemory(),
+        working_memory=wm,
         episode_store=ep,
+        contradiction_queue=cq,
+        curiosity_store=CuriosityStore(store.config.global_dir / "curiosity.db"),
     )

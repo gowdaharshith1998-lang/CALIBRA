@@ -265,6 +265,10 @@ class BackgroundDrainer:
         self._semaphore = threading.Semaphore(max_concurrent)
         self._brain_lock = threading.Lock()
         self._thread: Optional[threading.Thread] = None
+        self._sleep_wake_evt = threading.Event()
+        self._last_sleep_replay_at = 0.0
+        self._sleep_deferred_until = 0.0
+        self._last_curiosity_scan_at = 0.0
 
     # ------------------------------------------------------------------
     def start(self) -> None:
@@ -300,6 +304,14 @@ class BackgroundDrainer:
                 self._maybe_episode_consolidate()
             except Exception as e:
                 _DRAINER_LOG.warning("episode consolidate cycle failed: %s", e)
+            try:
+                self._maybe_sleep_replay()
+            except Exception as e:
+                _DRAINER_LOG.warning("sleep replay cycle failed: %s", e)
+            try:
+                self._maybe_curiosity_scan()
+            except Exception as e:
+                _DRAINER_LOG.warning("curiosity scan failed: %s", e)
             self._stop_event.wait(self.poll_interval)
 
     def _maybe_consolidate(self) -> None:
@@ -378,6 +390,88 @@ class BackgroundDrainer:
                     cap,
                 )
         return None
+
+    def _defer_heavy_load(self) -> bool:
+        if os.environ.get("CALIBRA_SLEEP_SKIP_LOAD_CHECK", "").lower() in ("1", "true", "yes"):
+            return False
+        try:
+            import psutil  # type: ignore
+
+            if hasattr(psutil, "cpu_percent"):
+                cpu = float(psutil.cpu_percent(interval=None))
+                if cpu > 80.0:
+                    return True
+            vm = psutil.virtual_memory()
+            if vm.percent > 90.0:
+                return True
+        except Exception:
+            return False
+        return False
+
+    def _maybe_sleep_replay(self) -> None:
+        if os.environ.get("CALIBRA_SLEEP_DISABLED", "").lower() in ("1", "true", "yes"):
+            return
+        tools = self.tools
+        cq = getattr(tools, "contradiction_queue", None)
+        if cq is None or getattr(tools, "episode_store", None) is None:
+            return
+        now = time.time()
+        if now < self._sleep_deferred_until:
+            return
+        if self._defer_heavy_load():
+            self._sleep_deferred_until = now + 300.0
+            return
+        from brain.sleep.idle_detector import IdleDetector
+
+        det = IdleDetector(last_ts=lambda: float(tools.last_observation_at))
+        if not det.is_idle(now=now):
+            return
+        cooldown = float(os.environ.get("CALIBRA_SLEEP_COOLDOWN_MIN", "2"))
+        if (now - self._last_sleep_replay_at) < cooldown * 60.0:
+            return
+        self._sleep_wake_evt.clear()
+        from brain.sleep.replay import sleep_replay_cycle
+
+        tools.sleeping_active = True
+        try:
+            rep = sleep_replay_cycle(
+                tools,
+                scope="project",
+                contradiction_queue=cq,
+                cancel_event=self._sleep_wake_evt,
+            )
+            tools.sleep_last_report = {
+                "scope": rep.scope,
+                "episodes_processed": rep.episodes_processed,
+                "observations_processed": rep.observations_processed,
+                "n_confirmed_bumps": rep.n_confirmed_bumps,
+                "contradictions_logged": rep.contradictions_logged,
+                "consolidation_ran": rep.consolidation_ran,
+                "snapshot_saved": rep.snapshot_saved,
+                "yielded_early": rep.yielded_early,
+                "dream_pairs": rep.dream_pairs,
+            }
+            self._last_sleep_replay_at = time.time()
+        finally:
+            tools.sleeping_active = False
+
+    def _maybe_curiosity_scan(self) -> None:
+        if os.environ.get("CALIBRA_CURIOSITY_DISABLED", "").lower() in ("1", "true", "yes"):
+            return
+        cs = getattr(self.tools, "curiosity_store", None)
+        if cs is None:
+            return
+        hours = float(os.environ.get("CALIBRA_CURIOSITY_SCAN_HOURS", "6"))
+        if hours < 0:
+            return
+        now = time.time()
+        if hours > 0 and (now - self._last_curiosity_scan_at) < hours * 3600.0:
+            return
+        from brain.curiosity.scanner import maybe_scan_curiosity
+
+        with self._brain_lock:
+            maybe_scan_curiosity(self.tools, curiosity_store=cs)
+        self._last_curiosity_scan_at = now
 
     # ------------------------------------------------------------------
     def drain_now(self, max_items: Optional[int] = None) -> int:
