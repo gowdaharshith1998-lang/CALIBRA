@@ -1,0 +1,13 @@
+{
+  "arm": "claude-baseline",
+  "dataset_repo": "unrun",
+  "n_total": 0,
+  "n_errored": 0,
+  "hallucination_rate": 0.0,
+  "records": [],
+  "meta": {
+    "note": "scaffold only; run benchmarks.halu_eval.runner to populate"
+  },
+  "ran_at": 0
+}
+
