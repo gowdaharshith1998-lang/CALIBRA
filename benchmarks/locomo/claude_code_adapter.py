@@ -28,12 +28,21 @@ class ClaudeCodeAdapter:
         timeout_s: per-call timeout
         retries: how many times to retry on non-zero exit
         runner: subprocess.run callable — overridable for testing
+        model_flag: optional ``claude -p --model`` for scoring / judge arm
     """
     bin_path: str = DEFAULT_BIN
     timeout_s: int = DEFAULT_TIMEOUT_S
     retries: int = DEFAULT_RETRIES
     initial_backoff_s: float = DEFAULT_INITIAL_BACKOFF
     runner: callable = subprocess.run  # type: ignore[assignment]
+    model_flag: Optional[str] = None
+
+    def _argv(self, prompt: str) -> Sequence[str]:
+        cmd: list[str] = [self.bin_path, "-p"]
+        if self.model_flag:
+            cmd += ["--model", self.model_flag]
+        cmd.append(prompt)
+        return cmd
 
     def ask(self, prompt: str) -> str:
         """Send `prompt` to Claude Code, return its stdout (the answer)."""
@@ -42,7 +51,7 @@ class ClaudeCodeAdapter:
         for attempt in range(self.retries + 1):
             try:
                 proc = self.runner(
-                    [self.bin_path, "-p", prompt],
+                    list(self._argv(prompt)),
                     capture_output=True, text=True,
                     timeout=self.timeout_s, check=False,
                 )
@@ -70,8 +79,9 @@ class ClaudeCodeAdapter:
             last_err: Optional[str] = None
             for attempt in range(self.retries + 1):
                 try:
+                    argv = list(self._argv(prompt))
                     proc = await asyncio.create_subprocess_exec(
-                        self.bin_path, "-p", prompt,
+                        *argv,
                         stdout=asyncio.subprocess.PIPE,
                         stderr=asyncio.subprocess.PIPE,
                     )

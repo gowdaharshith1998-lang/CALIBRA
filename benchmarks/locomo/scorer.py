@@ -11,7 +11,10 @@ from __future__ import annotations
 import re
 import string
 from dataclasses import dataclass
-from typing import Callable, Optional
+from typing import TYPE_CHECKING, Callable, Optional
+
+if TYPE_CHECKING:
+    from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
 
 
 _PUNCT = re.compile(r"[%s]" % re.escape(string.punctuation))
@@ -88,6 +91,52 @@ def score_answer(
     else:
         j = 0.0
     return Score(em=em, contains=contains, f1=f1, j=j, pred=pred, gold=gold)
+
+
+class LLMJudgeScorer:
+    """Sonnet-grade judge for whether ``pred`` satisfies ``gold`` (Phase 6.5).
+
+    Uses a strict 0/1 rubric via ``claude -p`` so paraphrases get fair credit
+    vs token-overlap F1 alone.
+    """
+
+    def __init__(self, adapter: "ClaudeCodeAdapter"):
+        self.adapter = adapter
+
+    def judge(self, pred: str, gold: str) -> float:
+        """Return 1.0 if the model considers the prediction correct, else 0.0."""
+        prompt = (
+            "You are grading a QA benchmark. The reference answer is the ground truth.\n"
+            'Reply with a single character only: "1" if the prediction is correct or '
+            'substantively equivalent to the reference (including paraphrase), '
+            'otherwise "0".\n\n'
+            f"Reference: {gold}\n"
+            f"Prediction: {pred}\n"
+            "Grade (0 or 1):"
+        )
+        out = self.adapter.ask(prompt).strip()
+        if not out:
+            return 0.0
+        c = out[0].lower()
+        if c in ("1", "y", "t"):  # 1, yes, true
+            return 1.0
+        return 0.0
+
+
+def score_with_optional_llm_judge(
+    pred: str,
+    gold: str,
+    *,
+    llm_judge: Optional[LLMJudgeScorer] = None,
+) -> Score:
+    """Token / substring scoring first; optional LLM judge upgrades ``j``."""
+    s = score_answer(pred, gold)
+    if llm_judge is None or s.j >= 1.0:
+        return s
+    jv = llm_judge.judge(pred, gold)
+    if jv >= 1.0:
+        return Score(em=s.em, contains=s.contains, f1=s.f1, j=1.0, pred=pred, gold=gold)
+    return Score(em=s.em, contains=s.contains, f1=s.f1, j=max(s.j, jv), pred=pred, gold=gold)
 
 
 def aggregate(scores: list[Score]) -> dict:

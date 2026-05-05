@@ -29,7 +29,14 @@ from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
 from benchmarks.locomo.dataset import (
     LocomoConversation, LocomoQuestion, load_dataset, synthetic_mini,
 )
-from benchmarks.locomo.scorer import score_answer, aggregate, Score
+from benchmarks.locomo.methodology import equalized_calibra_prompt
+from benchmarks.locomo.scorer import (
+    Score,
+    aggregate,
+    LLMJudgeScorer,
+    score_answer,
+    score_with_optional_llm_judge,
+)
 
 # LoCoMo category label map (numeric codes → names from Maharana et al. 2024)
 CATEGORY_NAMES = {
@@ -94,6 +101,7 @@ async def _run_baseline_arm(
     semaphore: asyncio.Semaphore,
     skip: set,
     on_question: Optional[callable],
+    llm_judge: Optional[LLMJudgeScorer] = None,
 ) -> list[RecordedAnswer]:
     """All questions across all conversations in parallel."""
 
@@ -106,7 +114,7 @@ async def _run_baseline_arm(
             t0 = time.monotonic()
             pred = await claude.ask_async(prompt, semaphore)
             latency = time.monotonic() - t0
-            s: Score = score_answer(pred, q.answer)
+            s: Score = score_with_optional_llm_judge(pred, q.answer, llm_judge=llm_judge)
             rec = RecordedAnswer(
                 arm="claude-baseline",
                 conversation_id=conv.conversation_id,
@@ -148,7 +156,10 @@ async def _run_calibra_arm(
     semaphore: asyncio.Semaphore,
     skip: set,
     on_question: Optional[callable],
-    max_drain_per_conv: int = 50,
+    max_drain_per_conv: Optional[int] = 50,
+    recall_limit: int = 15,
+    equalized_context: bool = False,
+    llm_judge: Optional[LLMJudgeScorer] = None,
 ) -> tuple[list[RecordedAnswer], list[dict]]:
     """Sequential conversations, parallel questions within each.
 
@@ -179,17 +190,19 @@ async def _run_calibra_arm(
                     calibra.observe_turn(t.text)
 
             # Drain — blocking, synchronous (Sonnet extraction per turn)
+            drain_cap = max_drain_per_conv
             n_queued = calibra.tools.queue.depth()
+            cap_s = "unlimited" if drain_cap is None else str(drain_cap)
             print(
                 f"  [{conv.conversation_id}] draining "
-                f"up to {max_drain_per_conv} of {n_queued} queued items ...",
+                f"up to {cap_s} of {n_queued} queued items ...",
                 flush=True,
             )
             loop = asyncio.get_event_loop()
             n_extracted = await loop.run_in_executor(
                 None, lambda: calibra.drain_and_wait(
                     max_wait_s=900.0,
-                    max_items=max_drain_per_conv,
+                    max_items=drain_cap,
                 )
             )
             stats = calibra.brain_stats()
@@ -212,12 +225,17 @@ async def _run_calibra_arm(
                 if key in skip:
                     return None  # type: ignore[return-value]
                 try:
-                    ctx = calibra_ref.recall_context(q.text, limit=5)
-                    prompt = calibra_prompt(ctx, q)
+                    ctx = calibra_ref.recall_context(q.text, limit=recall_limit)
+                    if equalized_context:
+                        prompt = equalized_calibra_prompt(conv_ref, ctx, q)
+                    else:
+                        prompt = calibra_prompt(ctx, q)
                     t0 = time.monotonic()
                     pred = await claude.ask_async(prompt, semaphore)
                     latency = time.monotonic() - t0
-                    s: Score = score_answer(pred, q.answer)
+                    s: Score = score_with_optional_llm_judge(
+                        pred, q.answer, llm_judge=llm_judge
+                    )
                     rec = RecordedAnswer(
                         arm="calibra-on-claude",
                         conversation_id=conv_ref.conversation_id,
@@ -351,6 +369,33 @@ def _build_parser() -> argparse.ArgumentParser:
                     help="Max user turns to extract per conversation (default 50). "
                          "Full drain of 300+ turns/conv takes hours; 50 captures "
                          "core biographical facts from the first 1-2 sessions.")
+    ap.add_argument(
+        "--full-drain",
+        action="store_true",
+        help="Phase 6.5: drain entire extraction queue per conversation (no turn cap).",
+    )
+    ap.add_argument(
+        "--recall-limit",
+        type=int,
+        default=15,
+        help="Top-K beliefs passed to the answering model (default 15).",
+    )
+    ap.add_argument(
+        "--equalized-context",
+        action="store_true",
+        help="Phase 6.5: include full transcript PLUS recalled beliefs in the prompt.",
+    )
+    ap.add_argument(
+        "--judge-model",
+        type=str,
+        default="claude-sonnet-4-6",
+        help="Model flag for LLM-as-judge scoring (via claude -p --model).",
+    )
+    ap.add_argument(
+        "--no-llm-judge",
+        action="store_true",
+        help="Disable Sonnet judge; use token-F1 / substring heuristics only.",
+    )
     return ap
 
 
@@ -365,6 +410,13 @@ async def _main_async(args: argparse.Namespace) -> int:
     skip = load_skip_keys(args.output) if args.resume else set()
     claude = ClaudeCodeAdapter()
     semaphore = asyncio.Semaphore(args.concurrency)
+
+    llm_judge: Optional[LLMJudgeScorer] = None
+    if not args.no_llm_judge:
+        judge_adapt = ClaudeCodeAdapter(model_flag=args.judge_model)
+        llm_judge = LLMJudgeScorer(judge_adapt)
+
+    max_drain: Optional[int] = None if args.full_drain else args.max_drain_per_conv
 
     n_q = sum(len(c.questions) for c in convs)
     print(
@@ -384,6 +436,7 @@ async def _main_async(args: argparse.Namespace) -> int:
                 + (f" ERR={r.error[:40]}" if r.error else ""),
                 flush=True,
             ),
+            llm_judge=llm_judge,
         )
     else:
         answers, brain_stats = await _run_calibra_arm(
@@ -394,7 +447,10 @@ async def _main_async(args: argparse.Namespace) -> int:
                 + (f" ERR={r.error[:40]}" if r.error else ""),
                 flush=True,
             ),
-            max_drain_per_conv=args.max_drain_per_conv,
+            max_drain_per_conv=max_drain,
+            recall_limit=args.recall_limit,
+            equalized_context=args.equalized_context,
+            llm_judge=llm_judge,
         )
 
     wall_s = time.monotonic() - t0_wall
@@ -412,6 +468,54 @@ async def _main_async(args: argparse.Namespace) -> int:
         "wall_minutes": round(wall_s / 60, 1),
     }, indent=2))
     return 0
+
+
+class _AsyncClaudeShim:
+    """Tests use synchronous ``.ask`` mocks; production uses ``.ask_async``."""
+
+    def __init__(self, inner: object) -> None:
+        self._inner = inner
+
+    async def ask_async(self, prompt: str, semaphore: asyncio.Semaphore) -> str:
+        if hasattr(self._inner, "ask_async"):
+            return await self._inner.ask_async(prompt, semaphore)
+        async with semaphore:
+            ask = getattr(self._inner, "ask")
+            return ask(prompt)
+
+
+def run_arm(
+    arm: str,
+    conversations: list[LocomoConversation],
+    claude: object,
+    skip: Optional[set] = None,
+    *,
+    max_drain_per_conv: Optional[int] = 50,
+    recall_limit: int = 15,
+    equalized_context: bool = False,
+    llm_judge: Optional[LLMJudgeScorer] = None,
+) -> list[RecordedAnswer]:
+    """Synchronous wrapper for unit tests (Phase 6.x harness)."""
+    skip = skip or set()
+    shim = _AsyncClaudeShim(claude)
+    sem = asyncio.Semaphore(10)
+
+    async def _go() -> list[RecordedAnswer]:
+        if arm == "claude-baseline":
+            return await _run_baseline_arm(
+                conversations, shim, sem, skip, on_question=None,
+                llm_judge=llm_judge,
+            )
+        out, _ = await _run_calibra_arm(
+            conversations, shim, sem, skip, on_question=None,
+            max_drain_per_conv=max_drain_per_conv,
+            recall_limit=recall_limit,
+            equalized_context=equalized_context,
+            llm_judge=llm_judge,
+        )
+        return out
+
+    return asyncio.run(_go())
 
 
 def main(argv: Optional[list[str]] = None) -> int:
