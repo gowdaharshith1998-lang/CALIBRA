@@ -18,6 +18,7 @@ from brain.extraction.base import Extractor, Triple
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.extraction_queue import ExtractionQueue
+from brain.working_memory.store import WorkingMemory
 
 
 def _ensure_added(net: HierarchicalNetwork, hint: str, value: Any) -> str:
@@ -71,6 +72,8 @@ class CalibraTools:
     # drain_queue() forwards to drainer.drain_now() instead of running the
     # legacy single-threaded handler. Set by server.py at boot.
     drainer: Optional[Any] = None
+
+    working_memory: Optional[WorkingMemory] = None
 
     # ------------------------------------------------------------------
     # Tools
@@ -342,6 +345,41 @@ class CalibraTools:
 
         return self.queue.drain(handler, max_items=max_items)
 
+    def working_memory_add(
+        self, content: str, related_beliefs: Optional[list[str]] = None
+    ) -> dict:
+        """Phase 5.11: add an item to working memory."""
+        if self.working_memory is None:
+            return {"ok": False, "error": "working_memory disabled"}
+        iid = self.working_memory.add(content, related_beliefs)
+        return {"ok": True, "item_id": iid}
+
+    def working_memory_list(self, threshold: float = 0.1) -> dict:
+        if self.working_memory is None:
+            return {"ok": False, "error": "working_memory disabled", "items": []}
+        items = self.working_memory.list_active(threshold=threshold)
+        return {
+            "ok": True,
+            "items": [
+                {
+                    "item_id": it.item_id,
+                    "content": it.content,
+                    "activation": it.activation,
+                    "related_belief_ids": it.related_belief_ids,
+                }
+                for it in items
+            ],
+        }
+
+    def working_memory_consolidate(self, item_id: str) -> dict:
+        if self.working_memory is None:
+            return {"ok": False, "error": "working_memory disabled"}
+        try:
+            belief = self.working_memory.consolidate_to_long_term(item_id, self)
+            return {"ok": True, "belief": belief}
+        except Exception as e:
+            return {"ok": False, "error": str(e)}
+
 
 # ──────────────────────────────────────────────────────────────────────
 # Helpers
@@ -410,4 +448,5 @@ def make_default_tools(store: BrainStore, queue: ExtractionQueue) -> CalibraTool
         queue=queue,
         regex_extractor=RegexExtractor(),
         llm_extractor=None,
+        working_memory=WorkingMemory(),
     )

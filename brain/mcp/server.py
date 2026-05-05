@@ -46,6 +46,8 @@ def _build_llm_extractor() -> Optional[Extractor]:
 
 def build_tools() -> CalibraTools:
     """Build a CalibraTools wired to default paths. Used by tests too."""
+    from brain.working_memory.store import WorkingMemory
+
     config = default_config()
     store = BrainStore(config)
     queue = ExtractionQueue(config.queue_path)
@@ -53,6 +55,7 @@ def build_tools() -> CalibraTools:
         store=store, queue=queue,
         regex_extractor=RegexExtractor(),
         llm_extractor=None,
+        working_memory=WorkingMemory(),
     )
 
 
@@ -162,6 +165,22 @@ def build_server():
         """Synchronously drain pending queue items (Phase 5.1b on-demand)."""
         n = tools.drain_queue(max_items=max_items)
         return _json({"ok": True, "drained": int(n)})
+
+    @app.tool()
+    def working_memory_add(content: str, related_beliefs: str = "") -> str:
+        """Phase 5.11: add a short-term working-memory item."""
+        ids = [x.strip() for x in related_beliefs.split(",") if x.strip()]
+        return _json(tools.working_memory_add(content, ids or None))
+
+    @app.tool()
+    def working_memory_list(threshold: float = 0.1) -> str:
+        """Phase 5.11: list active working-memory items."""
+        return _json(tools.working_memory_list(threshold=threshold))
+
+    @app.tool()
+    def working_memory_consolidate(item_id: str) -> str:
+        """Phase 5.11: promote a WM item into long-term beliefs."""
+        return _json(tools.working_memory_consolidate(item_id))
 
     return app, tools
 
