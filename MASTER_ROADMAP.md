@@ -247,6 +247,9 @@ The previous Claude noted in April: each of these is roughly 3-6 months of work,
 
 This is the layer I missed in my earlier summaries. You and the previous Claude *agreed* on three quantum-inspired implementations on April 26, with explicit implementation paths. They're not metaphor; they're real algorithms with peer-reviewed prior art that run on classical hardware.
 
+**Layer 3 design doc**: `docs/LAYER_3_DESIGN.md`  
+**Layer 3 references**: `docs/LAYER_3_REFERENCES.md`
+
 ## 3.1 QuantumBelief — quantum cognition for contradiction-holding
 
 **What it is in plain English.** A new belief type alongside `Belief`, `CategoricalBelief`, `OpenCategoricalBelief`. Internally, instead of storing `(μ, τ)` (mean and precision), it stores complex-valued amplitudes over multiple incompatible hypotheses. The brain can represent "Hg might be a founder, might be an engineer, evidence is mixed" as a real superposition, not an averaged middle.
