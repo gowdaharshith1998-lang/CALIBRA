@@ -15,8 +15,11 @@ from typing import Optional, Sequence
 
 DEFAULT_BIN = "claude"
 DEFAULT_TIMEOUT_S = 120
-DEFAULT_RETRIES = 3
+DEFAULT_RETRIES = 5
 DEFAULT_INITIAL_BACKOFF = 4.0  # seconds
+RATE_LIMIT_INITIAL_BACKOFF = 60.0  # seconds — Max plan throttling
+RATE_LIMIT_MAX_BACKOFF = 600.0
+_RATE_LIMIT_MARKERS = ("rate limit", "429", "too many requests", "quota")
 
 
 @dataclass
@@ -44,6 +47,11 @@ class ClaudeCodeAdapter:
         cmd.append(prompt)
         return cmd
 
+    @staticmethod
+    def _is_rate_limited(err: str) -> bool:
+        low = err.lower()
+        return any(m in low for m in _RATE_LIMIT_MARKERS)
+
     def ask(self, prompt: str) -> str:
         """Send `prompt` to Claude Code, return its stdout (the answer)."""
         backoff = self.initial_backoff_s
@@ -61,11 +69,14 @@ class ClaudeCodeAdapter:
             except subprocess.TimeoutExpired:
                 last_err = f"timeout after {self.timeout_s}s"
             except FileNotFoundError as e:
-                # No retry — bin missing won't fix itself
                 raise RuntimeError(f"claude binary not found: {e}") from e
             if attempt < self.retries:
-                time.sleep(backoff)
-                backoff *= 2
+                if self._is_rate_limited(last_err or ""):
+                    sleep_s = min(RATE_LIMIT_INITIAL_BACKOFF * (2 ** attempt), RATE_LIMIT_MAX_BACKOFF)
+                else:
+                    sleep_s = backoff
+                    backoff *= 2
+                time.sleep(sleep_s)
         raise RuntimeError(f"claude -p failed after {self.retries+1} attempts: {last_err}")
 
     async def ask_async(
@@ -103,8 +114,12 @@ class ClaudeCodeAdapter:
                 except FileNotFoundError as e:
                     raise RuntimeError(f"claude binary not found: {e}") from e
                 if attempt < self.retries:
-                    await asyncio.sleep(backoff)
-                    backoff = min(backoff * 2, 60.0)
+                    if self._is_rate_limited(last_err or ""):
+                        sleep_s = min(RATE_LIMIT_INITIAL_BACKOFF * (2 ** attempt), RATE_LIMIT_MAX_BACKOFF)
+                    else:
+                        sleep_s = backoff
+                        backoff = min(backoff * 2, 60.0)
+                    await asyncio.sleep(sleep_s)
             raise RuntimeError(
                 f"claude -p async failed after {self.retries + 1} attempts: {last_err}"
             )
