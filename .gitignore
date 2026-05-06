@@ -42,3 +42,5 @@ ruvector.db
 !.cursor/rules
 LAUNCH_PHASE_*.txt
 LAUNCH_PHASE_*.txt
+*.pyc
+__pycache__/
