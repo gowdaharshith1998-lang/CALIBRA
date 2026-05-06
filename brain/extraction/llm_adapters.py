@@ -1,8 +1,9 @@
 """LLM-driven extractor stubs — Phase 5.1 scaffolds; wired in 5.1b.
 
 Three adapters are scaffolded: OpusExtractor (Anthropic API),
-OllamaExtractor (local Ollama), and GenericLLMExtractor (any callable).
-All three raise NotImplementedError on extract() — wiring them requires:
+``OllamaExtractor`` (implemented in ``ollama_adapter.py``), and
+GenericLLMExtractor (any callable). OpusExtractor and GenericLLMExtractor
+still raise NotImplementedError on extract() — wiring them requires:
 
   1. Choosing a model (Phi-4? Llama-3.3? Opus 4.7?).
   2. Validating extraction reliability on real text.
@@ -98,20 +99,6 @@ class OpusExtractor(Extractor):
 
     def extract(self, text: str) -> list[Triple]:
         raise NotImplementedError(_stub_message("OpusExtractor"))
-
-
-class OllamaExtractor(Extractor):
-    """Calls a local Ollama instance. Requires Ollama running.
-
-    Phase 5.1: scaffolded only. Phase 5.1b will wire the actual HTTP call.
-    """
-
-    def __init__(self, model: str = "phi-4", base_url: str = "http://localhost:11434"):
-        self.model = model
-        self.base_url = base_url
-
-    def extract(self, text: str) -> list[Triple]:
-        raise NotImplementedError(_stub_message("OllamaExtractor"))
 
 
 class GenericLLMExtractor(Extractor):

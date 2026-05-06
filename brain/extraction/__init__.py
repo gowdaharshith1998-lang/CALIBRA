@@ -7,18 +7,16 @@ Public surface:
     Triple, Extractor          — base.py
     MockExtractor              — mock.py
     RegexExtractor             — regex.py
-    OpusExtractor, OllamaExtractor, GenericLLMExtractor  — llm_adapters.py (stubs)
+    OpusExtractor, GenericLLMExtractor  — llm_adapters.py (stubs + ClaudeCodeExtractor)
+    OllamaExtractor                       — ollama_adapter.py (local Ollama)
     observe_text, ExtractionResult                       — pipeline.py
 """
 
 from brain.extraction.base import Triple, Extractor
 from brain.extraction.mock import MockExtractor
 from brain.extraction.regex import RegexExtractor
-from brain.extraction.llm_adapters import (
-    OpusExtractor,
-    OllamaExtractor,
-    GenericLLMExtractor,
-)
+from brain.extraction.llm_adapters import OpusExtractor, GenericLLMExtractor
+from brain.extraction.ollama_adapter import OllamaExtractor
 from brain.extraction.pipeline import observe_text, ExtractionResult
 
 __all__ = [

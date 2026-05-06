@@ -123,10 +123,10 @@ def test_opus_extractor_raises_not_implemented():
         e.extract("text")
 
 
-def test_ollama_extractor_raises_not_implemented():
+def test_ollama_extractor_is_wired_import():
     e = OllamaExtractor()
-    with pytest.raises(NotImplementedError):
-        e.extract("text")
+    assert hasattr(e, "extract")
+    assert callable(e.extract)
 
 
 def test_generic_llm_extractor_raises_not_implemented():
