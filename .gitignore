@@ -40,3 +40,5 @@ ruvector.db
 # Cursor — keep only the rules file
 .cursor/*
 !.cursor/rules
+LAUNCH_PHASE_*.txt
+LAUNCH_PHASE_*.txt
