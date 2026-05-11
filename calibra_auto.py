@@ -1,9 +1,10 @@
 from pathlib import Path
+
 from brain.connectors import Calibra
-from brain.research import ingest_url_text, fetch_url, ingest_research_source
-from brain.storage import MemoryPolicy
 from brain.memory_quality import run_memory_quality_report
 from brain.product_api import build_runtime_status
+from brain.research import fetch_url, ingest_research_source, ingest_url_text
+from brain.storage import MemoryPolicy
 
 VAULT = "/tmp/calibra_power_vault"
 
@@ -86,6 +87,7 @@ def ingest_url(url: str):
 def clean_answer(answer: str) -> str:
     lines = []
     seen_repeats = {}
+
     for line in answer.splitlines():
         clean = line.strip()
         if not clean:
@@ -96,13 +98,11 @@ def clean_answer(answer: str) -> str:
         key = clean.lower()
         seen_repeats[key] = seen_repeats.get(key, 0) + 1
 
-        # stop tiny-model loops
         if seen_repeats[key] > 2:
             break
 
         if clean.lower().startswith("i have not disclosed any other information"):
-            if seen_repeats[key] >= 1:
-                break
+            break
 
         lines.append(clean)
 
@@ -126,6 +126,87 @@ def ask(question: str):
         print("calibra> I need more graph memory to answer cleanly. Use /remember, /text, /file, or /url.")
     else:
         print("calibra>", answer)
+
+
+def facts_from_packet(packet):
+    text = packet.to_prompt()
+    facts = []
+    in_facts = False
+
+    for raw in text.splitlines():
+        line = raw.strip()
+
+        if line.startswith("Relevant facts:"):
+            in_facts = True
+            continue
+
+        if line.startswith("Rationale:") or line.startswith("Instructions:"):
+            break
+
+        if not in_facts:
+            continue
+
+        if line == "- none":
+            continue
+
+        if ". " in line and line[0].isdigit():
+            fact = line.split(". ", 1)[1]
+        else:
+            fact = line
+
+        if " (node_id=" in fact:
+            fact = fact.split(" (node_id=", 1)[0]
+
+        fact = fact.strip()
+        if fact and fact not in facts:
+            facts.append(fact)
+
+    return facts
+
+
+def synthesize(question: str):
+    packet = brain.context(question)
+    facts = facts_from_packet(packet)
+    q = question.lower()
+
+    print("\n--- CONTEXT USED ---")
+    print(packet.to_prompt())
+    print("--- END CONTEXT ---\n")
+
+    if not facts:
+        print("calibra> I do not have enough graph memory to answer yet. Add knowledge with /remember, /text, /file, or /url.")
+        return
+
+    print("calibra> Based on graph memory:")
+    for i, fact in enumerate(facts[:6], start=1):
+        print(f"  {i}. {fact}")
+
+    print("\ncalibra> Short answer:")
+
+    if "govern" in q or "policy" in q or "approval" in q:
+        print("  Governed automation is important because it tracks actions, approvals, evidence, failures, retries, and policy decisions before allowing external side effects.")
+        return
+
+    if "small local model" in q or "local model" in q or "smollm" in q:
+        print("  Calibra makes small local models more useful by pairing them with graph memory, high-quality context, retrieval, validation, and evidence-linked facts.")
+        return
+
+    if "realtime" in q or "real-time" in q:
+        print("  Realtime AI agents need low-latency inference, fast context retrieval, reliable tool control, and policy gates to operate safely.")
+        return
+
+    if "why" in q:
+        if len(facts) >= 2:
+            print(f"  Because {facts[0][0].lower() + facts[0][1:]} Also, {facts[1][0].lower() + facts[1][1:]}")
+        else:
+            print("  Because " + facts[0][0].lower() + facts[0][1:])
+        return
+
+    if "what" in q or "how" in q:
+        print("  " + facts[0])
+        return
+
+    print("  The strongest graph facts are: " + " ".join(facts[:3]))
 
 
 def quality():
@@ -167,64 +248,6 @@ def teach_topic(topic: str):
     print("calibra> taught topic:", topic)
     print("calibra>", graph_status())
 
-def facts_from_packet(packet):
-    text = packet.to_prompt()
-    facts = []
-    in_facts = False
-
-    for raw in text.splitlines():
-        line = raw.strip()
-
-        if line.startswith("Relevant facts:"):
-            in_facts = True
-            continue
-
-        if line.startswith("Rationale:") or line.startswith("Instructions:"):
-            break
-
-        if not in_facts:
-            continue
-
-        if line == "- none":
-            continue
-
-        if ". " in line and line[0].isdigit():
-            fact = line.split(". ", 1)[1]
-        else:
-            fact = line
-
-        if " (node_id=" in fact:
-            fact = fact.split(" (node_id=", 1)[0]
-
-        fact = fact.strip()
-        if fact and fact not in facts:
-            facts.append(fact)
-
-    return facts
-
-
-def synthesize(question: str):
-    packet = brain.context(question)
-    facts = facts_from_packet(packet)
-
-    print("\n--- CONTEXT USED ---")
-    print(packet.to_prompt())
-    print("--- END CONTEXT ---\n")
-
-    if not facts:
-        print("calibra> I do not have enough graph memory to answer yet. Add knowledge with /remember, /text, /file, or /url.")
-        return
-
-    print("calibra> Based on graph memory:")
-    for i, fact in enumerate(facts[:6], start=1):
-        print(f"  {i}. {fact}")
-
-    if "why" in question.lower():
-        print("\ncalibra> Short answer:")
-        print("  Calibra makes small local models more useful by pairing them with graph memory, high-quality context, retrieval, validation, and evidence-linked facts.")
-    elif "what" in question.lower():
-        print("\ncalibra> Short answer:")
-        print("  " + facts[0])
 
 def auto_cycle(goal: str):
     print("calibra> running safe automation cycle")
@@ -264,25 +287,13 @@ while True:
     try:
         user = input("you> ").strip()
 
-        # tolerate copied prompts like "you> /status"
         while user.startswith("you>"):
             user = user.replace("you>", "", 1).strip()
         while user.startswith("calibra>"):
             user = user.replace("calibra>", "", 1).strip()
-
-        # tolerate copied escaped slash like "\/status"
         if user.startswith("\\/"):
             user = "/" + user[2:]
 
-        # tolerate copied prompts like "you> /status"
-        while user.startswith("you>"):
-            user = user.replace("you>", "", 1).strip()
-        while user.startswith("calibra>"):
-            user = user.replace("calibra>", "", 1).strip()
-
-        # tolerate copied escaped slash like "\/status"
-        if user.startswith("\\/"):
-            user = "/" + user[2:]
     except (EOFError, KeyboardInterrupt):
         brain.save()
         print("\ncalibra> saved. bye")
@@ -346,4 +357,4 @@ while True:
         auto_cycle(user.replace("/auto ", "", 1).strip())
         continue
 
-    print("calibra> unknown command. Use /status, /remember, /text, /file, /url, /ask, /quality, /auto, /exit.")
+    print("calibra> unknown command. Use /status, /remember, /text, /file, /url, /ask, /context, /synth, /quality, /teach, /auto, /exit.")
