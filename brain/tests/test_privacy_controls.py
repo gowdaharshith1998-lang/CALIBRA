@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime
+from datetime import datetime, timezone
 
 from brain.graph_memory import GraphNode, InMemoryGraphMemory
 from brain.ingestion import ingest_conversation
@@ -23,7 +23,7 @@ def _policy_item() -> MemoryApprovalItem:
         id="item-1",
         text="needs approval",
         proposed_policy=MemoryPolicy(storage_mode="cloud_sync", sensitivity="high"),
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(timezone.utc),
         source_type="manual_note",
         reason="risk check",
     )
@@ -55,7 +55,7 @@ def test_approval_queue_transitions():
         id="item-2",
         text="reject this",
         proposed_policy=MemoryPolicy(storage_mode="cloud_sync", sensitivity="high"),
-        created_at=datetime.utcnow(),
+        created_at=datetime.now(timezone.utc),
         source_type="manual_note",
         reason="declined",
     )
@@ -79,13 +79,12 @@ def test_delete_request_marks_nodes():
     assert node.metadata.get("delete_reason") == "cleanup"
 
 
-
-
 def test_auto_store_policy_rules():
     assert should_auto_store(MemoryPolicy(storage_mode="local_only", sensitivity="low")) is True
     assert should_auto_store(MemoryPolicy(storage_mode="never_store", sensitivity="low")) is False
     assert should_auto_store(MemoryPolicy(storage_mode="cloud_sync", sensitivity="high")) is False
     assert should_auto_store(MemoryPolicy(storage_mode="local_only", sensitivity="secret")) is False
+
 
 def test_ingestion_respects_policy_from_proposal():
     graph = InMemoryGraphMemory()
