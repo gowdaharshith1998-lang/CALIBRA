@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
+
 from dataclasses import dataclass
 
 from brain.graph_memory import InMemoryGraphMemory
@@ -35,6 +37,7 @@ def write_document_to_graph(
     document: SourceDocument,
     graph: InMemoryGraphMemory,
     *,
+    claim_candidates: Sequence | None = None,
     policy: MemoryPolicy | None = None,
 ) -> IngestionResult:
     if policy is not None:
@@ -43,7 +46,11 @@ def write_document_to_graph(
         if policy.requires_approval():
             return _skip(document.id, "policy requires user approval")
 
-    claim_candidates = extract_claim_candidates(document)
+    if claim_candidates is None:
+        claim_candidates = extract_claim_candidates(document)
+    if not claim_candidates:
+        return _skip(document.id, "no usable claims after quality filtering")
+
     evidence_node, belief_nodes, edges = build_evidence_graph(
         document,
         claim_candidates,

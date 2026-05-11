@@ -2,6 +2,16 @@
 
 from .research_source import ResearchSource, ResearchSourceType
 from .source_fetcher import fetch_from_text, fetch_url
+from .claim_quality import (
+    BOILERPLATE_PHRASES,
+    ClaimQualityResult,
+    HIGH_VALUE_KEYWORDS,
+    VAGUE_PHRASES,
+    evaluate_claim_quality,
+    filter_claim_candidates,
+    filter_claim_texts,
+)
+from .dedup import dedupe_claims, dedupe_sources, normalize_claim_text
 from .url_ingestor import ingest_url_text
 from .paper_ingestor import ingest_paper_text
 from .github_ingestor import ingest_github_file_text, ingest_github_readme_text
@@ -12,6 +22,16 @@ __all__ = [
     "ResearchSource",
     "ResearchSourceType",
     "ResearchIngestionResult",
+    "BOILERPLATE_PHRASES",
+    "ClaimQualityResult",
+    "HIGH_VALUE_KEYWORDS",
+    "VAGUE_PHRASES",
+    "dedupe_claims",
+    "dedupe_sources",
+    "evaluate_claim_quality",
+    "filter_claim_candidates",
+    "filter_claim_texts",
+    "normalize_claim_text",
     "fetch_from_text",
     "fetch_url",
     "ingest_url_text",

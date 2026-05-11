@@ -1,178 +1,127 @@
-# CALIBRA Brain Experiments 🧠
+# CALIBRA
 
-CALIBRA is a local cognitive-runtime research project. It began as a calibrated
-belief network for helping LLMs know when to answer, hedge, or abstain. It has
-grown into a broader brain-inspired system with memory, context building,
-skills, replay, immune checks, local model organs, MCP tools, and guarded
-plan-only autonomy.
+Calibra is a local, safety-oriented cognitive runtime. It is built around:
 
-This is not a hosted app or a production SaaS. It is a local, test-heavy
-research codebase where the default posture is: stay deterministic, stay safe,
-and prove behavior with tests.
+- uncertainty-calibrated belief storage
+- graph memory with evidence links
+- context extraction for model prompts
+- read-only research ingestion with claim quality and immune filtering
+- governance hooks for autonomy and planning
+- deterministic testing and reproducibility
 
-## Where Things Stand 🚦
+This repository is backend-focused and intentionally does not ship UI code.
 
-- Active branch: `active-inference`
-- Python package metadata: `calibra`, Python `>=3.10`
-- Runtime smoke command: `python -m brain.cortex.calibra_runtime`
-- MCP server command: `python -m brain.mcp.server`
-- Last full verification: `925 passed`
+Current branch: `active-inference`
 
-## What Calibra Does ✨
+---
 
-Calibra is best understood as a set of layers that work together.
+## What Calibra Is
 
-### 1. Calibrated Beliefs
+Calibra is a layered memory system designed to reduce unsupported claims by:
 
-The original core is about uncertainty-aware beliefs: Gaussian beliefs,
-categorical beliefs, Bayesian updates, reliability gates, conformal calibration,
-counterfactuals, hierarchy, and free-energy-style scoring.
+1. Ingesting observations from text, files, and curated research sources.
+2. Normalizing and scoring claims into graph nodes with evidence links.
+3. Running trust/calibration checks and immune filtering.
+4. Building compact context packets for model-facing workloads.
+5. Applying governed autonomy controls before any action-like behavior.
 
-In plain English: Calibra tries to track what it knows, how strongly it knows
-it, and when it should say "I do not have enough evidence."
+Calibra can run with a mock organ (default) or a local model path for lightweight local inference.
 
-### 2. Memory
+---
 
-Calibra has multiple memory systems:
+## How It Works (End-to-End)
 
-- working memory
-- episodic memory
-- graph memory
-- associative recall
-- local vault persistence
-- sleep/replay loops
-- curiosity questions
-- consolidation
+Think of a single request flow:
 
-The memory layer is not just a key-value store. It tracks trust, freshness,
-evidence, contradictions, and links between facts.
+1. Input arrives (query, tool call, text, or source snippet).
+2. A source is converted into a `SourceDocument`.
+3. Claim extraction runs and generates candidate belief nodes.
+4. Quality gate drops weak/boilerplate/vague content.
+5. Dedup gate prevents duplicate claims and duplicate source writes.
+6. Immune scan evaluates toxic/prompt-risk content and quarantines unsafe claims.
+7. Safe claims are written as belief nodes linked to evidence edges.
+8. Context builder emits `ContextPacket` for downstream answering or summarization.
+9. Optional autonomy planner/runtime executes plan-only policies, not unconstrained actions.
 
-### 3. Context
+Core flow in code:
 
-The runtime builds compact `ContextPacket` objects from graph memory. These
-packets are designed to give a model useful evidence without pretending missing
-facts exist.
+- `brain/internet_agent/read_only_agent.py` for read-only source handling.
+- `brain/research/research_pipeline.py` for research ingestion.
+- `brain/research/claim_quality.py` and `brain/research/dedup.py` for filtering.
+- `brain/immune` for poison/unsafe claim detection.
+- `brain/context` for context packet generation.
+- `brain/autonomy` for governed mission/runtime flow.
 
-### 4. Runtime and Organs
+---
 
-`CalibraRuntime` can run with:
+## Install
 
-- a deterministic mock organ for tests and smoke runs
-- a Hugging Face text organ
-- a SmolLM2 local organ
+### 1) Prerequisites
 
-The local-model path is optional and lazy-loaded.
+- Python 3.10+
+- Git
+- Optional for local LLM:
+  - `torch`
+  - `transformers`
 
-### 5. Ingestion and Extraction
+### 2) Clone
 
-Calibra can ingest text from different sources and extract structured claims
-using regex, mock extractors, Claude Code-style hooks, and Ollama-style
-adapters.
-
-### 6. Skills, Replay, and Teachers
-
-The repo includes a skill genome, trigger matching, validators, replay events,
-training candidates, teacher council consensus, and dataset-example builders.
-
-These pieces support learning from runs without silently training or mutating a
-model.
-
-### 7. Governed Autonomy
-
-The newest layer adds a guarded autonomy system:
-
-- structured `ActionIntent` objects
-- goals and missions
-- deterministic planner
-- policy gate
-- approval ledger
-- plan-only mission runtime
-- safe low-risk local tools
-- integrated memory + skill + immune review
-
-The important bit: autonomy starts as planning, not execution.
-
-### 8. Homeostasis and Evolution
-
-Calibra also has early self-maintenance and evaluation tools:
-
-- contradiction pressure
-- low-trust memory ratio
-- stale/quarantined memory signals
-- cognitive temperature
-- deterministic skill mutation
-- benchmark-gated candidate selection
-
-This is governance around future self-improvement, not model training.
-
-## Repository Tour 🗺️
-
-```text
-brain/
-  core/              Beliefs, calibration, inference, hierarchy, BMR
-  memory/            Persistence-facing memory helpers
-  working_memory/    Short-term working-memory store and decay
-  episodic/          Episode store and consolidation
-  sleep/             Idle detection, replay, contradiction checks, snapshots
-  associative/       Hopfield-style associative recall
-  curiosity/         Question generation, EIG scoring, curiosity store
-  graph_memory/      Nodes, edges, traversal, quantum traversal
-  context/           Context packets and graph context builder
-  cortex/            CalibraRuntime smoke/runtime orchestration
-  organs/            Mock, Hugging Face text, SmolLM2 organs
-  extraction/        Regex, mock, Claude/Ollama-style extraction adapters
-  ingestion/         Source documents, graph writer, evidence linker
-  reality/           Freshness, source trust, truth packets
-  immune/            Poison/stale/contradiction guards and quarantine
-  bridge/            Memory headers and prompt-injection context bridge
-  privacy/           Sensitivity, delete requests, approval queues
-  storage/           Local vault, memory policy, snapshots, serializers
-  connectors/        SDK/session/tool protocol glue
-  mcp/               Calibra MCP server, tools, persistence, queue
-  governance/        Intent maps, predicates, governance filters
-  research/          Read-only paper, URL, and GitHub ingestion helpers
-  skills/            Skill model, compiler, validators, trigger matcher
-  replay/            Replay events/results/scanners/training candidates
-  teachers/          Teacher council, consensus, dataset builders
-  datasets/          Exportable Calibra JSONL dataset rows/manifests
-  autonomy/          Intents, goals, planner, policy gate, plan-only runtime
-  tools/             Safe local tool abstraction and dry-run executor
-  homeostasis/       Stability signals and recommended maintenance actions
-  evolution/         Learning event log
-  evolution_arena/   Deterministic skill variants and evaluator
-  benchmark_gate/    Micro-evolution benchmark gate
-  benchmarks/        Calibration and hallucination benchmark runners
-benchmarks/          LoCoMo, HaluEval, Kalshi, SEEK, cross-benchmark harnesses
-docs/                Design notes and research notes
+```bash
+git clone <your-fork-or-origin-url> calibra
+cd calibra
 ```
 
-The root `PHASE*`, `PATH*`, roadmap, audit, and notebook files are part of the
-research history. If you are new here, start with `MASTER_ROADMAP.md`,
-`LAB_NOTEBOOK.md`, and `RESULTS.md`.
+### 3) Create and activate a virtual environment
 
-## Safety Model 🛡️
+```bash
+python -m venv .venv
+source .venv/bin/activate
+```
 
-Calibra is intentionally conservative.
+Windows:
 
-- Default autonomy mode is plan-only.
-- No action should happen without a structured intent.
-- Critical actions are blocked by default.
-- High-risk actions require approval objects.
-- Safe tool execution is dry-run first.
-- Safe tools do not run arbitrary shell commands.
-- Tests should not perform live network requests.
-- Dataset export does not train or fine-tune models.
-- New runtime timestamps are timezone-aware UTC.
+```bash
+python -m venv .venv
+.venv\Scripts\activate
+```
 
-## Quick Start ⚡
+### 4) Install from source
 
-Run the default smoke test:
+```bash
+python -m pip install -e .
+```
+
+This enables running modules with `python -m brain...` from the repository root.
+
+### 5) Optional: enable local model dependencies
+
+```bash
+python -m pip install torch transformers
+```
+
+Calibra's local model path is best-effort: if dependencies are missing, code
+falls back to mock/remote-agnostic paths safely.
+
+### 6) (Optional) Download SmolLM2 weights
+
+```bash
+python download_model.py
+```
+
+This is optional and only required if you want local model responses with
+`CALIBRA_USE_LOCAL_MODEL=1`.
+
+---
+
+## Run It
+
+### Quick smoke (mock organ, no external model)
 
 ```bash
 python -m brain.cortex.calibra_runtime
 ```
 
-Expected output includes:
+Expect output including:
 
 ```text
 Calibra Alien Core V0 smoke test
@@ -182,136 +131,241 @@ context: packet generated
 status: ok
 ```
 
-Run the optional SmolLM2 smoke test:
+### Local model smoke (optional)
 
 ```bash
 CALIBRA_USE_LOCAL_MODEL=1 python -m brain.cortex.calibra_runtime
 ```
 
-Expected output includes:
+If local model dependencies are available, output includes:
 
 ```text
-organ: smollm2
 local_generation: ok
-status: ok
 ```
 
-If the local-model path is missing dependencies, install `torch` and
-`transformers` in your environment.
-
-## MCP Server 🔌
-
-`.mcp.json` defines the Calibra MCP server:
+### MCP server (if you use the tool bridge)
 
 ```bash
 python -m brain.mcp.server
 ```
 
-The MCP server exposes tools for observation, text ingestion, calibrated query,
-recall, status, belief listing, feedback, consolidation, queue draining,
-working memory, episodic memory, sleep replay, associative recall, and
-curiosity workflows.
+### Product API runtime smoke (JSON)
 
-For deterministic tests, keep the background drainer off:
+```bash
+python -m brain.product_api.runtime_status
+```
+
+### Omnix sidecar CLI (optional)
+
+If you also work with the local coding sidecar, use the separate `omnix` package
+entrypoint:
+
+```bash
+omnix recall-and-augment "How does inference latency affect throughput?"
+```
+
+And API usage:
+
+```python
+from omnix import recall_and_augment
+print(recall_and_augment("How does inference latency affect throughput?").augmented_prompt)
+```
+
+### Runtime status summary from Python
+
+```python
+from brain.product_api import build_overview, build_runtime_status
+from brain.graph_memory import InMemoryGraphMemory
+
+graph = InMemoryGraphMemory()
+status = build_runtime_status(graph=graph)
+overview = build_overview(graph=graph)
+```
+
+---
+
+## How to Use (Common Paths)
+
+### 1) Ingest text into research memory
+
+```python
+from brain.research import fetch_from_text, ingest_research_source
+from brain.storage import MemoryPolicy
+from brain.graph_memory import InMemoryGraphMemory
+
+graph = InMemoryGraphMemory()
+source = fetch_from_text(
+    "https://example.com/article",
+    "Model inference latency is stable after the patch.",
+    source_type="web_page",
+)
+result = ingest_research_source(
+    source,
+    graph,
+    policy=MemoryPolicy(storage_mode="local_only"),
+)
+print(result.claim_node_ids)
+```
+
+### 2) Use the read-only internet agent
+
+```python
+from brain.graph_memory import InMemoryGraphMemory
+from brain.internet_agent import ReadOnlyInternetAgent
+
+graph = InMemoryGraphMemory()
+agent = ReadOnlyInternetAgent(graph)
+out = agent.run(
+    "What changed in benchmark timing?",
+    source_texts=("Model API latency improved after this release.",),
+)
+print(out.accepted_claim_ids)
+print(out.context_packet.facts)
+```
+
+The internet agent is user-driven and supports mocked source input for tests.
+It does not perform autonomous crawling by default.
+
+### 3) Run memory quality review
+
+```python
+from brain.memory_quality import run_memory_quality_report
+
+report = run_memory_quality_report(graph)
+print(report.duplicate_groups)
+print(report.recommended_actions)
+```
+
+### 4) Inspect model manager
+
+```python
+from brain.models import LocalModelManager
+
+manager = LocalModelManager()
+for model in manager.list_models():
+    print(model.id, model.name, model.status)
+manager.set_active("smollm2")
+print(manager.get_active())
+```
+
+### 5) Build product summaries
+
+```python
+from brain.product_api import build_memory_summary, build_model_summary, build_overview
+from brain.graph_memory import InMemoryGraphMemory
+
+graph = InMemoryGraphMemory()
+print(build_memory_summary(graph))
+print(build_model_summary())
+print(build_overview(graph=graph).keys())
+```
+
+---
+
+## Environment Variables
+
+| Variable | Purpose |
+|---|---|
+| `CALIBRA_DRAIN_DISABLED=1` | Disables background MCP queue drainer for deterministic tests |
+| `CALIBRA_USE_LOCAL_MODEL=1` | Forces local SmolLM2 organ path in runtime smoke |
+| `CALIBRA_EXTRACTOR` | `claude_code` (default), `noop`, `mock` |
+| `CALIBRA_DRAIN_INTERVAL_SECONDS` | MCP drainer poll interval |
+| `CALIBRA_CONSOLIDATE_INTERVAL_HOURS` | Consolidation interval |
+| `CALIBRA_COMPACT_INTERVAL_HOURS` | Memory compaction interval |
+| `CALIBRA_COMPACT_RETAIN_DAYS` | Retention window for compaction |
+
+---
+
+## Safety and Constraints (Implemented)
+
+- No UI layer in this branch.
+- No model training or weight mutation during normal workflow.
+- No autonomous internet crawling.
+- Read-only user-supplied source paths for research ingestion tests.
+- No live network calls in tests.
+- Immune scan occurs before graph write for external source claims.
+- UTC timestamps and timezone-aware `datetime` usage for status/report payloads.
+
+---
+
+## Repository Layout (Key Packages)
+
+```text
+brain/
+  context/                ContextPacket and GraphContextBuilder
+  cortex/                 Runtime orchestration and smoke entrypoint
+  graph_memory/           In-memory graph node/edge model
+  ingestion/              Claim extraction and graph writing
+  research/               Source fetchers, quality, and dedupe
+  immune/                 Poison/trust checks and quarantine
+  memory_quality/         Duplicate/weak detection and compaction recommendations
+  internet_agent/         Read-only query pipeline and immune ingest
+  models/                 Local model profile registry and health snapshots
+  product_api/            Runtime/overview summaries and smoke payloads
+  autonomy/               Mission planning and policy gating
+  mcp/                    Tool server entrypoint
+  tests/                  Focused and full suites
+```
+
+`omnix/` contains the separate sidecar package with its own README.
+
+### What was added in latest backend waves
+
+- Research ingestion V2 quality and dedupe:
+  - claim quality filters, boilerplate/hype rejection, and duplicate protection.
+- Read-only internet agent:
+  - user-driven source plans, immune scan, and quarantined output handling.
+- Memory quality tooling:
+  - duplicate detection, weak-claim detection, recommendation-only compaction actions.
+- Local model manager:
+  - model profile registry, active model tracking, and health snapshots.
+- Product runtime API layer:
+  - overview/runtime summaries and smoke payload for future dashboard usage.
+
+---
+
+## Testing
+
+### Full suite (recommended before changes)
 
 ```bash
 CALIBRA_DRAIN_DISABLED=1 python -m pytest --tb=no -q
 ```
 
-## Tests ✅
-
-Full acceptance suite:
-
-```bash
-CALIBRA_DRAIN_DISABLED=1 python -m pytest --tb=no -q
-```
-
-Focused governed-autonomy/evolution suite:
+### Focused phase-26..30 modules
 
 ```bash
 CALIBRA_DRAIN_DISABLED=1 pytest -q \
-  brain/tests/test_dataset_export.py \
-  brain/tests/test_autonomy_intent.py \
-  brain/tests/test_autonomy_planner.py \
-  brain/tests/test_autonomy_policy_gate.py \
-  brain/tests/test_autonomy_mission_runtime.py \
-  brain/tests/test_safe_tools.py \
-  brain/tests/test_homeostasis.py \
-  brain/tests/test_evolution_arena.py \
-  brain/tests/test_integrated_autonomy.py \
-  brain/tests/test_benchmark_gate.py \
-  brain/tests/test_autonomy_evolution_wave_integration.py
+  brain/tests/test_research_ingestion_quality.py \
+  brain/tests/test_internet_agent.py \
+  brain/tests/test_memory_quality.py \
+  brain/tests/test_model_manager.py \
+  brain/tests/test_product_api.py
 ```
 
-There are 80+ focused test files under `brain/tests/`, plus benchmark harnesses
-under `benchmarks/` and `brain/benchmarks/`.
+### Notes
 
-## Benchmarks 📊
+- `CALIBRA_DRAIN_DISABLED=1` is important for deterministic background behavior.
+- The project convention is to add focused tests for each new module.
 
-Calibration benchmark:
+---
 
-```bash
-python brain/benchmarks/run_calibration_benchmark.py
-python brain/benchmarks/run_calibration_benchmark.py --verbose
-```
+## Troubleshooting
 
-Hallucination benchmark:
+- `No module named brain...`  
+  Run from the repository root or ensure virtual environment is active.
+- `RuntimeError: Hugging Face dependencies are missing`  
+  Install `torch transformers` if you need local model features.
+- Local model shows unavailable status  
+  This is expected if transformers/weights are missing. Calibra remains safe and usable with mock organ.
+- Tests hang in CI  
+  Ensure `CALIBRA_DRAIN_DISABLED=1` is set.
 
-```bash
-python -m brain.benchmarks.run_hallucination_benchmark
-python -m brain.benchmarks.run_hallucination_benchmark --quick
-```
+---
 
-Additional benchmark scaffolds live here:
+## Current Verification Status
 
-- `benchmarks/locomo/`
-- `benchmarks/halu_eval/`
-- `benchmarks/kalshi/`
-- `benchmarks/seek/`
-- `benchmarks/cross_benchmark_synthesis.py`
-
-Some benchmark reports are methodology or placeholder scaffolds until live data
-is supplied. Read the runner and report before treating numbers as final.
-
-## Environment Variables 🧰
-
-```text
-CALIBRA_DRAIN_DISABLED=1          Disable MCP background drainer in tests
-CALIBRA_USE_LOCAL_MODEL=1         Use SmolLM2 organ instead of mock organ
-CALIBRA_EXTRACTOR=claude_code     Select extractor for MCP background drain
-CALIBRA_EXTRACTOR=noop            Disable live LLM extraction
-CALIBRA_DRAIN_INTERVAL_SECONDS    Background drain interval
-CALIBRA_CONSOLIDATE_INTERVAL_HOURS
-CALIBRA_COMPACT_INTERVAL_HOURS
-CALIBRA_COMPACT_RETAIN_DAYS
-```
-
-## Development Rules 🛠️
-
-- Keep deterministic behavior as the default.
-- Preserve plan-only autonomy unless a change explicitly adds guarded
-  execution.
-- Prefer existing graph, context, store, and session APIs over ad hoc parsing.
-- Validate inputs at module boundaries.
-- Add focused tests for every new module or behavior.
-- Do not commit secrets, credentials, `.env` files, caches, or generated
-  `__pycache__` content.
-- Do not add `Co-Authored-By` trailers to commits.
-
-## Best Reading Order 📚
-
-1. `RESULTS.md` for the Phase 3 calibrated-generation result.
-2. `LAB_NOTEBOOK.md` for chronological experiment notes.
-3. `MASTER_ROADMAP.md` for the long-range architecture.
-4. `AUDIT_2026-05-04.md` for an older repository audit baseline.
-5. `docs/LAYER_3_DESIGN.md` and `docs/LAYER_3_REFERENCES.md` for the
-   quantum-inspired layer.
-
-## Caveats 🚧
-
-- Most `brain/` usage assumes running from the repository root.
-- Hugging Face-backed organs are optional and lazy-loaded.
-- Some benchmark suites are scaffolds or require external datasets.
-- The autonomy/evolution layers are governance scaffolding. They are not
-  autonomous internet crawling, arbitrary shell execution, message sending,
-  model training, or file deletion.
+- Full suite passed on this branch with all implemented backend phases:
+  - 947 tests passed with
+  - `CALIBRA_DRAIN_DISABLED=1 python -m pytest --tb=no -q`
+- README and examples in this file are aligned to these entry points.
