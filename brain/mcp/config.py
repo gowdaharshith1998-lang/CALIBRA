@@ -4,6 +4,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from pathlib import Path
 import os
+import tempfile
 
 
 @dataclass
@@ -60,13 +61,42 @@ def max_drain_concurrency(*, default: int = 1) -> int:
         return default
 
 
+def _writable_dir(path: Path) -> Path:
+    """Return a writable directory, or raise OSError when this is impossible."""
+    path.mkdir(parents=True, exist_ok=True)
+    probe = path / ".calibra_write_probe"
+    try:
+        with open(probe, "a", encoding="utf-8"):
+            pass
+    finally:
+        try:
+            probe.unlink()
+        except FileNotFoundError:
+            pass
+    return path
+
+
 def default_config() -> CalibraConfig:
     """Build a CalibraConfig from env vars + sensible defaults.
 
     MCP_PROJECT_DIR overrides the project directory. Otherwise we use
     cwd at the time the server starts.
     """
-    global_dir = Path(os.environ.get("CALIBRA_GLOBAL_DIR", Path.home() / ".calibra"))
+    env_global_dir = os.environ.get("CALIBRA_GLOBAL_DIR")
+    requested_global_dir = (
+        Path(env_global_dir) if env_global_dir is not None else Path.home() / ".calibra"
+    )
+    if env_global_dir is None:
+        try:
+            global_dir = _writable_dir(requested_global_dir)
+        except OSError:
+            global_dir = _writable_dir(Path(tempfile.gettempdir()) / "calibra" / "global")
+    else:
+        global_dir = requested_global_dir
     project_root = Path(os.environ.get("MCP_PROJECT_DIR", os.getcwd()))
     project_dir = project_root / ".calibra"
-    return CalibraConfig(global_dir=global_dir, project_dir=project_dir)
+    return CalibraConfig(
+        global_dir=global_dir,
+        project_dir=project_dir,
+        load_error_log=global_dir / "load_errors.log",
+    )

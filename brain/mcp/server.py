@@ -12,8 +12,6 @@ Tools registered include observe, observe_text, observe_global, query, recall,
 status, list_beliefs, consolidate, forget, feedback, recall_agent, drain_queue,
 working memory / episodic / sleep / associative / curiosity MCP tools as wired.
 """
-
-from __future__ import annotations
 import atexit
 import json
 import os
