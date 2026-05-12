@@ -1,0 +1,32 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "Calibra",
+  "version": "0.1.0",
+  "identifier": "com.calibra.desktop",
+  "bundle": {
+    "icon": ["icons/icon.svg"],
+    "active": true,
+    "targets": ["all"]
+  },
+  "build": {
+    "beforeBuildCommand": "cd ../desktop && npm run build:desktop",
+    "beforeDevCommand": "cd ../desktop && npm run dev:desktop",
+    "frontendDist": "../desktop/.next",
+    "devPath": "http://localhost:3000"
+  },
+  "app": {
+    "windows": [
+      {
+        "title": "Calibra",
+        "width": 1420,
+        "height": 900,
+        "minWidth": 1080,
+        "minHeight": 720
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "plugins": {}
+}

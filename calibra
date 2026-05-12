@@ -1,0 +1,9 @@
+#!/usr/bin/env python3
+"""Small wrapper to run the Calibra desktop-runtime CLI from this repository."""
+
+from brain.cli import main
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+
