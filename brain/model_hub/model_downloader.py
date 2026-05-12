@@ -5,6 +5,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path
+from urllib.parse import urlparse
 
 from .hf_provider import HuggingFaceProvider
 from .llama_cpp_provider import LlamaCppProvider
@@ -26,11 +27,45 @@ def _coerce_model_id(raw: str) -> str:
     return raw
 
 
+def _normalize_url_model_id(raw_model: str) -> str | None:
+    if "://" not in raw_model:
+        return None
+
+    parsed = urlparse(raw_model)
+    if not parsed.netloc:
+        return None
+
+    host = parsed.hostname or ""
+    if not (host.endswith("huggingface.co") or host == "hf.co"):
+        return None
+
+    parts = [part for part in parsed.path.split("/") if part]
+    if not parts:
+        return None
+
+    # Accept both https://huggingface.co/{org}/{repo} and
+    # https://huggingface.co/models/{org}/{repo}.
+    if parts[0] in {"models", "datasets"}:
+        parts = parts[1:]
+    if len(parts) == 1:
+        return parts[0]
+    if len(parts) < 2:
+        return None
+
+    return f"{parts[0]}/{parts[1]}"
+
+
 def _parse_ref(raw_model: str) -> tuple[str, str]:
     normalized = _coerce_model_id(raw_model)
+    normalized_url_model = _normalize_url_model_id(normalized)
+    if normalized_url_model:
+        return "hf", normalized_url_model
+
     if ":" in normalized:
         provider, model_id = normalized.split(":", 1)
         return provider.strip().lower(), model_id.strip()
+    if normalized.lower().endswith(".gguf") and "/" in normalized and not normalized.startswith(("http:", "https:")):
+        return "gguf", normalized
     if normalized.lower().endswith(".gguf"):
         return "gguf", normalized
     return "hf", normalized
@@ -219,4 +254,3 @@ class ModelHub:
             "timestamp_utc": datetime.now(timezone.utc).isoformat(),
             "models": [m.to_dict() for m in installed],
         }
-

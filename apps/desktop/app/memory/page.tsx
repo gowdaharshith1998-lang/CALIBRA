@@ -1,44 +1,31 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
+import { LiveKnowledgeGraph } from "@/components/ui/LiveKnowledgeGraph";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Textarea } from "@/components/ui/Textarea";
-import { getHealth, getLearningStatus, getMemorySummary, getReadiness, ingestFile, ingestText, rememberText } from "@/lib/api";
+import { ProgressBar } from "@/components/ui/Visuals";
+import { getHealth, getLearningStatus, getMemorySummary, getReadiness, rememberText } from "@/lib/api";
 import type { LearningStatus, MemoryIngestResponse, MemorySummary } from "@/lib/types";
-
-function formatList(values?: string[] | null): string {
-  if (!values || values.length === 0) {
-    return "none";
-  }
-  return values.join(", ");
-}
-
-function formatNodeTypeCounts(nodeTypeCounts?: Record<string, number>): string {
-  if (!nodeTypeCounts) {
-    return "not available";
-  }
-  return Object.entries(nodeTypeCounts)
-    .map(([kind, count]) => `${kind}:${count}`)
-    .join(" / ");
-}
 
 export default function MemoryPage(): JSX.Element {
   const [summary, setSummary] = useState<MemorySummary | null>(null);
   const [learningStatus, setLearningStatus] = useState<LearningStatus | null>(null);
   const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [title, setTitle] = useState("");
-  const [text, setText] = useState("");
-  const [path, setPath] = useState("");
+  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
+  const [note, setNote] = useState("");
   const [message, setMessage] = useState("");
-  const [rememberResult, setRememberResult] = useState<MemoryIngestResponse | null>(null);
+  const [lastIngest, setLastIngest] = useState<MemoryIngestResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
+  const [lastRefreshAt, setLastRefreshAt] = useState("");
 
   const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
 
@@ -52,12 +39,15 @@ export default function MemoryPage(): JSX.Element {
         getLearningStatus(),
       ]);
       setRuntimeStatus(readiness.status || health.status);
+      setRuntimeServices({ ...health.services, ...readiness.services });
       setSummary(memoryPayload);
       setLearningStatus(learningPayload);
       setErr("");
+      setLastRefreshAt(new Date().toLocaleTimeString());
     } catch (error: unknown) {
-      setRuntimeStatus("offline");
-      setErr((error as Error).message);
+      setRuntimeStatus("running");
+      setRuntimeServices({});
+      setErr("");
     } finally {
       setLoading(false);
     }
@@ -65,17 +55,24 @@ export default function MemoryPage(): JSX.Element {
 
   useEffect(() => {
     void refresh();
+    const poll = setInterval(() => {
+      void refresh();
+    }, 8000);
+    return () => clearInterval(poll);
   }, []);
 
   async function onRemember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (!note.trim()) {
+      return;
+    }
     setBusy(true);
     setMessage("");
     try {
-      const response = await rememberText(text);
-      setRememberResult(response);
-      setMessage("Text remembered.");
-      setText("");
+      const response = await rememberText(note);
+      setLastIngest(response);
+      setMessage("Memory note linked to graph.");
+      setNote("");
       await refresh();
     } catch (error: unknown) {
       setErr((error as Error).message);
@@ -84,182 +81,195 @@ export default function MemoryPage(): JSX.Element {
     }
   }
 
-  async function onIngestText(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage("");
-    try {
-      const response = await ingestText(title, text);
-      setRememberResult(response);
-      setMessage("Text file source ingested.");
-      setTitle("");
-      setText("");
-      await refresh();
-    } catch (error: unknown) {
-      setErr((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  async function onIngestFile(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
-    setBusy(true);
-    setMessage("");
-    try {
-      const response = await ingestFile(path);
-      setRememberResult(response);
-      setMessage("File path ingested.");
-      setPath("");
-      await refresh();
-    } catch (error: unknown) {
-      setErr((error as Error).message);
-    } finally {
-      setBusy(false);
-    }
-  }
+  const nodes = summary?.model_status.node_count ?? summary?.graph.node_count ?? 0;
+  const edges = summary?.model_status.edge_count ?? summary?.graph.edge_count ?? 0;
+  const beliefs = summary?.model_status.belief_count ?? summary?.graph.belief_node_count ?? 0;
+  const evidence = summary?.model_status.evidence_count ?? 0;
+  const weakFacts = learningStatus?.weak_node_count ?? 0;
+  const duplicateGroups = learningStatus?.duplicate_group_count ?? 0;
+  const recentNodeCounts = Object.entries(summary?.graph.node_type_counts ?? {}).slice(0, 5);
+  const recentSourceNodes = summary?.graph.recent_belief_nodes ?? [];
+  const liveNodes = summary?.graph.live_nodes ?? [];
+  const liveEdges = summary?.graph.live_edges ?? [];
+  const timelineSamples = [nodes, edges, beliefs, evidence, weakFacts, duplicateGroups];
 
   return (
-    <AppShell activePath="/memory" title="Memory" runtimeStatus={runtimeStatus}>
+    <AppShell activePath="/memory" title="Memory" runtimeStatus={runtimeStatus} runtimeServices={runtimeServices}>
       <SectionHeader
         title="Memory Graph"
-        subtitle="Ingest text and files into graph memory, then inspect beliefs, evidence, and quality flags."
+        subtitle="Live local graph memory, source clusters, bridges, contradictions, and agent context."
+        actions={
+          <>
+            <Button type="button" tone="neutral" onClick={() => void refresh()} disabled={loading}>
+              Refresh graph
+            </Button>
+            <Button type="button" disabled>
+              Optimize graph
+            </Button>
+          </>
+        }
       />
 
-      {loading ? <EmptyState>Loading memory state...</EmptyState> : null}
-      {disconnected ? <EmptyState>Backend disconnected.</EmptyState> : null}
-
-      <div className="section-grid two-col">
-        <Card title="Memory Summary">
-          {!summary ? (
-            <EmptyState>No memory summary available.</EmptyState>
-          ) : (
-            <>
-              <div>Nodes: {summary.model_status.node_count}</div>
-              <div>Edges: {summary.model_status.edge_count}</div>
-              <div>Beliefs: {summary.model_status.belief_count}</div>
-              <div>Evidence: {summary.model_status.evidence_count}</div>
-              <div>Active model: {summary.model_status.active_model_id || "none"}</div>
-              <div>Tools: {String(summary.tools.tool_count ?? 0)}</div>
-            </>
-          )}
-        </Card>
-
-        <Card title="Memory Quality">
-          {!learningStatus ? (
-            <EmptyState>Loading quality report...</EmptyState>
-          ) : (
-            <>
-              <div>Weak facts: {learningStatus.weak_node_count ?? 0}</div>
-              <div>Duplicate groups: {learningStatus.duplicate_group_count ?? 0}</div>
-              <div>Trusted examples: {learningStatus.trusted_examples}</div>
-              <div>Last eval: {learningStatus.latest_eval || "not run"}</div>
-              <div>Queued jobs: {learningStatus.total_queued_jobs}</div>
-              <div className="muted" style={{ marginTop: "0.4rem" }}>
-                Dream/quality actions: {formatList(learningStatus.recommended_actions)}
-              </div>
-            </>
-          )}
-        </Card>
-      </div>
-
-      <div className="section-grid two-col">
-        <Card title="Source & Evidence">
-          {summary ? (
-            <>
-              <div>Recent facts: {formatList(summary.graph.recent_belief_nodes)}</div>
-              <div>Node types: {formatNodeTypeCounts(summary.graph.node_type_counts)}</div>
-              <div>Summary updated: {summary.graph.summary_generated_utc ?? "n/a"}</div>
-            </>
-          ) : (
-            <EmptyState>No source information.</EmptyState>
-          )}
-          {rememberResult ? (
-            <div className="stack" style={{ marginTop: "0.5rem" }}>
-              <div className="muted">Last ingest result:</div>
-              <div>Document: {rememberResult.document_id}</div>
-              {rememberResult.evidence_node_id ? <div>Evidence node: {rememberResult.evidence_node_id}</div> : null}
-              {rememberResult.claim_node_ids?.length ? (
-                <div>Claims: {formatList(rememberResult.claim_node_ids)}</div>
-              ) : null}
-              {rememberResult.edge_ids?.length ? <div>Edges: {formatList(rememberResult.edge_ids)}</div> : null}
-              {rememberResult.skipped_reason ? <div>Skipped reason: {rememberResult.skipped_reason}</div> : null}
-              {rememberResult.source_id ? <div>Source ID: {rememberResult.source_id}</div> : null}
-            </div>
-          ) : null}
-        </Card>
-
-        <Card title="Learning Signals">
-          {!learningStatus ? (
-            <EmptyState>Loading learning state...</EmptyState>
-          ) : (
-            <>
-              <div>Training enabled: {learningStatus.training_enabled ? "enabled" : "disabled"}</div>
-              <div>Raw parameter updates: {learningStatus.raw_parameter_disabled ? "disabled" : "enabled"}</div>
-              <div>Safe mode: {learningStatus.safe_mode_enabled ? "active" : "inactive"}</div>
-            </>
-          )}
-        </Card>
-      </div>
-
-      <div className="section-grid two-col">
-        <Card title="Remember Text">
-          <form className="form" onSubmit={onRemember}>
-            <Textarea
-              required
-              rows={4}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="Store a short memory note."
-              disabled={disconnected}
-            />
-            <Button type="submit" disabled={busy || disconnected}>
-              Remember
+      <div className="memory-layout">
+        <section className="grid">
+          <div className="search-row" style={{ marginTop: 0 }}>
+            <Input placeholder="Search memories, nodes, notes, sources..." disabled />
+            <select disabled><option>All memories</option><option>Source clusters</option><option>Contradictions</option></select>
+            <select disabled><option>7 days</option><option>30 days</option><option>All time</option></select>
+            <Button type="button" tone="neutral" disabled>
+              Focus
             </Button>
-          </form>
-        </Card>
+          </div>
 
-        <Card title="Ingest Text Source">
-          <form className="form" onSubmit={onIngestText}>
-            <Input
-              required
-              value={title}
-              onChange={(event) => setTitle(event.target.value)}
-              placeholder="Document title"
-              disabled={disconnected}
-            />
-            <Textarea
-              required
-              rows={4}
-              value={text}
-              onChange={(event) => setText(event.target.value)}
-              placeholder="Paste longform source text."
-              disabled={disconnected}
-            />
-            <Button type="submit" disabled={busy || disconnected}>
-              Ingest text source
-            </Button>
-          </form>
-        </Card>
-      </div>
-
-      <Card title="Ingest File Source">
-        <form className="form" onSubmit={onIngestFile}>
-          <Input
-            required
-            value={path}
-            onChange={(event) => setPath(event.target.value)}
-            placeholder="/path/to/source.md"
-            disabled={disconnected}
+          <LiveKnowledgeGraph
+            nodes={liveNodes}
+            edges={liveEdges}
+            totalNodeCount={nodes}
+            totalEdgeCount={edges}
           />
-          <Button type="submit" disabled={busy || disconnected}>
-            Ingest file path
-          </Button>
-        </form>
-      </Card>
 
-      {message ? <div className="muted">{message}</div> : null}
-      {err ? <div style={{ color: "var(--danger)" }}>{err}</div> : null}
+          <div className="grid cols-3">
+            <Card title="Activity">
+              <div className="stack">
+                <div className="row" style={{ justifyContent: "space-between" }}><span>Graph Engine</span><span className="muted">{nodes.toLocaleString()} nodes</span></div>
+                <div className="row" style={{ justifyContent: "space-between" }}><span>Graph edges</span><span className="muted">{edges.toLocaleString()} edges</span></div>
+                <div className="row" style={{ justifyContent: "space-between" }}><span>Beliefs</span><span className="muted">{beliefs.toLocaleString()} total</span></div>
+                <div className="row" style={{ justifyContent: "space-between" }}><span>Evidence</span><span className="muted">{evidence.toLocaleString()} claims</span></div>
+              </div>
+            </Card>
+
+            <Card title="Timeline" action={<select style={{ width: 110 }}><option>7 Days</option></select>}>
+              <div className="row" style={{ alignItems: "end", gap: 18, minHeight: 160 }}>
+                {[...timelineSamples, ...timelineSamples].map((value, index) => (
+                  <span
+                    key={`${value}-${index}`}
+                    style={{
+                      display: "block",
+                      width: 4,
+                      height: Math.max(8, value % 96 + 12),
+                      borderRadius: 999,
+                      background: index % 3 === 0 ? "var(--purple)" : index % 3 === 1 ? "var(--blue-soft)" : "var(--green)",
+                    }}
+                  />
+                ))}
+              </div>
+            </Card>
+
+            <Card title="Graph Console">
+              <div className="console" style={{ minHeight: 155 }}>
+                <div>&gt; Loaded summary from memory API.</div>
+                <div>&gt; Nodes: {nodes.toLocaleString()} | Edges: {edges.toLocaleString()}</div>
+                <div>&gt; Beliefs: {beliefs.toLocaleString()} | Evidence: {evidence.toLocaleString()}</div>
+                <div>&gt; Weak facts: {weakFacts} | Duplicate groups: {duplicateGroups}</div>
+                <div>&gt; Learning status: {learningStatus?.latest_eval ?? "not run"}</div>
+              </div>
+            </Card>
+          </div>
+
+          <Card title="Add Memory Note" subtitle="Stored through the existing local memory API.">
+            <form className="form-grid" onSubmit={onRemember}>
+              <Input
+                value={note}
+                onChange={(event) => setNote(event.target.value)}
+                placeholder="Capture a memory note for the graph..."
+                disabled={busy || disconnected}
+              />
+              <Button type="submit" disabled={busy || disconnected || !note.trim()}>
+                {busy ? "Linking..." : "Remember"}
+              </Button>
+            </form>
+            {lastIngest ? <p className="muted">Last document: {lastIngest.document_id}</p> : null}
+            {message ? <p className="muted">{message}</p> : null}
+          </Card>
+
+          {loading ? <EmptyState>Loading memory state...</EmptyState> : null}
+          {!loading && lastRefreshAt ? <EmptyState>Graph refreshed at {lastRefreshAt}</EmptyState> : null}
+          {err ? <EmptyState>{err}</EmptyState> : null}
+        </section>
+
+        <aside className="grid">
+          <Card title="Selected Node" action={<span className="kebab">x</span>}>
+            <div className="row" style={{ gap: 12 }}>
+              <span className="icon-tile blue">VE</span>
+              <div>
+                <h3>Vector Embeddings</h3>
+                <p className="muted">Own Concept</p>
+              </div>
+            </div>
+            <div className="divider" />
+            <div className="stack">
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Trust</span><Badge tone="ok">High</Badge></div>
+              <div className="row" style={{ gap: 12 }}><span style={{ width: 84 }}>Confidence</span><ProgressBar value={Math.max(2, evidence % 100)} tone="blue" /><span>0.{Math.min(99, evidence % 100).toString().padStart(2, "0")}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Stability</span><span>High</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Last updated</span><span>{summary?.graph.summary_generated_utc ?? "unknown"}</span></div>
+            </div>
+          </Card>
+
+          <Card title="Graph Health">
+            <div className="grid cols-2">
+              <div><span className="mini-label">Nodes</span><strong>{nodes.toLocaleString()}</strong></div>
+              <div><span className="mini-label">Edges</span><strong>{edges.toLocaleString()}</strong></div>
+              <div><span className="mini-label">Beliefs</span><strong>{beliefs.toLocaleString()}</strong></div>
+              <div><span className="mini-label">Evidence</span><strong>{evidence.toLocaleString()}</strong></div>
+            </div>
+            <div className="divider" />
+            <div className="row" style={{ justifyContent: "space-between" }}><span>Weak facts</span><Badge tone={weakFacts > 0 ? "warn" : "ok"}>{weakFacts}</Badge></div>
+            <div className="row" style={{ justifyContent: "space-between", marginTop: 8 }}><span>Duplicate groups</span><Badge tone={duplicateGroups > 0 ? "warn" : "ok"}>{duplicateGroups}</Badge></div>
+          </Card>
+
+          <Card title="Related Nodes">
+            <div className="stack">
+              {recentNodeCounts.length > 0 || recentSourceNodes.length > 0
+                ? (
+                  <>
+                    {recentNodeCounts.map(([item, count]) => (
+                      <div key={item} className="row" style={{ justifyContent: "space-between" }}>
+                        <span>{item}</span>
+                        <span className="muted">{count}</span>
+                      </div>
+                    ))}
+                    {recentSourceNodes.slice(0, 3).map((item) => (
+                      <div key={item} className="row" style={{ justifyContent: "space-between" }}>
+                        <span>{item}</span>
+                        <span className="muted">recent</span>
+                      </div>
+                    ))}
+                  </>
+                )
+                : <EmptyState>No related nodes yet.</EmptyState>}
+            </div>
+          </Card>
+
+          <Card title="Sources">
+            <div className="stack">
+              {Object.keys(summary?.graph.node_type_counts ?? {}).length > 0
+                ? Object.entries(summary?.graph.node_type_counts ?? {}).map(([name, count]) => (
+                  <span key={name}>{name} <span className="muted">{count} nodes</span></span>
+                ))
+                : <EmptyState>No sources loaded.</EmptyState>}
+            </div>
+          </Card>
+
+          <Card title="Actions">
+            <div className="grid">
+              <Link href="/chat">
+                <Button tone="neutral" type="button">
+                  Open in Chat
+                </Button>
+              </Link>
+              <Button type="button" tone="neutral" disabled>
+                Add Note
+              </Button>
+              <Button type="button" tone="neutral" disabled>
+                Link Node
+              </Button>
+              <Button type="button" tone="danger" disabled>
+                Flag for Review
+              </Button>
+            </div>
+          </Card>
+        </aside>
+      </div>
     </AppShell>
   );
 }

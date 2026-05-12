@@ -10,6 +10,8 @@ from uuid import uuid4
 
 from brain.life import LifeRuntime
 from brain.model_hub import ModelHub
+from brain.model_hub.model_manifest import LocalModelManifest
+from brain.models import ModelProfile
 from brain.skill_runtime import SkillLoader
 from brain.skill_runtime.skill_loader import _SkillLike
 
@@ -34,6 +36,31 @@ def _default_skillset() -> tuple[_SkillLike, ...]:
             description="Surface weak facts and uncertainty before answer.",
             markdown="# Memory quality check",
         ),
+    )
+
+
+def _to_runtime_model_profile(manifest: LocalModelManifest) -> ModelProfile:
+    has_local_path = bool(manifest.local_path and Path(manifest.local_path).exists())
+    if manifest.active:
+        status = "active"
+    elif manifest.status == "error":
+        status = "error"
+    elif has_local_path:
+        status = "available"
+    elif manifest.status == "downloaded":
+        status = "available"
+    else:
+        status = "unavailable"
+
+    return ModelProfile(
+        id=manifest.id,
+        name=manifest.name,
+        provider=manifest.provider,
+        model_id=manifest.model_id,
+        path=manifest.local_path or "",
+        size_label=manifest.size_label,
+        capabilities=manifest.capabilities,
+        status=status,
     )
 
 
@@ -107,15 +134,21 @@ class LocalApiRuntime:
             runtime.installed_skill_by_id[skill.id] = skill
         return runtime
 
-    def sync_active_model(self) -> None:
+    def _sync_active_model_with_runtime(self) -> None:
         active = next((item for item in self.model_hub.catalog() if item.active), None)
         if active is None:
             return
+
+        profile = _to_runtime_model_profile(active)
         manager = self.life_runtime.model_manager
+        manager.register_model(profile)
+
+        if active.active and (manager.get_active() is None or manager.get_active().id != active.id):
+            manager.set_active(active.id)
+
+    def sync_active_model(self) -> None:
         try:
-            if manager.get(active.id):
-                if manager.get_active() is None or manager.get_active().id != active.id:
-                    manager.set_active(active.id)
+            self._sync_active_model_with_runtime()
         except Exception:
             # Existing runtime model manager is intentionally best-effort.
             pass
@@ -156,14 +189,8 @@ def load_runtime(root: Path | str | None = None, *, model_cache_path: Path | str
 
 def sync_runtime_model_state(runtime: LocalApiRuntime) -> None:
     """Best-effort refresh of life runtime active-model state from model hub state."""
-    active = next((item for item in runtime.model_hub.catalog() if item.active), None)
-    if active is None:
-        return
-    manager = runtime.life_runtime.model_manager
     try:
-        existing = manager.get(active.id)
-        if manager.get_active() is None or manager.get_active().id != active.id:
-            manager.set_active(active.id)
+        runtime._sync_active_model_with_runtime()
     except Exception:
         # The simplified API should never fail application startup on sync issues.
         pass

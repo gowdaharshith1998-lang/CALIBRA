@@ -52,6 +52,28 @@ export interface MemorySummary {
     summary_generated_utc?: string;
     node_count?: number;
     edge_count?: number;
+    live_node_count?: number;
+    live_edge_count?: number;
+    live_nodes?: {
+      id: string;
+      node_type: string;
+      text: string;
+      confidence: number;
+      trust: number;
+      phase: number;
+      updated_at_utc?: string;
+      created_at_utc?: string;
+      source_count?: number;
+    }[];
+    live_edges?: {
+      id: string;
+      source_id: string;
+      target_id: string;
+      edge_type: string;
+      weight: number;
+      confidence: number;
+      created_at_utc?: string;
+    }[];
     node_type_counts?: Record<string, number>;
     belief_node_count?: number;
     recent_belief_count?: number;
