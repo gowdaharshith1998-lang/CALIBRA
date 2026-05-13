@@ -153,12 +153,34 @@ jobs:
     permissions:
       contents: write
     steps:
+      - uses: actions/checkout@v4
+
+      - uses: astral-sh/setup-uv@v3
+
+      - name: Build release wheel
+        run: uv build
+
       - uses: actions/download-artifact@v4
         with:
           path: artifacts
 
+      - name: Collect release assets
+        shell: bash
+        run: |
+          mkdir -p release-assets
+          find artifacts -type f \( \
+            -name "*.AppImage" -o \
+            -name "*.deb" -o \
+            -name "*.dmg" -o \
+            -name "*.exe" -o \
+            -name "*.msi" -o \
+            -name "*.rpm" \
+          \) -exec cp {} release-assets/ \;
+          cp dist/*.whl release-assets/
+          ls -lh release-assets
+
       - uses: softprops/action-gh-release@v2
         with:
           draft: true
-          files: artifacts/**/*
+          files: release-assets/*
           generate_release_notes: true
