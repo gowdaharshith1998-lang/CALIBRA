@@ -1,0 +1,169 @@
+name: Build Calibra
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  CALIBRA_VERSION: "0.1.0"
+  OLLAMA_VERSION: "v0.23.3"
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-22.04
+            target: x86_64-unknown-linux-gnu
+            pyapp_bin: pyapp
+            launcher_name: calibra-launcher-x86_64-unknown-linux-gnu
+            ollama_name: ollama-x86_64-unknown-linux-gnu
+          - os: macos-14
+            target: aarch64-apple-darwin
+            pyapp_bin: pyapp
+            launcher_name: calibra-launcher-aarch64-apple-darwin
+            ollama_name: ollama-aarch64-apple-darwin
+          - os: macos-13
+            target: x86_64-apple-darwin
+            pyapp_bin: pyapp
+            launcher_name: calibra-launcher-x86_64-apple-darwin
+            ollama_name: ollama-x86_64-apple-darwin
+          - os: windows-2022
+            target: x86_64-pc-windows-msvc
+            pyapp_bin: pyapp.exe
+            launcher_name: calibra-launcher-x86_64-pc-windows-msvc.exe
+            ollama_name: ollama-x86_64-pc-windows-msvc.exe
+
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.target }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - uses: astral-sh/setup-uv@v3
+
+      - name: Install Linux Tauri prerequisites
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            patchelf \
+            zstd
+
+      - name: Build desktop frontend
+        shell: bash
+        run: |
+          cd apps/desktop
+          npm ci
+          npm run build
+
+      - name: Refresh packaged frontend
+        shell: bash
+        run: |
+          rm -rf brain/local_api/frontend
+          mkdir -p brain/local_api
+          cp -R apps/desktop/out brain/local_api/frontend
+
+      - name: Build Calibra wheel
+        shell: bash
+        run: uv build
+
+      - name: Build PyApp launcher
+        shell: bash
+        run: |
+          git clone https://github.com/ofek/pyapp "$RUNNER_TEMP/pyapp"
+          cp "dist/calibra-${CALIBRA_VERSION}-py3-none-any.whl" "$RUNNER_TEMP/pyapp/"
+          cd "$RUNNER_TEMP/pyapp"
+          export PYAPP_PROJECT_PATH="./calibra-${CALIBRA_VERSION}-py3-none-any.whl"
+          export PYAPP_EXEC_SPEC="brain.cli:main"
+          export PYAPP_PYTHON_VERSION="3.12"
+          export PYAPP_FULL_ISOLATION="1"
+          export PYAPP_PASS_LOCATION="1"
+          cargo build --release --target "${{ matrix.target }}"
+          mkdir -p "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries"
+          cp "target/${{ matrix.target }}/release/${{ matrix.pyapp_bin }}" \
+            "$GITHUB_WORKSPACE/apps/desktop-tauri/src-tauri/binaries/${{ matrix.launcher_name }}"
+
+      - name: Download Ollama binary (Linux)
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ollama" apps/desktop-tauri/src-tauri/binaries
+          curl -fsSL \
+            "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/ollama-linux-amd64.tar.zst" \
+            -o "$RUNNER_TEMP/ollama/ollama-linux-amd64.tar.zst"
+          tar --use-compress-program=unzstd -xf "$RUNNER_TEMP/ollama/ollama-linux-amd64.tar.zst" -C "$RUNNER_TEMP/ollama"
+          OLLAMA_BIN="$(find "$RUNNER_TEMP/ollama" -type f -name ollama -perm -111 | head -n 1)"
+          test -n "$OLLAMA_BIN"
+          cp "$OLLAMA_BIN" "apps/desktop-tauri/src-tauri/binaries/${{ matrix.ollama_name }}"
+          chmod +x "apps/desktop-tauri/src-tauri/binaries/${{ matrix.ollama_name }}"
+
+      - name: Download Ollama binary (macOS)
+        if: runner.os == 'macOS'
+        shell: bash
+        run: |
+          mkdir -p "$RUNNER_TEMP/ollama" apps/desktop-tauri/src-tauri/binaries
+          curl -fsSL \
+            "https://github.com/ollama/ollama/releases/download/${OLLAMA_VERSION}/ollama-darwin.tgz" \
+            -o "$RUNNER_TEMP/ollama/ollama-darwin.tgz"
+          tar -xzf "$RUNNER_TEMP/ollama/ollama-darwin.tgz" -C "$RUNNER_TEMP/ollama"
+          OLLAMA_BIN="$(find "$RUNNER_TEMP/ollama" -type f -name ollama -perm -111 | head -n 1)"
+          test -n "$OLLAMA_BIN"
+          cp "$OLLAMA_BIN" "apps/desktop-tauri/src-tauri/binaries/${{ matrix.ollama_name }}"
+          chmod +x "apps/desktop-tauri/src-tauri/binaries/${{ matrix.ollama_name }}"
+
+      - name: Download Ollama binary (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path "$env:RUNNER_TEMP\\ollama" | Out-Null
+          New-Item -ItemType Directory -Force -Path "apps\\desktop-tauri\\src-tauri\\binaries" | Out-Null
+          Invoke-WebRequest `
+            -Uri "https://github.com/ollama/ollama/releases/download/$env:OLLAMA_VERSION/ollama-windows-amd64.zip" `
+            -OutFile "$env:RUNNER_TEMP\\ollama\\ollama-windows-amd64.zip"
+          Expand-Archive "$env:RUNNER_TEMP\\ollama\\ollama-windows-amd64.zip" "$env:RUNNER_TEMP\\ollama\\expanded"
+          $ollama = Get-ChildItem "$env:RUNNER_TEMP\\ollama\\expanded" -Recurse -Filter "ollama.exe" | Select-Object -First 1
+          if (-not $ollama) { throw "ollama.exe not found in archive" }
+          Copy-Item $ollama.FullName "apps\\desktop-tauri\\src-tauri\\binaries\\${{ matrix.ollama_name }}"
+
+      - name: Build Tauri app
+        shell: bash
+        run: |
+          cd apps/desktop-tauri
+          npm ci
+          npm run tauri build -- --target "${{ matrix.target }}"
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: calibra-${{ matrix.target }}
+          path: apps/desktop-tauri/src-tauri/target/${{ matrix.target }}/release/bundle/
+
+  release:
+    needs: build
+    runs-on: ubuntu-22.04
+    if: startsWith(github.ref, 'refs/tags/v')
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          draft: true
+          files: artifacts/**/*
+          generate_release_notes: true
