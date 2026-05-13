@@ -1,58 +1,148 @@
-"""Top-level command-line entrypoint for local Calibra runtime."""
+"""Canonical command-line entry point for the Calibra desktop runtime."""
 
 from __future__ import annotations
 
 import argparse
+from argparse import Namespace
 from pathlib import Path
+from threading import Timer
+import webbrowser
 
-from brain.desktop_runtime import ServiceConfig, serve, status, stop
+import uvicorn
+
+from brain.desktop_runtime.port_manager import pick_port
+from brain.local_api.server import build_app
+
+
+def parse_args(argv: list[str] | None = None) -> Namespace:
+    parser = argparse.ArgumentParser(prog="calibra")
+    parser.add_argument("--host", default="127.0.0.1", help="Host interface for the local API")
+    parser.add_argument("--port", type=int, default=7000, help="Preferred local API port")
+    parser.add_argument("--no-browser", action="store_true", help="Do not open a browser after startup")
+    parser.add_argument("--log-level", default="info", choices=("critical", "error", "warning", "info", "debug", "trace"))
+    parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--model-cache-path", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--chat", action="store_true", help=argparse.SUPPRESS)
+    return parser.parse_args(argv)
+
+
+def _browser_host(host: str) -> str:
+    if host in {"0.0.0.0", "::"}:
+        return "localhost"
+    return host
+
+
+def schedule_browser_open(host: str, port: int, *, delay_s: float = 0.8) -> None:
+    url = f"http://{_browser_host(host)}:{port}"
+    timer = Timer(delay_s, lambda: webbrowser.open(url))
+    timer.daemon = True
+    timer.start()
+
+
+def run_server(args: Namespace, port: int) -> int:
+    app = build_app(root=args.root, model_cache_path=args.model_cache_path, local_only=True)
+    config = uvicorn.Config(app, host=args.host, port=port, log_level=args.log_level)
+    server = uvicorn.Server(config)
+    server.run()
+    return 0
+
+
+def run_chat_loop() -> int:
+    from brain.connectors import Calibra
+
+    brain = Calibra.local(
+        vault_path="/tmp/calibra_chat_vault",
+        use_local_model=True,
+    )
+
+    def graph_status() -> str:
+        graph = brain.runtime.graph
+        nodes = graph.all_nodes()
+        edges = graph.all_edges()
+        beliefs = [node for node in nodes if getattr(node, "node_type", "") == "belief"]
+        evidence = [node for node in nodes if getattr(node, "node_type", "") == "evidence"]
+        return (
+            f"graph nodes={len(nodes)}, edges={len(edges)}, "
+            f"beliefs={len(beliefs)}, evidence={len(evidence)}"
+        )
+
+    print("Calibra SmolLM2 chat is ready.")
+    print("Commands:")
+    print("  /help")
+    print("  /status")
+    print("  /remember your text")
+    print("  /context your question")
+    print("  /exit\n")
+
+    while True:
+        try:
+            user = input("you> ").strip()
+        except (EOFError, KeyboardInterrupt):
+            print("\ncalibra> saved. bye")
+            brain.save()
+            return 0
+
+        if not user:
+            continue
+
+        if user in {"/exit", "exit", "quit"}:
+            brain.save()
+            print("calibra> saved. bye")
+            return 0
+
+        if user == "/help":
+            print("calibra> I can chat through SmolLM2, remember facts, show graph status, and show context packets.")
+            print("calibra> Try: /remember Calibra uses SmolLM2 locally with graph memory.")
+            print("calibra> Then: what does Calibra use locally?")
+            continue
+
+        if user == "/status" or "graph" in user.lower():
+            print("calibra>", graph_status())
+            continue
+
+        if user.startswith("/remember "):
+            text = user.replace("/remember ", "", 1).strip()
+            if not text:
+                print("calibra> give me text to remember")
+                continue
+            brain.remember(
+                text,
+                source_type="manual_chat",
+                storage_mode="local_only",
+            )
+            brain.save()
+            print("calibra> remembered")
+            print("calibra>", graph_status())
+            continue
+
+        if user.startswith("/context "):
+            question = user.replace("/context ", "", 1).strip()
+            packet = brain.context(question)
+            print(packet.to_prompt())
+            continue
+
+        if user.lower() in {"hi", "hello", "hey"}:
+            print("calibra> hi - I am Calibra running with SmolLM2 and graph memory. Use /remember to teach me facts.")
+            continue
+
+        response = brain.ask(user)
+        answer = getattr(response, "answer", str(response)).strip()
+
+        if answer.startswith("CALIBRA CONTEXT PACKET"):
+            print("calibra> I do not have enough stored graph memory to answer that yet. Use /remember to add facts.")
+        else:
+            print("calibra>", answer)
 
 
 def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(prog="calibra")
-    parser.add_argument(
-        "--root",
-        type=Path,
-        default=None,
-        dest="global_root",
-        metavar="PATH",
-        help="Runtime state root directory",
-    )
-    sub = parser.add_subparsers(dest="command", required=True)
-    run_cmd = sub.add_parser("serve", help="Start local API service")
-    run_cmd.add_argument("--root", type=Path, default=None, help="Runtime state root directory")
-    run_cmd.add_argument("--host", default="127.0.0.1")
-    run_cmd.add_argument("--port", type=int, default=8765)
-    run_cmd.add_argument("--model-cache-path", type=Path, default=None)
-    run_cmd.add_argument("--public", action="store_true", help="Disable local-only network guard")
-    run_cmd.add_argument("--dry-run", action="store_true", help="Write runtime metadata without launching process")
+    args = parse_args(argv)
+    if args.chat:
+        return run_chat_loop()
 
-    stop_cmd = sub.add_parser("stop", help="Stop local API service")
-    stop_cmd.add_argument("--root", type=Path, default=None, help="Runtime state root directory")
-    status_cmd = sub.add_parser("status", help="Check local API service status")
-    status_cmd.add_argument("--root", type=Path, default=None, help="Runtime state root directory")
-
-    args = parser.parse_args(argv)
-    root = args.root or args.global_root or Path.home() / ".calibra" / "desktop_runtime"
-    cfg = ServiceConfig(
-        host=getattr(args, "host", "127.0.0.1"),
-        preferred_port=getattr(args, "port", 8765),
-        runtime_root=root,
-        model_cache_path=str(getattr(args, "model_cache_path", None)) if getattr(args, "model_cache_path", None) else None,
-        local_only=not getattr(args, "public", False),
-        dry_run=getattr(args, "dry_run", False),
-    )
-
-    if args.command == "serve":
-        print(serve(config=cfg, dry_run=cfg.dry_run))
-        return 0
-    if args.command == "stop":
-        print({"status": "stopped" if stop(config=cfg) else "not_running"})
-        return 0
-    if args.command == "status":
-        print(status(config=cfg))
-        return 0
-    return 2
+    port = pick_port(args.port, host=args.host)
+    if not args.no_browser:
+        schedule_browser_open(args.host, port)
+    return run_server(args, port)
 
 
 if __name__ == "__main__":

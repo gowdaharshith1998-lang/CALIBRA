@@ -1,15 +1,73 @@
 [build-system]
-requires = ["setuptools>=68", "wheel"]
+requires = ["setuptools>=77", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "calibra"
 version = "0.1.0"
-description = "Calibra working memory layer + OMNIX sidecar"
-requires-python = ">=3.10"
+description = "Local Bayesian belief substrate and desktop runtime for LLMs"
+readme = "README.md"
+requires-python = ">=3.12"
+license = "Apache-2.0"
+authors = [{ name = "Calibra contributors" }]
+keywords = ["llm", "memory", "bayesian", "desktop", "local-first"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
+  "Programming Language :: Python :: 3.14",
+]
+dependencies = [
+  "fastapi>=0.115",
+  "huggingface-hub>=0.23",
+  "numpy>=1.26",
+  "psutil>=5.9",
+  "pydantic>=2.7",
+  "uvicorn[standard]>=0.30",
+]
+
+[project.optional-dependencies]
+benchmarks = [
+  "datasets>=2.20",
+]
+dev = [
+  "httpx>=0.27",
+  "pytest>=8.2",
+]
+hf = [
+  "sentence-transformers>=3.0",
+  "torch>=2.3",
+  "transformers>=4.49",
+]
+mcp = [
+  "mcp>=1.0",
+]
+topology = [
+  "gudhi>=3.10",
+]
+all = [
+  "calibra[benchmarks,dev,hf,mcp,topology]",
+]
 
 [project.scripts]
-omnix = "omnix.cli:main"
+calibra = "brain.cli:main"
+
+[project.urls]
+Repository = "https://github.com/gowdaharshith1998-lang/CALIBRA"
+Issues = "https://github.com/gowdaharshith1998-lang/CALIBRA/issues"
+
+[tool.setuptools.packages.find]
+include = ["brain*", "omnix*"]
+exclude = ["*.tests", "*.tests.*", "benchmarks*", "brain.tests*", "omnix.tests*"]
+namespaces = false
 
 [tool.setuptools]
-packages = ["omnix"]
+py-modules = ["calibra_auto"]
+
+[tool.setuptools.package-data]
+"brain.local_api" = ["frontend/**/*"]
+
+[tool.uv]
+package = true

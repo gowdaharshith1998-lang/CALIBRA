@@ -39,7 +39,10 @@ def _include_api_routers(app: FastAPI) -> None:
 
 
 def _default_frontend_dist() -> Path:
-    return Path(__file__).resolve().parents[2] / "apps" / "desktop" / "out"
+    repo_frontend = Path(__file__).resolve().parents[2] / "apps" / "desktop" / "out"
+    if repo_frontend.exists():
+        return repo_frontend
+    return Path(__file__).resolve().parent / "frontend"
 
 
 def _mount_frontend(app: FastAPI, frontend_dist: Path | str | None) -> None:
