@@ -4,7 +4,7 @@
   "version": "0.1.0",
   "identifier": "com.calibra.desktop",
   "bundle": {
-    "icon": ["icons/icon.svg"],
+    "icon": ["icons/icon.png"],
     "active": true,
     "targets": "all",
     "externalBin": ["binaries/calibra-launcher", "binaries/ollama"]
