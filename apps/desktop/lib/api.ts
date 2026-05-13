@@ -6,6 +6,7 @@ import type {
   LearningEvalResponse,
   LearningStatus,
   MemorySummary,
+  MemoryDetail,
   MemoryIngestResponse,
   ModelSummary,
   ModelsPayload,
@@ -141,6 +142,10 @@ export function ingestFile(path: string): Promise<MemoryIngestResponse> {
 
 export function getMemorySummary(): Promise<MemorySummary> {
   return requestJson<MemorySummary>("/memory/summary");
+}
+
+export function getMemoryDetail(memoryId: string): Promise<MemoryDetail> {
+  return requestJson<MemoryDetail>(`/memory/${encodeURIComponent(memoryId)}`);
 }
 
 export function listSkills(): Promise<SkillResponse> {

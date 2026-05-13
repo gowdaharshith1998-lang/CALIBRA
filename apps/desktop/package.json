@@ -1,7 +1,7 @@
 {
   "name": "calibra-desktop",
   "private": true,
-  "version": "0.1.0",
+  "version": "0.1.2",
   "scripts": {
     "dev": "next dev -p 3000",
     "dev:desktop": "next dev -p 3000",
@@ -11,18 +11,18 @@
     "lint": "next lint"
   },
   "dependencies": {
+    "@cosmograph/cosmos": "^1.6.1",
+    "@cosmograph/react": "^2.3.2",
     "lucide-react": "^1.14.0",
     "next": "14.2.5",
     "react": "18.3.1",
-    "react-dom": "18.3.1",
-    "three": "^0.184.0"
+    "react-dom": "18.3.1"
   },
   "devDependencies": {
     "@playwright/test": "^1.60.0",
     "@types/node": "^20",
     "@types/react": "^18",
     "@types/react-dom": "^18",
-    "@types/three": "^0.184.1",
     "eslint": "^8",
     "eslint-config-next": "14.2.5",
     "postcss": "^8",

@@ -1,6 +1,6 @@
 [package]
 name = "calibra-desktop"
-version = "0.1.1"
+version = "0.1.2"
 description = "Calibra desktop shell"
 authors = ["Calibra"]
 edition = "2021"
@@ -12,4 +12,6 @@ tauri-build = { version = "2" }
 anyhow = "1"
 sysinfo = "0.33"
 tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
 tauri-plugin-shell = "2"
+tauri-plugin-updater = "2"

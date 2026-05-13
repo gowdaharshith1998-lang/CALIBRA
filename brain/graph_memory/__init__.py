@@ -6,6 +6,12 @@ from .graph import InMemoryGraphMemory
 from .traversal import GraphTraversal, TraversalResult
 from .quantum_traversal import QuantumGraphTraversal, QuantumTraversalResult
 
+
+async def snapshot(graph: InMemoryGraphMemory) -> dict:
+    from brain.heartbeat.runtime import snapshot as _snapshot
+
+    return await _snapshot(graph)
+
 __all__ = [
     "EdgeType",
     "GraphEdge",
@@ -16,4 +22,5 @@ __all__ = [
     "TraversalResult",
     "QuantumGraphTraversal",
     "QuantumTraversalResult",
+    "snapshot",
 ]

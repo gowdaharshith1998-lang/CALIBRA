@@ -15,8 +15,10 @@ from .deps import ensure_local_client
 from .routes_chat import router as chat_router
 from .routes_health import router as health_router
 from .routes_memory import router as memory_router
+from .routes_memory_stream import router as memory_stream_router
 from .routes_models import router as model_router
 from .state import LocalApiRuntime, load_runtime
+from brain.heartbeat.runtime import Heartbeat
 
 
 def _include_api_routers(app: FastAPI) -> None:
@@ -24,6 +26,7 @@ def _include_api_routers(app: FastAPI) -> None:
     app.include_router(model_router)
     app.include_router(chat_router)
     app.include_router(memory_router)
+    app.include_router(memory_stream_router)
 
     from .routes_automation import router as automation_router
     from .routes_security import router as security_router
@@ -100,6 +103,8 @@ def _add_local_only_middleware(app: FastAPI, enabled: bool) -> None:
 def build_app(
     *,
     runtime: LocalApiRuntime | None = None,
+    heartbeat: Heartbeat | None = None,
+    heartbeat_enabled: bool = True,
     root: Path | str | None = None,
     model_cache_path: Path | str | None = None,
     frontend_dist: Path | str | None = None,
@@ -108,9 +113,23 @@ def build_app(
 ) -> FastAPI:
     app = FastAPI(title=title)
     app.state.runtime = runtime if runtime is not None else load_runtime(root=root, model_cache_path=model_cache_path)
+    app.state.heartbeat = heartbeat if heartbeat is not None else (
+        Heartbeat(graph_getter=lambda: app.state.runtime.life_runtime.graph) if heartbeat_enabled else None
+    )
     _add_local_only_middleware(app, local_only)
     _include_api_routers(app)
     _mount_frontend(app, frontend_dist)
+
+    @app.on_event("startup")
+    async def _start_heartbeat() -> None:
+        if app.state.heartbeat is not None:
+            app.state.heartbeat.start()
+
+    @app.on_event("shutdown")
+    async def _stop_heartbeat() -> None:
+        if app.state.heartbeat is not None:
+            app.state.heartbeat.stop()
+
     return app
 
 
@@ -130,12 +149,14 @@ def run(
     root: Path | str | None = None,
     model_cache_path: Path | str | None = None,
     local_only: bool = True,
+    heartbeat_enabled: bool = True,
 ) -> None:
     app = build_app(
         runtime=None,
         root=root,
         model_cache_path=model_cache_path,
         local_only=local_only,
+        heartbeat_enabled=heartbeat_enabled,
     )
     uvicorn.run(app, host=host, port=port, log_level="info")
 
@@ -147,6 +168,7 @@ def serve_cli(argv: list[str] | None = None) -> int:
     parser.add_argument("--model-cache-path", type=Path, default=None)
     parser.add_argument("--root", type=Path, default=None)
     parser.add_argument("--public", action="store_true", help="Disable local-only network guard")
+    parser.add_argument("--no-heartbeat", action="store_true", help="Disable live memory heartbeat")
     args = parser.parse_args(argv)
 
     run(
@@ -155,6 +177,7 @@ def serve_cli(argv: list[str] | None = None) -> int:
         root=args.root,
         model_cache_path=args.model_cache_path,
         local_only=not args.public,
+        heartbeat_enabled=not args.no_heartbeat,
     )
     return 0
 

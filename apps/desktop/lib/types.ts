@@ -98,6 +98,40 @@ export interface MemoryIngestResponse {
   skipped_reason?: string | null;
 }
 
+export interface LiveMemoryNode {
+  id: string;
+  node_type: string;
+  text: string;
+  confidence: number;
+  trust: number;
+  phase: number;
+  knowledge_state: "KNOW" | "UNCERTAIN" | "UNKNOWN" | string;
+  activation: number;
+  staleness: number;
+  updated_at_utc?: string | null;
+  created_at_utc?: string | null;
+  source_count?: number;
+  metadata?: Record<string, unknown>;
+}
+
+export interface LiveMemoryEdge {
+  id: string;
+  source_id: string;
+  target_id: string;
+  edge_type: string;
+  weight: number;
+  effective_weight: number;
+  weight_fast: number;
+  weight_slow: number;
+  confidence: number;
+  created_at_utc?: string | null;
+  metadata?: Record<string, unknown>;
+}
+
+export interface MemoryDetail extends LiveMemoryNode {
+  found?: boolean;
+}
+
 export interface SkillPayload {
   id: string;
   name: string;

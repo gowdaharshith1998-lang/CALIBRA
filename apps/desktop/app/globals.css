@@ -437,6 +437,57 @@ textarea, .textarea { resize: vertical; }
   border-radius: var(--radius);
   background: radial-gradient(ellipse at center, rgba(23, 132, 255, 0.09), transparent 58%), #000;
 }
+.living-graph {
+  position: relative;
+  height: min(68vh, 720px);
+  min-height: 520px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #020305;
+}
+.cosmograph-canvas { width: 100%; height: 100%; }
+.stream-banner {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 9px 12px;
+  border: 1px solid rgba(244, 166, 42, 0.32);
+  border-radius: var(--radius);
+  color: var(--orange);
+  background: rgba(244, 166, 42, 0.08);
+}
+.memory-fallback {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  height: 100%;
+  overflow: auto;
+  padding: 16px;
+}
+.memory-fallback button, .memory-row-button {
+  display: grid;
+  gap: 4px;
+  width: 100%;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  padding: 10px;
+  color: var(--text);
+  background: rgba(8, 11, 17, 0.86);
+  text-align: left;
+  cursor: pointer;
+}
+.memory-fallback button {
+  grid-template-columns: 8px minmax(0, 1fr);
+  align-items: center;
+}
+.memory-fallback button span:first-child {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+.memory-fallback button small, .memory-row-button span { color: var(--muted); }
 .live-graph-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .graph-stats { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); color: var(--muted); font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
 .knowledge-graph svg { width: 100%; height: 100%; min-height: 616px; }
@@ -490,5 +541,6 @@ textarea, .textarea { resize: vertical; }
   .model-hero { grid-template-columns: 1fr; }
   .composer-card { margin-top: 24px; }
   .knowledge-graph { min-height: 420px; }
+  .living-graph { min-height: 420px; height: 58vh; }
   .knowledge-graph .graph-label { display: none; }
 }

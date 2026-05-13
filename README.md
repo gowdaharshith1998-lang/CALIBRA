@@ -14,6 +14,10 @@ Latest release: <https://github.com/gowdaharshith1998-lang/CALIBRA/releases/late
 
 The desktop app starts Ollama, pulls the small default model on first run, starts the local Calibra API, and opens the UI against `localhost`.
 
+v0.1.2 adds signed auto-updates from GitHub Releases using Tauri minisign artifacts. It does not require Apple or Microsoft signing certificates.
+
+The memory page is live: beliefs pulse, edges thicken, and replay/decay dynamics stream over the local WebSocket from the brain runtime.
+
 ## Developer Quick Start
 
 ```bash
@@ -32,7 +36,7 @@ Wheel path:
 
 ```bash
 uv build
-python -m pip install dist/calibra-0.1.1-py3-none-any.whl
+python -m pip install dist/calibra-0.1.2-py3-none-any.whl
 calibra
 ```
 
@@ -51,7 +55,8 @@ open http://localhost:7000
 - Windows v0.1 builds are unsigned. SmartScreen may require More info -> Run anyway.
 - First launch can take longer because PyApp bootstraps Python and Ollama pulls `smollm2:360m`.
 - The desktop runtime enforces default memory budgets: 1536 MB for Calibra and 3072 MB for app-owned Ollama.
-- Calibra binds to localhost only in v0.1. There is no telemetry, auth, cloud sync, or updater.
+- Calibra binds to localhost only in v0.1. There is no telemetry, auth, or cloud sync.
+- Auto-update checks only the GitHub Releases `latest.json` endpoint at startup.
 
 ## Architecture
 
@@ -70,6 +75,8 @@ Calibra desktop app
 ## Development Docs
 
 - [Desktop distribution notes](docs/DESKTOP_DISTRIBUTION.md)
+- [Auto-update](docs/AUTO_UPDATE.md)
+- [Memory graph](docs/MEMORY_GRAPH.md)
 - [Contributing](CONTRIBUTING.md)
 - [Changelog](CHANGELOG.md)
 

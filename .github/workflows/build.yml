@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 env:
-  CALIBRA_VERSION: "0.1.1"
+  CALIBRA_VERSION: "0.1.2"
   OLLAMA_VERSION: "v0.23.3"
 
 jobs:
@@ -135,6 +135,9 @@ jobs:
 
       - name: Build Tauri app
         shell: bash
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: |
           cd apps/desktop-tauri
           npm ci
@@ -170,14 +173,30 @@ jobs:
           mkdir -p release-assets
           find artifacts -type f \( \
             -name "*.AppImage" -o \
+            -name "*.AppImage.sig" -o \
             -name "*.deb" -o \
+            -name "*.deb.sig" -o \
             -name "*.dmg" -o \
+            -name "*.dmg.sig" -o \
+            -name "*.app.tar.gz" -o \
+            -name "*.app.tar.gz.sig" -o \
             -name "*.exe" -o \
+            -name "*.exe.sig" -o \
             -name "*.msi" -o \
+            -name "*.msi.sig" -o \
             -name "*.rpm" \
+            -o -name "*.rpm.sig" \
           \) -exec cp {} release-assets/ \;
           cp dist/*.whl release-assets/
           ls -lh release-assets
+
+      - name: Generate updater manifest
+        shell: bash
+        run: |
+          python scripts/generate_updater_manifest.py \
+            --assets-dir release-assets \
+            --version "${CALIBRA_VERSION}" \
+            --tag "${GITHUB_REF_NAME}"
 
       - uses: softprops/action-gh-release@v2
         with:

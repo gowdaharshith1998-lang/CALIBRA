@@ -35,6 +35,7 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     )
     parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--model-cache-path", type=Path, default=None, help=argparse.SUPPRESS)
+    parser.add_argument("--no-heartbeat", action="store_true", help="Disable live memory graph heartbeat")
     parser.add_argument("--chat", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
@@ -53,7 +54,12 @@ def schedule_browser_open(host: str, port: int, *, delay_s: float = 0.8) -> None
 
 
 def run_server(args: Namespace, port: int) -> int:
-    app = build_app(root=args.root, model_cache_path=args.model_cache_path, local_only=True)
+    app = build_app(
+        root=args.root,
+        model_cache_path=args.model_cache_path,
+        local_only=True,
+        heartbeat_enabled=not getattr(args, "no_heartbeat", False),
+    )
     config = uvicorn.Config(app, host=args.host, port=port, log_level=args.log_level)
     server = uvicorn.Server(config)
     watchdog = start_memory_watchdog(

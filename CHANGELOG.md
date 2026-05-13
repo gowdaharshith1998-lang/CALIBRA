@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.1.2
+
+- Enabled Tauri 2 auto-update checks against GitHub Releases with minisign updater artifacts and generated `latest.json`.
+- Added a 10Hz heartbeat daemon and `/ws/memory` stream for live memory graph snapshots and deltas.
+- Added Benna-Fusi fast/slow edge dynamics so graph links evolve instead of staying static.
+- Replaced the memory page with a Cosmograph-powered live graph plus a WebGL fallback memory list.
+- Known caveats: macOS Gatekeeper and Windows SmartScreen/UAC warnings remain until later code signing/notarization work; Linux AppImage updates depend on signed AppImage artifacts being present in the release.
+
 ## v0.1.1
 
 - Added a Calibra API memory watchdog with CLI flags for memory limit and check interval.

@@ -14,10 +14,12 @@ use std::{
 
 use sysinfo::{Pid, ProcessesToUpdate, System};
 use tauri::{AppHandle, RunEvent, WebviewUrl, WebviewWindowBuilder};
+use tauri_plugin_dialog::{DialogExt, MessageDialogButtons, MessageDialogKind};
 use tauri_plugin_shell::{
     process::{CommandChild, CommandEvent},
     ShellExt,
 };
+use tauri_plugin_updater::UpdaterExt;
 
 const CALIBRA_HOST: &str = "127.0.0.1";
 const CALIBRA_PORT: u16 = 7000;
@@ -192,6 +194,46 @@ fn start_memory_watchdog(
     });
 }
 
+fn spawn_update_check(app: AppHandle) {
+    tauri::async_runtime::spawn(async move {
+        match app.updater() {
+            Ok(updater) => match updater.check().await {
+                Ok(Some(update)) => {
+                    let notes = update.body.clone().unwrap_or_default();
+                    let message = if notes.trim().is_empty() {
+                        format!("Calibra {} is available. Install it now?", update.version)
+                    } else {
+                        format!(
+                            "Calibra {} is available.\n\n{}\n\nInstall it now?",
+                            update.version, notes
+                        )
+                    };
+                    let install = app
+                        .dialog()
+                        .message(message)
+                        .title("Calibra update available")
+                        .kind(MessageDialogKind::Info)
+                        .buttons(MessageDialogButtons::OkCancelCustom(
+                            "Install".into(),
+                            "Later".into(),
+                        ))
+                        .blocking_show();
+                    if install {
+                        if let Err(error) = update.download_and_install(|_, _| {}, || {}).await {
+                            eprintln!("Calibra updater install failed: {error}");
+                        } else {
+                            app.request_restart();
+                        }
+                    }
+                }
+                Ok(None) => {}
+                Err(error) => eprintln!("Calibra updater check failed: {error}"),
+            },
+            Err(error) => eprintln!("Calibra updater initialization failed: {error}"),
+        }
+    });
+}
+
 fn main() {
     let runtime_state = RuntimeState::default();
     let state_for_setup = runtime_state.clone();
@@ -204,7 +246,9 @@ fn main() {
     let ollama_for_exit = ollama_sidecar.clone();
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .setup(move |app| {
             let app_handle = app.handle().clone();
             if !ollama_health_ok() {
@@ -290,7 +334,7 @@ fn main() {
             });
 
             start_memory_watchdog(
-                app_handle,
+                app_handle.clone(),
                 state_for_setup.clone(),
                 vec![
                     (
@@ -303,6 +347,7 @@ fn main() {
             );
 
             wait_for_health().map_err(|message| anyhow::anyhow!(message))?;
+            spawn_update_check(app_handle);
 
             WebviewWindowBuilder::new(
                 app,

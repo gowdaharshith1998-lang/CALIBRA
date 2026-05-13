@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Depends
 
+from brain.heartbeat.runtime import node_snapshot
 from brain.product_api import build_memory_summary
 from .deps import runtime_dep
 from .schemas import MemoryIngestFileRequest, MemoryIngestTextRequest, MemoryRememberRequest
@@ -42,6 +43,16 @@ def remember(payload: MemoryRememberRequest, runtime: LocalApiRuntime = Depends(
         "edge_ids": result.edge_ids,
         "skipped_reason": result.skipped_reason,
     }
+
+
+@router.get("/{memory_id}")
+def memory_detail(memory_id: str, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+    node = runtime.life_runtime.graph.get_node(memory_id)
+    if node is None:
+        return {"id": memory_id, "found": False}
+    payload = node_snapshot(node)
+    payload["found"] = True
+    return payload
 
 
 @router.post("/ingest-text")
