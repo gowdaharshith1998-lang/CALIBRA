@@ -1,5 +1,7 @@
-import { redirect } from "next/navigation";
+"use client";
 
-export default function HomePage(): never {
-  redirect("/chat");
+import ChatPage from "./chat/page";
+
+export default function HomePage(): JSX.Element {
+  return <ChatPage />;
 }

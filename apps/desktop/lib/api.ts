@@ -17,7 +17,7 @@ import type {
   SkillResponse,
 } from "@/lib/types";
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_CALIBRA_API_URL || "http://127.0.0.1:8765";
+const API_BASE_URL = process.env.NEXT_PUBLIC_CALIBRA_API_URL || "";
 
 function toArray<T>(value: T | T[]): T[] {
   if (Array.isArray(value)) {

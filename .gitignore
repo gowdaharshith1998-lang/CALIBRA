@@ -52,3 +52,4 @@ apps/desktop/out/
 apps/desktop/.turbo/
 apps/desktop-tauri/src-tauri/target/
 apps/desktop-tauri/src-tauri/gen/
+.playwright-cli/

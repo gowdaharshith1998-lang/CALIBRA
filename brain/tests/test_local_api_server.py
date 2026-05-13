@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import types
+import inspect
 from pathlib import Path
 
 import pytest
@@ -11,7 +12,7 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from brain.local_api.deps import ensure_local_client
-from brain.local_api.server import app_factory, build_app
+from brain.local_api.server import app_factory, build_app, run
 from brain.local_api.state import LocalApiRuntime
 
 
@@ -41,6 +42,36 @@ def test_app_factory_alias_is_compatible(tmp_path: Path) -> None:
     assert isinstance(app, object)
     client = TestClient(app)
     assert client.get("/health").status_code == 200
+
+
+def test_build_app_serves_frontend_static_files_without_hiding_api(tmp_path: Path) -> None:
+    runtime = _build_runtime(tmp_path)
+    frontend_dist = tmp_path / "out"
+    frontend_dist.mkdir()
+    (frontend_dist / "index.html").write_text("<!doctype html><title>Calibra</title>", encoding="utf-8")
+    (frontend_dist / "chat.html").write_text("<!doctype html><h1>Chat</h1>", encoding="utf-8")
+
+    app = build_app(runtime=runtime, frontend_dist=frontend_dist, local_only=False)
+    client = TestClient(app)
+
+    index = client.get("/")
+    assert index.status_code == 200
+    assert "Calibra" in index.text
+
+    chat = client.get("/chat")
+    assert chat.status_code == 200
+    assert "Chat" in chat.text
+
+    favicon = client.get("/favicon.ico")
+    assert favicon.status_code == 204
+
+    health = client.get("/health")
+    assert health.status_code == 200
+    assert health.json()["status"] == "ok"
+
+
+def test_local_api_server_defaults_to_desktop_port() -> None:
+    assert inspect.signature(run).parameters["port"].default == 7000
 
 
 def _request_with_host(host: str, *, local_only: bool = True) -> Request:

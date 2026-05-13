@@ -6,7 +6,8 @@ import argparse
 from pathlib import Path
 from typing import Any
 
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
+from fastapi.responses import FileResponse, Response
 from typing import Callable
 import uvicorn
 
@@ -37,6 +38,51 @@ def _include_api_routers(app: FastAPI) -> None:
     app.include_router(skill_router)
 
 
+def _default_frontend_dist() -> Path:
+    return Path(__file__).resolve().parents[2] / "apps" / "desktop" / "out"
+
+
+def _mount_frontend(app: FastAPI, frontend_dist: Path | str | None) -> None:
+    if frontend_dist is None:
+        frontend_dist = _default_frontend_dist()
+
+    frontend_path = Path(frontend_dist)
+    if not frontend_path.exists():
+        return
+
+    frontend_root = frontend_path.resolve()
+
+    def _safe_file(path: Path) -> Path | None:
+        try:
+            resolved = path.resolve()
+            resolved.relative_to(frontend_root)
+        except ValueError:
+            return None
+        if resolved.is_file():
+            return resolved
+        return None
+
+    @app.get("/{frontend_path:path}", include_in_schema=False, response_model=None)
+    async def _serve_frontend(frontend_path: str) -> Response:
+        if frontend_path == "favicon.ico":
+            return Response(status_code=204)
+
+        requested = frontend_root / (frontend_path or "index.html")
+        candidates = [requested]
+        if not requested.suffix:
+            candidates.extend((requested.with_suffix(".html"), requested / "index.html"))
+
+        for candidate in candidates:
+            safe_candidate = _safe_file(candidate)
+            if safe_candidate is not None:
+                return FileResponse(safe_candidate)
+
+        not_found = _safe_file(frontend_root / "404.html")
+        if not_found is not None:
+            return FileResponse(not_found, status_code=404)
+        raise HTTPException(status_code=404, detail="Not found")
+
+
 def _add_local_only_middleware(app: FastAPI, enabled: bool) -> None:
     app.state.local_only = bool(enabled)
     if not enabled:
@@ -53,6 +99,7 @@ def build_app(
     runtime: LocalApiRuntime | None = None,
     root: Path | str | None = None,
     model_cache_path: Path | str | None = None,
+    frontend_dist: Path | str | None = None,
     local_only: bool = True,
     title: str = "Calibra Local API",
 ) -> FastAPI:
@@ -60,6 +107,7 @@ def build_app(
     app.state.runtime = runtime if runtime is not None else load_runtime(root=root, model_cache_path=model_cache_path)
     _add_local_only_middleware(app, local_only)
     _include_api_routers(app)
+    _mount_frontend(app, frontend_dist)
     return app
 
 
@@ -75,7 +123,7 @@ def app_factory(*, runtime: LocalApiRuntime | None = None, local_only: bool = Tr
 def run(
     *,
     host: str = "127.0.0.1",
-    port: int = 8765,
+    port: int = 7000,
     root: Path | str | None = None,
     model_cache_path: Path | str | None = None,
     local_only: bool = True,
@@ -92,7 +140,7 @@ def run(
 def serve_cli(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="python -m brain.local_api.server")
     parser.add_argument("--host", default="127.0.0.1")
-    parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--port", type=int, default=7000)
     parser.add_argument("--model-cache-path", type=Path, default=None)
     parser.add_argument("--root", type=Path, default=None)
     parser.add_argument("--public", action="store_true", help="Disable local-only network guard")

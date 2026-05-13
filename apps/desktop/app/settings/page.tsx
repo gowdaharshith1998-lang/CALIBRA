@@ -15,7 +15,7 @@ import type { SettingsPayload } from "@/lib/types";
 const DEFAULT_SETTINGS: SettingsPayload = {
   vault_path: null,
   model_cache_path: null,
-  local_api_port: 8765,
+  local_api_port: 7000,
   enable_ollama: true,
   enable_huggingface: true,
   enable_llama_cpp: true,
@@ -130,7 +130,7 @@ export default function SettingsPage(): JSX.Element {
         <Card title="Local Runtime">
           <div className="grid cols-4">
             <SettingReadout label="Status" value={runtimeLabel} tone={runtimeStatus === "offline" || runtimeStatus === "disconnected" ? "bad" : runtimeOk ? "ok" : "warn"} />
-            <SettingReadout label="API" value={`127.0.0.1:${payload.settings.local_api_port || 8765}`} />
+            <SettingReadout label="API" value={`127.0.0.1:${payload.settings.local_api_port || 7000}`} />
             <SettingReadout label="Ollama" value={payload.settings.enable_ollama ? "Connected" : "Disabled"} tone={payload.settings.enable_ollama ? "ok" : "warn"} />
             <SettingReadout
               label="Graph Engine"
