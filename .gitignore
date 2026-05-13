@@ -47,6 +47,7 @@ __pycache__/
 
 # Calibra desktop generated artifacts
 apps/desktop/node_modules/
+apps/desktop-tauri/node_modules/
 apps/desktop/.next/
 apps/desktop/out/
 apps/desktop/.turbo/

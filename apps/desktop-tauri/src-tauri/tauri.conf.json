@@ -6,24 +6,14 @@
   "bundle": {
     "icon": ["icons/icon.svg"],
     "active": true,
-    "targets": ["all"]
+    "targets": "all",
+    "externalBin": ["binaries/calibra-launcher"]
   },
   "build": {
-    "beforeBuildCommand": "cd ../desktop && npm run build:desktop",
-    "beforeDevCommand": "cd ../desktop && npm run dev:desktop",
-    "frontendDist": "../desktop/.next",
-    "devPath": "http://localhost:3000"
+    "beforeBuildCommand": "cd ../desktop && npm run build",
+    "frontendDist": "../../desktop/out"
   },
   "app": {
-    "windows": [
-      {
-        "title": "Calibra",
-        "width": 1420,
-        "height": 900,
-        "minWidth": 1080,
-        "minHeight": 720
-      }
-    ],
     "security": {
       "csp": null
     }
