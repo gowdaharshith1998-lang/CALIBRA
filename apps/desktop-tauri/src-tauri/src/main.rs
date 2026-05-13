@@ -29,7 +29,7 @@ impl SidecarProcess {
     }
 
     fn kill(&self) {
-        if let Some(mut child) = self
+        if let Some(child) = self
             .child
             .lock()
             .expect("sidecar process mutex poisoned")
@@ -100,8 +100,7 @@ fn main() {
                     while ollama_events.recv().await.is_some() {}
                 });
 
-                wait_for_ollama()
-                    .map_err(|message| tauri::Error::Anyhow(anyhow::anyhow!(message)))?;
+                wait_for_ollama().map_err(|message| anyhow::anyhow!(message))?;
             }
 
             let pull_status = tauri::async_runtime::block_on(async {
@@ -112,9 +111,9 @@ fn main() {
                     .await
             })?;
             if !pull_status.success() {
-                return Err(tauri::Error::Anyhow(anyhow::anyhow!(
-                    "failed to pull required Ollama model {OLLAMA_MODEL}"
-                )));
+                return Err(
+                    anyhow::anyhow!("failed to pull required Ollama model {OLLAMA_MODEL}").into(),
+                );
             }
 
             let (mut events, child) = app
@@ -127,7 +126,7 @@ fn main() {
 
             tauri::async_runtime::spawn(async move { while events.recv().await.is_some() {} });
 
-            wait_for_health().map_err(|message| tauri::Error::Anyhow(anyhow::anyhow!(message)))?;
+            wait_for_health().map_err(|message| anyhow::anyhow!(message))?;
 
             WebviewWindowBuilder::new(
                 app,
