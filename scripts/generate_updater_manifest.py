@@ -14,7 +14,7 @@ from urllib.parse import quote
 PLATFORM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("darwin-aarch64", (".app.tar.gz", ".dmg")),
     ("linux-x86_64", (".appimage", ".deb", ".rpm")),
-    ("windows-x86_64", (".msi", ".exe")),
+    ("windows-x86_64", (".exe", ".msi")),
 )
 
 
@@ -24,6 +24,15 @@ def _asset_platform(name: str) -> str | None:
         if any(lower.endswith(suffix) or suffix in lower for suffix in suffixes):
             return platform
     return None
+
+
+def _asset_priority(platform: str, name: str) -> int:
+    lower = name.lower()
+    suffixes = dict(PLATFORM_PATTERNS)[platform]
+    for index, suffix in enumerate(suffixes):
+        if lower.endswith(suffix) or suffix in lower:
+            return index
+    return len(suffixes)
 
 
 def _asset_url(repo: str, tag: str, asset_name: str) -> str:
@@ -57,7 +66,15 @@ def build_manifest(
     pub_date: str | None = None,
 ) -> dict[str, Any]:
     platforms: dict[str, dict[str, str]] = {}
-    for sig_path in sorted(assets_dir.glob("*.sig")):
+    candidates: list[tuple[int, str, Path]] = []
+    for sig_path in assets_dir.glob("*.sig"):
+        asset_name = sig_path.name.removesuffix(".sig")
+        platform = _asset_platform(asset_name)
+        if platform is None:
+            continue
+        candidates.append((_asset_priority(platform, asset_name), asset_name.lower(), sig_path))
+
+    for _, _, sig_path in sorted(candidates):
         asset_name = sig_path.name.removesuffix(".sig")
         platform = _asset_platform(asset_name)
         if platform is None or platform in platforms:
