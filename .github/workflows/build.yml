@@ -25,11 +25,6 @@ jobs:
             pyapp_bin: pyapp
             launcher_name: calibra-launcher-aarch64-apple-darwin
             ollama_name: ollama-aarch64-apple-darwin
-          - os: macos-13
-            target: x86_64-apple-darwin
-            pyapp_bin: pyapp
-            launcher_name: calibra-launcher-x86_64-apple-darwin
-            ollama_name: ollama-x86_64-apple-darwin
           - os: windows-2022
             target: x86_64-pc-windows-msvc
             pyapp_bin: pyapp.exe
