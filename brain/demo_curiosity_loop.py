@@ -164,7 +164,7 @@ def parse_answer(belief, raw: str):
 # ─────────────────────────────────────────────────────────────────
 
 def build_initial_brain():
-    """A small starting brain about Hg and AXIOM, with mixed knowledge."""
+    """A small starting brain about Hg and Calibra, with mixed knowledge."""
     net = BeliefNetwork()
     
     # Categorical beliefs — some known, some uncertain
@@ -175,15 +175,15 @@ def build_initial_brain():
     net.add_belief(CategoricalBelief(name="primary_goal_q2"))
     
     # Continuous beliefs
-    net.add_belief(Belief(name="hours_per_week_on_axiom"))
+    net.add_belief(Belief(name="hours_per_week_on_calibra"))
     net.add_belief(Belief(name="weeks_until_v2_launch"))
     net.add_belief(Belief(name="velocity_multiplier"))
     
     # Connect related concepts (sideways edges, same as before)
     net.connect("user_role", "current_focus", weight=0.6)
     net.connect("current_focus", "primary_goal_q2", weight=0.7)
-    net.connect("hours_per_week_on_axiom", "velocity_multiplier", weight=0.4)
-    net.connect("hours_per_week_on_axiom", "weeks_until_v2_launch", weight=0.5)
+    net.connect("hours_per_week_on_calibra", "velocity_multiplier", weight=0.4)
+    net.connect("hours_per_week_on_calibra", "weeks_until_v2_launch", weight=0.5)
     
     # Seed a few things the brain already knows (from prior conversation)
     net.update("user_name", evidence_value="Hg",
@@ -192,9 +192,9 @@ def build_initial_brain():
                evidence_precision_or_weight=8.0, propagate=False)
     
     # Slight knowledge of a few more, but uncertain
-    net.update("current_focus", evidence_value="AXIOM",
+    net.update("current_focus", evidence_value="Calibra",
                evidence_precision_or_weight=2.0, propagate=False)
-    net.update("hours_per_week_on_axiom", evidence_value=40.0,
+    net.update("hours_per_week_on_calibra", evidence_value=40.0,
                evidence_precision_or_weight=0.3, propagate=False)
     
     # Things the brain has NO information about — these should rank highest

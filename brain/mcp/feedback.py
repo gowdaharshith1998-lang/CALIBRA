@@ -10,7 +10,7 @@ this, the brain learns from corrections.
 
 Side effect: appends a JSONL line to ~/.calibra/feedback.log so the run is
 auditable. We deliberately do NOT emit an internal event — that's part of
-the AXIOM/Calibra/OMNIX integration plan (out of scope for 5.5).
+the Calibra/OMNIX integration plan (out of scope for 5.5).
 """
 
 from __future__ import annotations

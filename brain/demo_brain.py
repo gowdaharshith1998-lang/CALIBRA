@@ -1,12 +1,12 @@
 """
-Demo — a small brain about Hg and AXIOM.
+Demo — a small brain about Hg and Calibra.
 
 Uses the foundation we built (Belief, CategoricalBelief, BeliefNetwork,
 persistence) to model real concepts and watch propagation work.
 
 Not a unit test. An integration demonstration. Run with:
 
-    python3 brain/demo_axiom_brain.py
+    python3 brain/demo_brain.py
 """
 
 import sys
@@ -80,11 +80,11 @@ net.add_belief(CategoricalBelief(name="current_focus"))
 net.add_belief(CategoricalBelief(name="user_role"))
 
 # Continuous beliefs about activity
-net.add_belief(Belief(name="hours_on_axiom_today"))
+net.add_belief(Belief(name="hours_on_calibra_today"))
 net.add_belief(Belief(name="velocity_multiplier"))
 
 # Categorical beliefs about projects
-net.add_belief(CategoricalBelief(name="project_axiom"))
+net.add_belief(CategoricalBelief(name="project_calibra"))
 net.add_belief(CategoricalBelief(name="project_omnix"))
 
 # Categorical beliefs about concepts
@@ -95,13 +95,13 @@ net.add_belief(CategoricalBelief(name="domain"))
 net.connect("user_name", "current_focus", weight=0.4)
 net.connect("user_name", "user_role", weight=0.6)
 # Focus → projects
-net.connect("current_focus", "project_axiom", weight=0.9)
+net.connect("current_focus", "project_calibra", weight=0.9)
 net.connect("current_focus", "project_omnix", weight=0.7)
 # Projects → domain
-net.connect("project_axiom", "domain", weight=0.8)
+net.connect("project_calibra", "domain", weight=0.8)
 net.connect("project_omnix", "domain", weight=0.5)
 # Activity beliefs
-net.connect("hours_on_axiom_today", "velocity_multiplier", weight=0.3)
+net.connect("hours_on_calibra_today", "velocity_multiplier", weight=0.3)
 
 print(f"\n  Initial state: {net}")
 print(f"  Summary: {save_summary(net)}")
@@ -117,16 +117,16 @@ feed_evidence(net, "user_name", "Hg", weight=10.0,
               description="User identifies as 'Hg' (very high precision)")
 feed_evidence(net, "user_role", "founder", weight=8.0,
               description="User states they are a solo founder")
-feed_evidence(net, "current_focus", "AXIOM", weight=8.0,
-              description="User says they're working on AXIOM today")
-feed_evidence(net, "project_axiom", "runtime_governance", weight=10.0,
-              description="AXIOM defined as runtime AI governance")
+feed_evidence(net, "current_focus", "Calibra", weight=8.0,
+              description="User says they're working on Calibra today")
+feed_evidence(net, "project_calibra", "runtime_governance", weight=10.0,
+              description="Calibra defined as runtime AI governance")
 feed_evidence(net, "project_omnix", "code_intelligence", weight=10.0,
               description="OMNIX defined as code intelligence + IDE")
 feed_evidence(net, "domain", "ai_safety", weight=5.0,
               description="Both projects in AI safety domain")
-feed_evidence(net, "hours_on_axiom_today", 6.5, weight=3.0,
-              description="Worked 6.5 hours on AXIOM today")
+feed_evidence(net, "hours_on_calibra_today", 6.5, weight=3.0,
+              description="Worked 6.5 hours on Calibra today")
 feed_evidence(net, "velocity_multiplier", 7.0, weight=2.0,
               description="Velocity ~7x normal founder pace")
 
@@ -145,13 +145,13 @@ show_belief(net, "current_focus", "focus")
 
 print()
 print("  About projects:")
-show_belief(net, "project_axiom", "AXIOM")
+show_belief(net, "project_calibra", "Calibra")
 show_belief(net, "project_omnix", "OMNIX")
 show_belief(net, "domain", "domain")
 
 print()
 print("  About activity (continuous):")
-show_belief(net, "hours_on_axiom_today", "hours_today")
+show_belief(net, "hours_on_calibra_today", "hours_today")
 show_belief(net, "velocity_multiplier", "velocity")
 
 
@@ -161,7 +161,7 @@ show_belief(net, "velocity_multiplier", "velocity")
 
 banner("PROPAGATION EVIDENCE")
 
-# user_name should have weak alphas for "AXIOM" and "founder" 
+# user_name should have weak alphas for "Calibra" and "founder" 
 # from propagation, even though we never directly told it those values
 print()
 name_belief = net.get("user_name")
@@ -203,18 +203,18 @@ print()
 print("  After reload — same beliefs?")
 show_belief(loaded, "user_name", "name")
 show_belief(loaded, "current_focus", "focus")
-show_belief(loaded, "hours_on_axiom_today", "hours_today")
+show_belief(loaded, "hours_on_calibra_today", "hours_today")
 
 # Apply same update to both, prove they stay in sync
 print()
 print("  Functional check — apply same update to original AND loaded:")
-net.update("hours_on_axiom_today", evidence_value=8.0,
+net.update("hours_on_calibra_today", evidence_value=8.0,
            evidence_precision_or_weight=2.0, propagate=False)
-loaded.update("hours_on_axiom_today", evidence_value=8.0,
+loaded.update("hours_on_calibra_today", evidence_value=8.0,
               evidence_precision_or_weight=2.0, propagate=False)
 
-orig_mu = net.get("hours_on_axiom_today").mu
-loaded_mu = loaded.get("hours_on_axiom_today").mu
+orig_mu = net.get("hours_on_calibra_today").mu
+loaded_mu = loaded.get("hours_on_calibra_today").mu
 match = "✓" if orig_mu == loaded_mu else "✗"
 print(f"     {match} original μ={orig_mu:.6f}, loaded μ={loaded_mu:.6f}")
 

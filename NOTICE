@@ -1,0 +1,10 @@
+Calibra
+Copyright 2026 Calibra contributors
+
+This product includes or interoperates with the following third-party components:
+
+- PyApp, distributed under Apache-2.0 OR MIT. See https://github.com/ofek/pyapp.
+- Ollama, distributed under the MIT License. See https://github.com/ollama/ollama.
+- Tauri, distributed under Apache-2.0 OR MIT. See https://github.com/tauri-apps/tauri.
+
+Bundled release artifacts may include platform-specific executable binaries from these projects.
