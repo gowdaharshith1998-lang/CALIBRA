@@ -49,7 +49,8 @@ class CalibraAdapter:
             llm_extractor=llm_extractor,
         )
         drainer = None
-        if llm_extractor is not None:
+        drain_disabled = os.environ.get("CALIBRA_DRAIN_DISABLED") == "1"
+        if llm_extractor is not None and not drain_disabled:
             from brain.mcp.extraction_queue import BackgroundDrainer
             drainer = BackgroundDrainer(
                 queue, tools, llm_extractor,

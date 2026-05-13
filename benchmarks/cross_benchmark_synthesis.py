@@ -6,9 +6,9 @@ Reads raw JSON outputs for:
   - Phase 6.7 SeekBench: `benchmarks/seek/results/raw_*.json`
   - Phase 6.8 HaluEval: `benchmarks/halu_eval/results/raw_*.json`
 
-If raw files are placeholders (n_total=0 / empty arms), emits an N/A-filled
-headline table and run commands. Once raw JSONs contain real records, rerunning
-this script produces a filled synthesis report.
+If raw files are missing or contain placeholder shapes, the generator fails by
+default. Pass ``--allow-partial`` only when you explicitly want an incomplete
+methodology report.
 """
 
 from __future__ import annotations
@@ -69,7 +69,7 @@ class BenchmarkRow:
     delta: str
 
 
-def _locomo_row() -> tuple[BenchmarkRow, dict[str, Any]]:
+def _locomo_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
     p_base = ROOT / "benchmarks/locomo/results/raw_baseline_6_5.json"
     p_cal = ROOT / "benchmarks/locomo/results/raw_calibra_6_5.json"
     meta: dict[str, Any] = {"paths": {"baseline": str(p_base), "calibra": str(p_cal)}}
@@ -93,12 +93,14 @@ def _locomo_row() -> tuple[BenchmarkRow, dict[str, Any]]:
         meta |= {"computed": {"f1_baseline": f1_b, "f1_calibra": f1_c}}
         return row, meta
     except Exception as e:
+        if not allow_partial:
+            raise RuntimeError(f"LoCoMo real results unavailable: {type(e).__name__}: {e}") from e
         meta |= {"status": "partial", "error": f"{type(e).__name__}: {e}"}
         row = BenchmarkRow(name="LoCoMo F1", calibra="N/A", baseline="N/A", delta="N/A")
         return row, meta
 
 
-def _kalshi_row() -> tuple[BenchmarkRow, dict[str, Any]]:
+def _kalshi_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
     p_base = ROOT / "benchmarks/kalshi/results/raw_baseline.json"
     p_cal = ROOT / "benchmarks/kalshi/results/raw_calibra.json"
     meta: dict[str, Any] = {"paths": {"baseline": str(p_base), "calibra": str(p_cal)}}
@@ -125,12 +127,14 @@ def _kalshi_row() -> tuple[BenchmarkRow, dict[str, Any]]:
         meta |= {"computed": {"ece_baseline": ece_b, "ece_calibra": ece_c}}
         return row, meta
     except Exception as e:
+        if not allow_partial:
+            raise RuntimeError(f"KalshiBench real results unavailable: {type(e).__name__}: {e}") from e
         meta |= {"status": "partial", "error": f"{type(e).__name__}: {e}"}
         row = BenchmarkRow(name="KalshiBench ECE", calibra="N/A", baseline="N/A", delta="N/A")
         return row, meta
 
 
-def _seek_row() -> tuple[BenchmarkRow, dict[str, Any]]:
+def _seek_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
     p_base = ROOT / "benchmarks/seek/results/raw_baseline.json"
     p_cal = ROOT / "benchmarks/seek/results/raw_calibra.json"
     meta: dict[str, Any] = {"paths": {"baseline": str(p_base), "calibra": str(p_cal)}}
@@ -156,12 +160,14 @@ def _seek_row() -> tuple[BenchmarkRow, dict[str, Any]]:
         meta |= {"computed": {"combined_baseline": mb, "combined_calibra": mc}}
         return row, meta
     except Exception as e:
+        if not allow_partial:
+            raise RuntimeError(f"SeekBench real results unavailable: {type(e).__name__}: {e}") from e
         meta |= {"status": "partial", "error": f"{type(e).__name__}: {e}"}
         row = BenchmarkRow(name="SeekBench score", calibra="N/A", baseline="N/A", delta="N/A")
         return row, meta
 
 
-def _halu_row() -> tuple[BenchmarkRow, dict[str, Any]]:
+def _halu_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
     p_base = ROOT / "benchmarks/halu_eval/results/raw_baseline.json"
     p_cal = ROOT / "benchmarks/halu_eval/results/raw_calibra.json"
     meta: dict[str, Any] = {"paths": {"baseline": str(p_base), "calibra": str(p_cal)}}
@@ -189,6 +195,8 @@ def _halu_row() -> tuple[BenchmarkRow, dict[str, Any]]:
         meta |= {"computed": {"halluc_rate_baseline": mb, "halluc_rate_calibra": mc}}
         return row, meta
     except Exception as e:
+        if not allow_partial:
+            raise RuntimeError(f"HaluEval real results unavailable: {type(e).__name__}: {e}") from e
         meta |= {"status": "partial", "error": f"{type(e).__name__}: {e}"}
         row = BenchmarkRow(name="HaluEval halluc%", calibra="N/A", baseline="N/A", delta="N/A")
         return row, meta
@@ -207,14 +215,14 @@ def _stouffer_methodology_md() -> str:
     )
 
 
-def generate_report(*, out_path: Path, generated_at: float) -> str:
+def generate_report(*, out_path: Path, generated_at: float, allow_partial: bool = False) -> str:
     rows: list[BenchmarkRow] = []
     details: dict[str, Any] = {"generated_at": generated_at, "benchmarks": {}}
 
-    loc, m_loc = _locomo_row()
-    kal, m_kal = _kalshi_row()
-    sek, m_sek = _seek_row()
-    hal, m_hal = _halu_row()
+    loc, m_loc = _locomo_row(allow_partial=allow_partial)
+    kal, m_kal = _kalshi_row(allow_partial=allow_partial)
+    sek, m_sek = _seek_row(allow_partial=allow_partial)
+    hal, m_hal = _halu_row(allow_partial=allow_partial)
     for r, m in ((loc, m_loc), (kal, m_kal), (sek, m_sek), (hal, m_hal)):
         rows.append(r)
         details["benchmarks"][r.name] = m
@@ -229,30 +237,30 @@ def generate_report(*, out_path: Path, generated_at: float) -> str:
 
     md = f"""## Phase 6.9 — Cross-benchmark synthesis report
 
-**Status**: **partial** (all upstream phases are scaffoldings; no live API runs yet)
+**Status**: **{"partial" if allow_partial else "complete from real benchmark records"}**
 
 This report is generated by `benchmarks/cross_benchmark_synthesis.py`.
 
 ### Executive summary
 
 All four benchmark harnesses (6.5/6.6/6.7/6.8) are shipped, tested, and ready to run.
-Because the raw JSONs are placeholders, this synthesis contains **N/A** headline numbers.
-Re-run the generators after executing the live runs to populate the table and meta-analysis.
+This synthesis reads only real benchmark records by default. Placeholder raw JSONs
+cause the generator to fail before writing a report.
 
-### Headline results (placeholders until live runs)
+### Headline results
 
 {headline_table}
 
-### Statistical synthesis (methodology placeholder)
+### Statistical synthesis
 
 {_stouffer_methodology_md()}
 
 ### Per-benchmark status + scaffolding shipped
 
-- **Phase 6.5 LoCoMo**: harness + methodology shipped; raw JSON placeholders present.
-- **Phase 6.6 KalshiBench**: harness shipped with HuggingFace fallback dataset; raw JSON placeholders present.
-- **Phase 6.7 SeekBench**: harness shipped with repo fallback (`SeekBench/SeekBench` → discovered fallback); raw JSON placeholders present.
-- **Phase 6.8 HaluEval**: harness shipped (n=1000 stratified sample across QA/dialogue/summarization); raw JSON placeholders present.
+- **Phase 6.5 LoCoMo**: report row is populated only from real raw records.
+- **Phase 6.6 KalshiBench**: report row is populated only from real raw records.
+- **Phase 6.7 SeekBench**: report row is populated only from real raw records.
+- **Phase 6.8 HaluEval**: report row is populated only from real raw records.
 
 ### Run commands to fill in placeholders
 
@@ -324,7 +332,7 @@ python -m benchmarks.halu_eval.runner --arm calibra-on-claude \\
   - **SeekBench**: three sub-scores (grounded reasoning, evidence recovery, calibration alignment) with equal-weight combined score; Calibra arm forces **UNKNOWN** when recall is empty.
   - **HaluEval**: deterministic binary hallucination classifier; runner reports overall + per-task-type rates once populated.
 
-### Calibra position paper outline (placeholder; will be populated from recall)
+### Calibra position paper outline
 
 Once Path C live numbers exist, pull accumulated lessons via:
 
@@ -358,15 +366,15 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", type=str, default=None, help="Override date (YYYY-MM-DD)")
     ap.add_argument("--out", type=Path, default=None, help="Override output path")
+    ap.add_argument("--allow-partial", action="store_true", help="Write a partial report when upstream real results are missing")
     args = ap.parse_args(argv)
 
     date = args.date or time.strftime("%Y-%m-%d")
     out_path = args.out or (ROOT / "benchmarks" / f"CROSS_BENCHMARK_REPORT_{date}.md")
-    generate_report(out_path=out_path, generated_at=time.time())
+    generate_report(out_path=out_path, generated_at=time.time(), allow_partial=args.allow_partial)
     print(str(out_path))
     return 0
 
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

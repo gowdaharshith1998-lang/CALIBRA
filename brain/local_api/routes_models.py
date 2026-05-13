@@ -63,15 +63,33 @@ def model_catalog(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
 @router.post("/pull")
 def pull_model(payload: ModelPullRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     model = runtime.model_hub.get(payload.model_id)
-    provider = payload.provider or (model.provider if model else payload.model_id.split(":", 1)[0] if ":" in payload.model_id else None)
-    if provider:
-        _check_provider_enabled(runtime, provider)
-
-    result = runtime.model_hub.pull(
-        payload.model_id,
-        dry_run=payload.dry_run,
-        provider_hint=payload.provider,
+    provider = payload.provider or (
+        model.provider
+        if model
+        else payload.model_id.split(":", 1)[0] if ":" in payload.model_id else None
     )
+
+    try:
+        if not provider:
+            if payload.model_id.lower().strip().endswith(".gguf"):
+                provider = "gguf"
+            else:
+                provider = "hf"
+
+        if provider:
+            _check_provider_enabled(runtime, provider)
+        result = runtime.model_hub.pull(
+            payload.model_id,
+            dry_run=payload.dry_run,
+            provider_hint=payload.provider,
+        )
+    except KeyError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"unknown provider: {exc}") from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+
     runtime.sync_active_model()
     return _as_payload(result)
 

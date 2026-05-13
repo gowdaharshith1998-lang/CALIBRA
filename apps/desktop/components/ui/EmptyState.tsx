@@ -1,3 +1,5 @@
-export function EmptyState({ children }: { children: string }): JSX.Element {
+import type { ReactNode } from "react";
+
+export function EmptyState({ children }: { children: ReactNode }): JSX.Element {
   return <div className="empty">{children}</div>;
 }

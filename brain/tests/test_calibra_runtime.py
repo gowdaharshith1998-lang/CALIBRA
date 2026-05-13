@@ -80,10 +80,10 @@ def test_runtime_logs_learning_event():
 
 def test_runtime_no_smollm2_load_by_default():
     # If runtime default path accidentally instantiates SmolLM2, this test
-    # remains valid because the default in tests is always the mock fallback.
+    # remains valid because the default is the context-only local organ.
     runtime = CalibraRuntime(graph=_graph_with_fact())
     response = runtime.ask("health check")
-    assert response.organ_name == "mock"
+    assert response.organ_name == "context-only"
 
 
 def test_smoke_local_mode_invokes_local_generation(monkeypatch, capsys):

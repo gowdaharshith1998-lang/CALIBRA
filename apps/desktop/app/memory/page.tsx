@@ -45,9 +45,11 @@ export default function MemoryPage(): JSX.Element {
       setErr("");
       setLastRefreshAt(new Date().toLocaleTimeString());
     } catch (error: unknown) {
-      setRuntimeStatus("running");
+      setRuntimeStatus("disconnected");
       setRuntimeServices({});
-      setErr("");
+      setSummary(null);
+      setLearningStatus(null);
+      setErr((error as Error).message);
     } finally {
       setLoading(false);
     }
@@ -157,11 +159,12 @@ export default function MemoryPage(): JSX.Element {
 
             <Card title="Graph Console">
               <div className="console" style={{ minHeight: 155 }}>
-                <div>&gt; Loaded summary from memory API.</div>
+                <div>&gt; {summary ? "Loaded summary from memory API." : "No memory API summary loaded."}</div>
                 <div>&gt; Nodes: {nodes.toLocaleString()} | Edges: {edges.toLocaleString()}</div>
                 <div>&gt; Beliefs: {beliefs.toLocaleString()} | Evidence: {evidence.toLocaleString()}</div>
                 <div>&gt; Weak facts: {weakFacts} | Duplicate groups: {duplicateGroups}</div>
                 <div>&gt; Learning status: {learningStatus?.latest_eval ?? "not run"}</div>
+                {err ? <div>&gt; Error: {err}</div> : null}
               </div>
             </Card>
           </div>

@@ -125,7 +125,6 @@ type LiveKnowledgeGraphProps = {
   totalEdgeCount: number;
 };
 
-const FALLBACK_NODE_LIMIT = 180;
 const LIVE_NODE_LIMIT = 260;
 const LIVE_EDGE_LIMIT = 640;
 const TAU = Math.PI * 2;
@@ -163,7 +162,7 @@ function summarizeNodes(nodes: LiveNode[]): LayoutSummary[] {
 export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element {
   const hostRef = useRef<HTMLDivElement | null>(null);
   const { nodes, edges, totalNodeCount, totalEdgeCount } = props;
-  const useLiveData = nodes.length > 0;
+  const hasLiveNodes = nodes.length > 0;
   const topNodeTypes = summarizeNodes(nodes);
 
   useEffect(() => {
@@ -210,44 +209,12 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
       nodeById.set(liveNode.id, layoutNodes.length - 1);
     };
 
-    if (useLiveData) {
+    if (hasLiveNodes) {
       const bySignal = [...nodes].sort(
         (a, b) => (b.trust + b.confidence) - (a.trust + a.confidence),
       );
       for (let i = 0; i < Math.min(LIVE_NODE_LIMIT, bySignal.length); i += 1) {
         addNode(bySignal[i], i, bySignal.length);
-      }
-    } else {
-      const labels = Object.keys(NODE_THEME);
-      const fallbackCount = Math.max(FALLBACK_NODE_LIMIT, Math.min(260, Math.max(110, totalNodeCount || 140)));
-      for (let index = 0; index < fallbackCount; index += 1) {
-        const nodeType = labels[index % labels.length];
-        const theme = resolveTheme(nodeType);
-        const synthetic = {
-          id: `fallback-${index}`,
-          node_type: nodeType,
-          text: "memory",
-          confidence: 0.5,
-          trust: 0.5,
-          phase: 0.0,
-        };
-        const seed = hashToSeed(`${nodeType}:${index}`);
-        const angle = seededUnit(seed) * TAU;
-        const orbit = theme.spread * (0.5 + seededUnit(seed + 1) * 0.95);
-        const drift = (seededUnit(seed + 2) - 0.5) * 0.55;
-        const z = (seededUnit(seed + 3) - 0.5) * 0.75;
-        const position = new THREE.Vector3(
-          theme.center[0] + Math.cos(angle) * orbit + drift,
-          theme.center[1] + Math.sin(angle * 1.2) * (orbit * 0.6),
-          theme.center[2] + Math.sin(angle * 0.8) * 0.52 + z,
-        );
-        const color = new THREE.Color(theme.color);
-        layoutNodes.push({
-          position,
-          color,
-          node: synthetic,
-        });
-        nodeById.set(synthetic.id, layoutNodes.length - 1);
       }
     }
 
@@ -277,8 +244,8 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
 
     const linePositions: number[] = [];
     const lineColors: number[] = [];
-    const connectedEdges = useLiveData ? edges : [];
-    const inScopeEdges = useLiveData
+    const connectedEdges = hasLiveNodes ? edges : [];
+    const inScopeEdges = hasLiveNodes
       ? connectedEdges
           .filter((edge) => nodeById.has(edge.source_id) && nodeById.has(edge.target_id))
           .sort((a, b) => Math.abs(b.weight) - Math.abs(a.weight))
@@ -307,23 +274,6 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
       }
     }
 
-    if (linePositions.length === 0) {
-      const pairCount = Math.max(110, Math.min(Math.round((layoutNodes.length * 1.2) + 12, 560));
-      for (let index = 0; index < pairCount; index += 1) {
-        const sourceIndex = Math.floor(seededUnit(hashToSeed(`fallback-${index}`)) * layoutNodes.length);
-        const targetIndex = Math.floor(seededUnit(hashToSeed(`fallback-${index}:target`)) * layoutNodes.length);
-        if (sourceIndex === targetIndex || sourceIndex >= layoutNodes.length || targetIndex >= layoutNodes.length) {
-          continue;
-        }
-        const source = layoutNodes[sourceIndex];
-        const target = layoutNodes[targetIndex];
-        const color = source.color.clone().lerp(target.color, 0.5);
-        linePositions.push(source.position.x, source.position.y, source.position.z);
-        linePositions.push(target.position.x, target.position.y, target.position.z);
-        lineColors.push(color.r, color.g, color.b, color.r, color.g, color.b);
-      }
-    }
-
     const lineGeometry = new THREE.BufferGeometry();
     if (linePositions.length > 0) {
       lineGeometry.setAttribute("position", new THREE.Float32BufferAttribute(linePositions, 3));
@@ -339,11 +289,15 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
       graph.add(new THREE.LineSegments(lineGeometry, lineMaterial));
     }
 
-    const core = new THREE.Mesh(
-      new THREE.SphereGeometry(0.08, 24, 16),
-      new THREE.MeshBasicMaterial({ color: "#20d9ff", transparent: true, opacity: 0.95 }),
-    );
-    graph.add(core);
+    const core = layoutNodes.length > 0
+      ? new THREE.Mesh(
+          new THREE.SphereGeometry(0.08, 24, 16),
+          new THREE.MeshBasicMaterial({ color: "#20d9ff", transparent: true, opacity: 0.95 }),
+        )
+      : null;
+    if (core) {
+      graph.add(core);
+    }
 
     const pointer = { x: 0, y: 0 };
     const onPointerMove = (event: PointerEvent) => {
@@ -374,7 +328,7 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
       frame += 0.006;
       graph.rotation.y += 0.0012 + pointer.x * 0.00045;
       graph.rotation.x = Math.sin(frame) * 0.05 - pointer.y * 0.08;
-      core.scale.setScalar(1 + Math.sin(frame * 5) * 0.12);
+      core?.scale.setScalar(1 + Math.sin(frame * 5) * 0.12);
       renderer.render(scene, camera);
       animationId = requestAnimationFrame(animate);
     };
@@ -397,7 +351,7 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
       renderer.dispose();
       renderer.domElement.remove();
     };
-  }, [nodes, edges, totalNodeCount, totalEdgeCount, useLiveData]);
+  }, [nodes, edges, totalNodeCount, totalEdgeCount, hasLiveNodes]);
 
   const displayNodeCount = Math.max(totalNodeCount, nodes.length);
   const displayEdgeCount = Math.max(totalEdgeCount, edges.length);
@@ -417,15 +371,7 @@ export function LiveKnowledgeGraph(props: LiveKnowledgeGraphProps): JSX.Element 
           })}
         </>
       ) : (
-        <>
-          <div className="graph-label source">Source Clusters<span>Documents, files, APIs</span></div>
-          <div className="graph-label contradictions">Contradictions<span>Conflicting claims need review</span></div>
-          <div className="graph-label bridge">Bridge Notes<span>Cross-domain links and context</span></div>
-          <div className="graph-label core">Memory Core<span>High-confidence facts and anchors</span></div>
-          <div className="graph-label hub">Hub Cluster<span>Central concepts and memory summaries</span></div>
-          <div className="graph-label traits">Agent Traits<span>Context and interaction history</span></div>
-          <div className="graph-label chains">Skill Chains<span>Procedural and capability graphs</span></div>
-        </>
+        <div className="graph-label core">No live graph data<span>Waiting for memory API nodes and edges</span></div>
       )}
       <div className="graph-stats">{displayNodeCount.toLocaleString()} nodes / {displayEdgeCount.toLocaleString()} edges</div>
     </div>

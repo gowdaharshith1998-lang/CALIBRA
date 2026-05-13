@@ -10,13 +10,15 @@ export function Tabs({
   onChange: (id: string) => void;
 }): JSX.Element {
   return (
-    <div className="button-group">
+    <div className="tabs" role="tablist">
       {tabs.map((tab) => (
         <button
           key={tab.id}
           type="button"
           onClick={() => onChange(tab.id)}
-          className={`button ${tab.id === value ? "primary" : "neutral"}`}
+          className={`tab ${tab.id === value ? "active" : ""}`}
+          role="tab"
+          aria-selected={tab.id === value}
         >
           {tab.label}
         </button>

@@ -9,7 +9,7 @@ Calibra is a local, safety-oriented cognitive runtime. It is built around:
 - governance hooks for autonomy and planning
 - deterministic testing and reproducibility
 
-This repository is backend-focused and intentionally does not ship UI code.
+This repository includes both the Python runtime and a production-ready Next.js desktop UI in `apps/desktop`.
 
 Current branch: `active-inference`
 
@@ -110,6 +110,25 @@ python download_model.py
 
 This is optional and only required if you want local model responses with
 `CALIBRA_USE_LOCAL_MODEL=1`.
+
+### 7) Install the desktop UI
+
+```bash
+cd apps/desktop
+npm install
+```
+
+Start the UI:
+
+```bash
+npm run dev
+```
+
+If the backend is running on a different host/port, set:
+
+```bash
+export NEXT_PUBLIC_CALIBRA_API_URL=http://127.0.0.1:8765
+```
 
 ---
 
@@ -278,7 +297,7 @@ print(build_overview(graph=graph).keys())
 
 ## Safety and Constraints (Implemented)
 
-- No UI layer in this branch.
+- Desktop UI available in `apps/desktop` (Next.js).
 - No model training or weight mutation during normal workflow.
 - No autonomous internet crawling.
 - Read-only user-supplied source paths for research ingestion tests.

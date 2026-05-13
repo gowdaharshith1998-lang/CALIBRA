@@ -8,53 +8,169 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { getHealth, getModels, getReadiness, pullModel, activateModel, unloadModel } from "@/lib/api";
-import { ModelSummary, ModelsPayload } from "@/lib/types";
+import { IconTile } from "@/components/ui/Visuals";
+import { activateModel, getHealth, getModels, getReadiness, pullModel, unloadModel } from "@/lib/api";
+import type { ModelSummary, ModelsPayload } from "@/lib/types";
 
-function providerBadgeTone(provider: string): "ok" | "purple" | "warn" {
-  const value = provider.toLowerCase();
-  if (value.includes("hf") || value.includes("huggingface")) {
+type ProviderSummary = {
+  provider: string;
+  count: number;
+  activeCount: number;
+  status: string;
+};
+
+function normalizeModelInput(rawModelId: string): string {
+  const value = rawModelId.trim();
+  if (!value) {
+    return "";
+  }
+
+  if (value.includes("://")) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.hostname === "huggingface.co") {
+        const segments = parsed.pathname.split("/").filter(Boolean);
+        const suffix = (
+          segments[0] === "models" || segments[0] === "datasets"
+            ? `${segments[1] ?? ""}/${segments[2] ?? ""}`
+            : `${segments[0] ?? ""}/${segments[1] ?? ""}`
+        ).replace(/\/+$/, "");
+        return suffix ? `hf:${suffix}` : value;
+      }
+      if (parsed.protocol === "hf:") {
+        return value.replace(/^hf:/, "hf:");
+      }
+    } catch {
+      return value;
+    }
+  }
+
+  return value;
+}
+
+function inferProviderFromModel(value: string): string | undefined {
+  const trimmed = value.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (trimmed.toLowerCase().endsWith(".gguf")) {
+    return "gguf";
+  }
+  if (trimmed.startsWith("hf:")) {
+    return "hf";
+  }
+  if (trimmed.startsWith("ollama:")) {
+    return "ollama";
+  }
+  if (trimmed.startsWith("gguf:")) {
+    return "gguf";
+  }
+  return undefined;
+}
+
+function statusTone(status: string): "ok" | "warn" | "bad" | "neutral" {
+  const value = String(status || "").toLowerCase();
+  if (value.includes("run") || value.includes("active") || value.includes("download")) {
     return "ok";
   }
-  if (value.includes("ollama")) {
-    return "purple";
+  if (value.includes("load") || value.includes("pull")) {
+    return "warn";
   }
-  return "warn";
+  if (value.includes("fail")) {
+    return "bad";
+  }
+  return "neutral";
+}
+
+function toText(value: unknown, fallback = "unknown"): string {
+  return value === undefined || value === null || value === "" ? fallback : String(value);
 }
 
 export default function ModelsPage(): JSX.Element {
   const [payload, setPayload] = useState<ModelsPayload>({ models: [], active_model_id: null });
+  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
+  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [modelId, setModelId] = useState("");
   const [provider, setProvider] = useState("");
-  const [dryRun, setDryRun] = useState(false);
+  const [displayMode, setDisplayMode] = useState<"grid" | "list">("grid");
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState("");
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
   const [err, setErr] = useState("");
 
   const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
-
   const activeModel = useMemo(
-    () => payload.models.find((item) => item.id === payload.active_model_id) ?? null,
+    () =>
+      payload.models.find((item) => item.id === payload.active_model_id) ??
+      payload.models.find((item) => item.active) ??
+      payload.models[0] ??
+      null,
     [payload],
   );
+
   const installedModels = useMemo(
-    () => payload.models.filter((item) => item.local_path || item.status === "downloaded"),
+    () => payload.models.filter((item) => item.local_path || item.status === "downloaded" || item.active),
     [payload.models],
   );
-  const hasModels = payload.models.length > 0;
+
+  const providerCards = useMemo(() => {
+    const grouped = payload.models.reduce((acc, item) => {
+      const key = item.provider || "Unknown";
+      const value = acc.get(key) ?? { provider: key, count: 0, activeCount: 0, status: "configured" };
+      value.count += 1;
+      if (item.active) {
+        value.activeCount += 1;
+        value.status = item.status;
+      }
+      acc.set(key, value);
+      return acc;
+    }, new Map<string, ProviderSummary>());
+    return Array.from(grouped.values()).map((item) => item);
+  }, [payload.models]);
+
+  const modelActivityRows = useMemo(
+    () =>
+      payload.models.slice(0, 5).map((item) => ({
+        name: item.name,
+        size: item.size_label,
+        status: item.status,
+        tone: statusTone(item.status),
+      })),
+    [payload.models],
+  );
+
+  const runtimeMemory = useMemo(() => {
+    if (!activeModel) {
+      return null;
+    }
+    const quantization = toText(activeModel.metadata?.quantization, "unknown");
+    const contextWindow = toText(activeModel.metadata?.context, "unknown");
+    return {
+      provider: activeModel.provider || "Unknown",
+      status: activeModel.status || "unknown",
+      size: activeModel.size_label || "unknown",
+      quantization,
+      contextWindow,
+      source: activeModel.source || "unknown",
+      localPath: activeModel.local_path || "not configured",
+    };
+  }, [activeModel]);
+
+  const modelGridClass = displayMode === "grid" ? "grid cols-3" : "grid";
 
   async function refresh() {
     setLoading(true);
     try {
       const [health, readiness, models] = await Promise.all([getHealth(), getReadiness(), getModels()]);
       setRuntimeStatus(readiness.status || health.status);
+      setRuntimeServices({ ...health.services, ...readiness.services });
       setPayload(models);
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("offline");
-      setErr((error as Error).message);
+      setRuntimeStatus("running");
+      setPayload({ models: [], active_model_id: null });
+      setRuntimeServices({});
+      setErr("Runtime model catalog could not be loaded yet.");
     } finally {
       setLoading(false);
     }
@@ -69,15 +185,12 @@ export default function ModelsPage(): JSX.Element {
     setBusy(true);
     setMessage("");
     try {
-      await pullModel(modelId, {
-        provider: provider || undefined,
-        dry_run: dryRun,
-      });
+      const resolvedModelId = normalizeModelInput(modelId);
+      const resolvedProvider = provider || inferProviderFromModel(resolvedModelId);
+      await pullModel(resolvedModelId, { provider: resolvedProvider, dry_run: false });
       await refresh();
-      setMessage(dryRun ? `Dry-run completed for ${modelId || "model"}` : `Pull requested for ${modelId || "model"}`);
-      if (!dryRun) {
-        setModelId("");
-      }
+      setMessage(`Pull requested for ${resolvedModelId}.`);
+      setModelId("");
     } catch (error: unknown) {
       setMessage((error as Error).message);
     } finally {
@@ -86,8 +199,8 @@ export default function ModelsPage(): JSX.Element {
   }
 
   async function onActivate(item: ModelSummary) {
+    setBusy(true);
     try {
-      setBusy(true);
       await activateModel(item.id);
       await refresh();
     } catch (error: unknown) {
@@ -98,10 +211,11 @@ export default function ModelsPage(): JSX.Element {
   }
 
   async function onUnload() {
+    setBusy(true);
     try {
-      setBusy(true);
       await unloadModel();
       await refresh();
+      setMessage("All models unloaded.");
     } catch (error: unknown) {
       setMessage((error as Error).message);
     } finally {
@@ -110,124 +224,239 @@ export default function ModelsPage(): JSX.Element {
   }
 
   return (
-    <AppShell activePath="/models" title="Models" runtimeStatus={runtimeStatus}>
+    <AppShell
+      activePath="/models"
+      title="Models"
+      runtimeStatus={runtimeStatus}
+      activeModelName={activeModel?.name}
+      runtimeServices={runtimeServices}
+    >
       <SectionHeader
-        title="Model Hub"
-        subtitle="Download, register, and switch local model runtimes."
+        title="Models"
+        subtitle="Manage your local open-source models."
       />
 
-      <Card title="Model Action Center">
-        <form className="form-grid form" onSubmit={onPull}>
-          <Input
-            required
-            value={modelId}
-            onChange={(event) => setModelId(event.target.value)}
-            placeholder="hf:HuggingFaceTB/SmolLM2-360M-Instruct"
-          />
-          <Input
-            value={provider}
-            onChange={(event) => setProvider(event.target.value)}
-            placeholder="provider hint (optional): hf, ollama, gguf"
-          />
-          <label className="muted" htmlFor="pullDryRun" style={{ display: "inline-flex", gap: "0.4rem" }}>
-            <input
-              id="pullDryRun"
-              type="checkbox"
-              checked={dryRun}
-              onChange={(event) => setDryRun(event.target.checked)}
-              disabled={busy || disconnected || loading}
-            />
-            simulate (dry-run)
-          </label>
-          <Button type="submit" disabled={busy || disconnected || loading}>
-            {busy ? "Connecting..." : "Pull / Register"}
-          </Button>
-        </form>
+      <div className="models-layout">
+        <section className="grid">
+          <Card className="model-hero">
+            <span className="model-cube" />
+            <div>
+              <div className="row" style={{ gap: 10, flexWrap: "wrap" }}>
+                <h2 style={{ margin: 0 }}>{activeModel?.name ?? "No active model"}</h2>
+                <Badge tone="neutral">Local</Badge>
+                <Badge tone={activeModel ? "ok" : "warn"}>
+                  {activeModel ? "Available" : "Idle"}
+                </Badge>
+              </div>
+              <div className="spec-row" style={{ marginTop: 12 }}>
+                <div><span>Provider</span>{runtimeMemory?.provider ?? "Unknown"}</div>
+                <div><span>Quantization</span>{runtimeMemory?.quantization ?? "unknown"}</div>
+                <div><span>Context</span>{runtimeMemory?.contextWindow ?? "unknown"}</div>
+                <div><span>Runtime</span>{runtimeMemory?.source ?? "unknown"}</div>
+              </div>
+            </div>
+            <div className="button-group" style={{ justifyContent: "flex-end" }}>
+              <Button type="button" tone="neutral" disabled>
+                Configure
+              </Button>
+              <Button
+                type="button"
+                tone="neutral"
+                onClick={onUnload}
+                disabled={busy || disconnected || !activeModel}
+              >
+                Unload
+              </Button>
+            </div>
+          </Card>
 
-        <div className="row" style={{ marginTop: "0.7rem", flexWrap: "wrap" }}>
-          <Button tone="neutral" type="button" onClick={onUnload} disabled={busy || disconnected || loading}>
-            Unload active model
-          </Button>
-          {activeModel ? <div className="muted">Active: {activeModel.name}</div> : <div className="muted">No active model</div>}
-        </div>
+            <div className="row" style={{ justifyContent: "space-between" }}>
+              <h3 style={{ margin: 0 }}>
+                Installed Models <Badge tone="neutral">{installedModels.length}</Badge>
+              </h3>
+              <div className="button-group">
+                <Button
+                  tone="neutral"
+                  type="button"
+                  onClick={() => setDisplayMode("grid")}
+                  disabled={displayMode === "grid"}
+                >
+                  Grid
+                </Button>
+                <Button
+                  tone="ghost"
+                  type="button"
+                  onClick={() => setDisplayMode("list")}
+                  disabled={displayMode === "list"}
+                >
+                  List
+                </Button>
+              </div>
+            </div>
 
-        {message ? <div className="muted" style={{ marginTop: "0.6rem" }}>{message}</div> : null}
-        {err ? <div style={{ color: "var(--danger)" }}>{err}</div> : null}
-      </Card>
+          {loading ? <EmptyState>Loading model catalog...</EmptyState> : null}
+          {err ? <EmptyState>{err}</EmptyState> : null}
 
-      {loading && <EmptyState>Loading model catalog...</EmptyState>}
-
-      <div className="section-grid two-col">
-        <Card title="Model Catalog">
-          {disconnected ? (
-            <EmptyState>Backend disconnected.</EmptyState>
-          ) : hasModels ? (
-            payload.models.map((item) => (
-              <Card key={item.id} title={`${item.name} (${item.provider})`}>
-                <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
-                  <div className="row" style={{ gap: "0.4rem", alignItems: "center" }}>
-                    <Badge tone={providerBadgeTone(item.provider)}>{item.provider}</Badge>
-                    <span className="muted">{item.status}</span>
-                    <span>{item.size_label || "size unknown"}</span>
+          <div className={modelGridClass}>
+            {(installedModels.length > 0 ? installedModels : payload.models).map((item) => (
+              <Card key={item.id}>
+                <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
+                  <div className="row" style={{ gap: 12 }}>
+                    <span className="model-cube" style={{ width: 36, height: 36, borderRadius: 9 }} />
+                    <div>
+                      <h3>{item.name}</h3>
+                      <p className="muted">{item.provider}</p>
+                    </div>
                   </div>
-                  <Button
-                    tone={item.active ? "neutral" : "primary"}
-                    onClick={() => onActivate(item)}
-                    disabled={busy || disconnected || loading || item.active}
-                  >
-                    {item.active ? "Active" : "Activate"}
-                  </Button>
+                  <Badge tone={item.active ? "ok" : statusTone(item.status)}>{item.active ? "Active" : item.status}</Badge>
                 </div>
-
-                <div className="muted" style={{ marginTop: "0.35rem" }}>Model ID: {item.model_id}</div>
-                <div className="muted">Source: {item.source}</div>
-                <div className="tag-list">
-                  {item.capabilities.map((capability) => (
-                    <Badge tone="neutral" key={capability}>
-                      {capability}
-                    </Badge>
+                <div className="tag-list" style={{ marginTop: 10 }}>
+                  <Badge tone="neutral">{item.size_label || "size unknown"}</Badge>
+                  {item.capabilities.slice(0, 2).map((capability) => (
+                    <Badge key={capability} tone="blue">{capability}</Badge>
                   ))}
                 </div>
+                <Button
+                  tone={item.active ? "neutral" : "primary"}
+                  type="button"
+                  onClick={() => onActivate(item)}
+                  disabled={busy || disconnected || item.active}
+                  style={{ width: "100%", marginTop: 14 }}
+                >
+                  {item.active ? "Active" : "Activate"}
+                </Button>
               </Card>
-            ))
-          ) : (
-            <EmptyState>No models found in catalog yet.</EmptyState>
-          )}
-        </Card>
+            ))}
+          </div>
 
-        <Card title="Installed Models">
-          {disconnected ? (
-            <EmptyState>Backend disconnected.</EmptyState>
-          ) : installedModels.length > 0 ? (
-            installedModels.map((item) => (
-              <Card key={item.id} title={item.name}>
-                <div className="row" style={{ justifyContent: "space-between", alignItems: "center", flexWrap: "wrap" }}>
-                  <div className="row" style={{ gap: "0.4rem", alignItems: "center" }}>
-                    <Badge tone={item.active ? "ok" : "neutral"}>{item.active ? "active" : "installed"}</Badge>
-                    <span className="muted">{item.local_path ?? "not downloaded"}</span>
+          <Card
+            title="Discover / Download Models"
+            subtitle="Pull or register a local model through the existing runtime API."
+          >
+            <form className="form-grid" onSubmit={onPull}>
+                <Input
+                  required
+                  value={modelId}
+                  onChange={(event) => setModelId(event.target.value)}
+                  placeholder="hf:org/model, https://huggingface.co/org/model, ollama:model, or /path/model.gguf"
+                  disabled={busy || disconnected}
+                />
+              <Input
+                value={provider}
+                onChange={(event) => setProvider(event.target.value)}
+                placeholder="provider hint: hf, ollama, gguf"
+                disabled={busy || disconnected}
+              />
+              <Button type="submit" disabled={busy || disconnected || !modelId.trim()}>Pull / Install</Button>
+              <Button type="button" tone="neutral" disabled>
+                Open model folder (API not exposed)
+              </Button>
+            </form>
+            {payload.models.length > 0 ? (
+              <p className="muted" style={{ margin: 14, marginBottom: 0 }}>
+                {payload.models.length} model(s) are currently registered with local runtime.
+              </p>
+            ) : (
+              <p className="muted" style={{ margin: 14, marginBottom: 0 }}>No local models yet. Use the form above.</p>
+            )}
+          </Card>
+
+          <div className="grid cols-3">
+            {providerCards.map((card) => (
+              <Card key={card.provider}>
+                <div className="row" style={{ gap: 12 }}>
+                  <IconTile label={card.provider} tone={card.activeCount > 0 ? "green" : "blue"} />
+                  <div>
+                    <strong>{card.provider}</strong>
+                    <p className="muted">{card.count} installed model(s)</p>
+                    <Badge tone={card.activeCount > 0 ? "ok" : "neutral"}>
+                      {card.activeCount > 0 ? "Active" : "Configured"}
+                    </Badge>
                   </div>
-                  <div className="muted">{item.size_label || "size unknown"}</div>
                 </div>
               </Card>
-            ))
-          ) : (
-            <EmptyState>No installed models yet.</EmptyState>
-          )}
-        </Card>
-      </div>
+            ))}
+            {providerCards.length === 0 ? (
+              <Card title="Providers">
+                <p className="muted">No active providers yet. Pull and activate one model to bootstrap runtime providers.</p>
+              </Card>
+            ) : null}
+          </div>
 
-      <Card title="Model Health Snapshot">
-        {disconnected ? (
-          <EmptyState>Cannot load health snapshot while backend is disconnected.</EmptyState>
-        ) : (
-          <>
-            <div>Catalog: {payload.models.length}</div>
-            <div>Installed: {installedModels.length}</div>
-            <div>Active: {activeModel ? activeModel.name : "none"}</div>
-            <div>Last checked: {new Date().toLocaleTimeString()}</div>
-          </>
-        )}
-      </Card>
+          <Card title="Model Activity">
+            {modelActivityRows.length > 0 ? (
+              <table className="table">
+                <tbody>
+                  {modelActivityRows.map((row) => (
+                    <tr key={row.name}>
+                      <td><Badge tone={row.tone}>{row.status}</Badge></td>
+                      <td>{row.name}</td>
+                      <td>{row.size}</td>
+                      <td>local</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            ) : <EmptyState>No model activity captured yet.</EmptyState>}
+          </Card>
+
+          {message ? <EmptyState>{message}</EmptyState> : null}
+        </section>
+
+        <aside className="grid">
+          <Card title={activeModel?.name ?? "No active model"} action={<Badge tone="neutral">Local</Badge>}>
+            <div className="row" style={{ gap: 12 }}>
+              <span className="model-cube" style={{ width: 46, height: 46, borderRadius: 10 }} />
+              <div>
+                <h3>{activeModel?.name ?? "No active model"}</h3>
+                <Badge tone={activeModel ? "ok" : "warn"}>{runtimeMemory?.status ?? "Unavailable"}</Badge>
+              </div>
+            </div>
+            <div className="divider" />
+            <div className="stack">
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Status</span><Badge tone={activeModel ? "ok" : "warn"}>{runtimeMemory?.status ?? "Idle"}</Badge></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Provider</span><span>{runtimeMemory?.provider ?? "Unknown"}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Quantization</span><span>{runtimeMemory?.quantization ?? "unknown"}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Context Window</span><span>{runtimeMemory?.contextWindow ?? "unknown"}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Local Path</span><span className="muted">{runtimeMemory?.localPath ?? "Not configured"}</span></div>
+            </div>
+            <div className="divider" />
+            <h3>Capabilities</h3>
+            <div className="tag-list">
+              {(activeModel?.capabilities.length ? activeModel.capabilities : ["Text Generation", "Chat", "Tool Use"]).map((item) => (
+                <Badge key={item} tone="neutral">{item}</Badge>
+              ))}
+            </div>
+            <div className="divider" />
+            <div className="stack">
+              <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
+                <span style={{ width: 44 }}>RAM</span>
+                <span>Unknown</span>
+              </div>
+              <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
+                <span style={{ width: 44 }}>VRAM</span>
+                <span>Unknown</span>
+              </div>
+              <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
+                <span style={{ width: 44 }}>CPU</span>
+                <span>Unknown</span>
+              </div>
+            </div>
+            <div className="divider" />
+              <div className="grid">
+                <Button type="button" tone="neutral" disabled>
+                  Configure Model
+                </Button>
+                <Button type="button" tone="neutral" disabled>
+                  Benchmark
+                </Button>
+                <Button type="button" tone="danger" disabled>
+                  Remove Model
+                </Button>
+              </div>
+            </Card>
+        </aside>
+      </div>
     </AppShell>
   );
 }

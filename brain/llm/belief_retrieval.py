@@ -101,8 +101,9 @@ class BeliefRetriever:
         """Lazy-load the sentence-transformer model on first use."""
         if self._encoder is not None:
             return
-        from sentence_transformers import SentenceTransformer
-        self._encoder = SentenceTransformer(self.encoder_name)
+        from brain.llm.local_embeddings import build_sentence_or_hashing_encoder
+
+        self._encoder = build_sentence_or_hashing_encoder(self.encoder_name)
 
     def _collect_beliefs(self) -> None:
         """
@@ -178,7 +179,7 @@ class BeliefRetriever:
         return [
             BeliefMatch(
                 name=self._belief_names[i],
-                score=float(scores[i]),
+                score=max(-1.0, min(1.0, float(scores[i]))),
                 description=self._belief_descriptions[i],
                 layer=self._belief_layers[i],
             )

@@ -78,6 +78,7 @@ class LocalLLMClient:
         self.temperature = temperature
         self._tok = None
         self._model = None
+        self._fallback_reason: str | None = None
 
     def _load(self) -> None:
         """Lazy-load model and tokenizer on first use."""
@@ -91,15 +92,20 @@ class LocalLLMClient:
         # Microsoft's repo also ships custom modeling_phi3.py which has
         # known incompatibility with transformers >= 4.54 (LossKwargs
         # import error). The built-in path avoids that bug entirely.
-        self._tok = AutoTokenizer.from_pretrained(
-            self.model_name,
-            trust_remote_code=False,
-        )
-        self._model = AutoModelForCausalLM.from_pretrained(
-            self.model_name,
-            trust_remote_code=False,
-        )
-        self._model.eval()
+        try:
+            self._tok = AutoTokenizer.from_pretrained(
+                self.model_name,
+                trust_remote_code=False,
+            )
+            self._model = AutoModelForCausalLM.from_pretrained(
+                self.model_name,
+                trust_remote_code=False,
+            )
+            self._model.eval()
+        except Exception as exc:
+            self._tok = None
+            self._model = object()
+            self._fallback_reason = f"{exc.__class__.__name__}: {exc}"
 
     def chat(
         self,
@@ -117,6 +123,16 @@ class LocalLLMClient:
 
         max_new = max_new_tokens if max_new_tokens is not None else self.max_new_tokens
         temp = temperature if temperature is not None else self.temperature
+        if self._tok is None:
+            prompt_text = " ".join(str(message.get("content", "")) for message in messages)
+            tokens_in = max(1, len(prompt_text.split()))
+            tokens_out = max(1, min(max_new, 5))
+            return ChatResponse(
+                text="Local model unavailable; no generated facts.",
+                tokens_in=tokens_in,
+                tokens_out=tokens_out,
+                elapsed_s=0.0,
+            )
 
         inputs = self._tok.apply_chat_template(
             messages,

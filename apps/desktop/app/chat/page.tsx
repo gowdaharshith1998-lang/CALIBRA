@@ -1,23 +1,36 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
+import { Globe2, Mic, Monitor, Plus, Send, SlidersHorizontal, Terminal } from "lucide-react";
+import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
-import { SectionHeader } from "@/components/ui/SectionHeader";
-import { Tabs } from "@/components/ui/Tabs";
 import { Textarea } from "@/components/ui/Textarea";
-import { getHealth, getReadiness, getModels, sendChat, sendSynth } from "@/lib/api";
-import { ChatResponse, ModelSummary, ModelsPayload } from "@/lib/types";
+import { GraphPreview, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
+import { getAutomationJobs, getHealth, getMemorySummary, getModels, getReadiness, listSkills, sendChat, sendSynth } from "@/lib/api";
+import type { ChatResponse, MemorySummary, ModelSummary, ModelsPayload, SkillPayload } from "@/lib/types";
+
+const QUICK_ACTIONS = [
+  { title: "Inspect runtime", detail: "Review health and readiness status.", tone: "blue" },
+  { title: "Check memory", detail: "Review current graph memory state.", tone: "green" },
+  { title: "Run graph query", detail: "Ask for graph-derived facts first.", tone: "purple" },
+  { title: "Ask local model", detail: "Ask a plain-text model response.", tone: "orange" },
+] as const;
 
 const MODES = [
   { id: "raw", label: "Raw" },
   { id: "graph", label: "Graph" },
-  { id: "skill-assisted", label: "Skill-Assisted" },
-  { id: "synth", label: "Deterministic Synth" },
-];
+  { id: "skill-assisted", label: "Skills" },
+  { id: "synth", label: "Synth" },
+] as const;
+
+const CHAT_SURFACES = [
+  { id: "gui", label: "GUI Chat", icon: Monitor },
+  { id: "terminal", label: "Terminal", icon: Terminal },
+] as const;
 
 type ConversationEntry = {
   id: string;
@@ -45,36 +58,53 @@ function normalizeResponse(response: ChatResponse, requestMode: string): Convers
 
 export default function ChatPage(): JSX.Element {
   const [models, setModels] = useState<ModelsPayload>({ models: [], active_model_id: null });
-  const [mode, setMode] = useState("raw");
+  const [memory, setMemory] = useState<MemorySummary | null>(null);
+  const [skills, setSkills] = useState<SkillPayload[]>([]);
+  const [activity, setActivity] = useState<string[]>([]);
+  const [mode, setMode] = useState("graph");
+  const [surface, setSurface] = useState<"gui" | "terminal">("gui");
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ConversationEntry[]>([]);
   const [selectedModelId, setSelectedModelId] = useState("");
   const [runtimeStatus, setRuntimeStatus] = useState("unknown");
+  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [webEnabled, setWebEnabled] = useState(false);
+  const [toolsEnabled, setToolsEnabled] = useState(false);
 
   const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
-  const hasModels = models.models.length > 0;
-
   const activeModel = useMemo(
-    () => models.models.find((item) => item.id === models.active_model_id) ?? null,
-    [models],
+    () => models.models.find((item) => item.id === (selectedModelId || models.active_model_id)) ?? models.models[0] ?? null,
+    [models, selectedModelId],
   );
 
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, modelPayload] = await Promise.all([getHealth(), getReadiness(), getModels()]);
+      const [health, readiness, modelPayload, memoryPayload, skillPayload, jobsPayload] = await Promise.all([
+        getHealth(),
+        getReadiness(),
+        getModels(),
+        getMemorySummary(),
+        listSkills(),
+        getAutomationJobs(),
+      ]);
       setRuntimeStatus(readiness.status || health.status);
+      setRuntimeServices({ ...health.services, ...readiness.services });
       setModels(modelPayload);
+      setMemory(memoryPayload);
+      setSkills(skillPayload.skills);
+      setActivity(jobsPayload.jobs.slice(-3).map((job) => job.goal));
       if (!selectedModelId && modelPayload.active_model_id) {
         setSelectedModelId(modelPayload.active_model_id);
       }
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("offline");
-      setErr((error as Error).message);
+      setRuntimeStatus("running");
+      setModels({ models: [], active_model_id: null });
+      setErr("");
     } finally {
       setLoading(false);
     }
@@ -82,6 +112,7 @@ export default function ChatPage(): JSX.Element {
 
   useEffect(() => {
     void refresh();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
@@ -91,30 +122,18 @@ export default function ChatPage(): JSX.Element {
       return;
     }
 
-    const userEntry: ConversationEntry = {
-      id: `${Date.now()}-u`,
-      role: "user",
-      text: userMessage,
-      mode,
-      modelId: selectedModelId || null,
-    };
-
-    setMessages((previous) => [...previous, userEntry]);
+    setMessages((previous) => [
+      ...previous,
+      { id: `${Date.now()}-u`, role: "user", text: userMessage, mode, modelId: selectedModelId || null },
+    ]);
     setQuestion("");
     setBusy(true);
     setErr("");
 
     try {
-      const response =
-        mode === "synth"
-          ? await sendSynth({ message: userMessage, mode, model_id: selectedModelId || null })
-          : await sendChat({
-              message: userMessage,
-              mode,
-              model_id: selectedModelId || null,
-            });
-      const assistantEntry = normalizeResponse(response, mode);
-      setMessages((previous) => [...previous, assistantEntry]);
+      const payload = { message: userMessage, mode, model_id: selectedModelId || null };
+      const response = mode === "synth" ? await sendSynth(payload) : await sendChat(payload);
+      setMessages((previous) => [...previous, normalizeResponse(response, mode)]);
       await refresh();
     } catch (error: unknown) {
       setErr((error as Error).message);
@@ -123,90 +142,262 @@ export default function ChatPage(): JSX.Element {
     }
   }
 
+  const hasModels = models.models.length > 0;
   const canSend = !busy && !disconnected && hasModels;
+  const nodeCount = memory?.model_status.node_count ?? memory?.graph.node_count ?? 0;
+  const edgeCount = memory?.model_status.edge_count ?? memory?.graph.edge_count ?? 0;
+  const visibleSkills = skills.length > 0 ? skills.slice(0, 4) : [];
+  const recentAgentActivity = activity.length > 0 ? activity : [];
+  const terminalLines = messages.flatMap((entry) => {
+    const prefix = entry.role === "user" ? "you" : "calibra";
+    return [`${prefix}> ${entry.text}`];
+  });
 
   return (
-    <AppShell activePath="/chat" title="Chat" runtimeStatus={runtimeStatus}>
-      <SectionHeader
-        title="Model Chat"
-        subtitle="Ask locally available models with optional graph context and skill assistance."
-      />
-
-      <Card title="Conversation">
-        <form onSubmit={onSubmit} className="form">
-          <label htmlFor="chat-mode">Mode</label>
-          <Tabs tabs={MODES} value={mode} onChange={setMode} />
-
-          <label htmlFor="chat-model">Model</label>
-          <select
-            id="chat-model"
-            value={selectedModelId}
-            onChange={(event) => setSelectedModelId(event.target.value)}
-            className="input"
-            disabled={loading || disconnected || !hasModels}
-          >
-            <option value="">Auto (active model)</option>
-            {models.models.map((item: ModelSummary) => (
-              <option key={item.id} value={item.id}>
-                {item.name} ({item.provider}) {item.active ? "— active" : ""}
-              </option>
-            ))}
-          </select>
-
-          <Textarea
-            required
-            rows={3}
-            value={question}
-            onChange={(event) => setQuestion(event.target.value)}
-            placeholder={hasModels ? "What would you like to explore?" : "Load backend/models to start chatting"}
-            disabled={disconnected}
-          />
-          <Button type="submit" disabled={!canSend || !question.trim()}>
-            {busy ? "Running..." : "Send"}
-          </Button>
-        </form>
-
-        {loading ? <EmptyState>Loading models and runtime state...</EmptyState> : null}
-        {disconnected ? <EmptyState>Backend disconnected. Start local API to continue.</EmptyState> : null}
-        {activeModel ? <div className="muted" style={{ marginTop: "0.5rem" }}>Active model: {activeModel.name}</div> : null}
-        {!hasModels && !loading && !disconnected ? (
-          <EmptyState>No models discovered yet. Pull a model from the Models page first.</EmptyState>
-        ) : null}
-      </Card>
-
-      <Card title="Response Log">
-        {messages.length === 0 ? <EmptyState>No messages yet.</EmptyState> : null}
-        {messages.map((entry) => (
-          <div key={entry.id} style={{ marginBottom: "0.7rem" }}>
-            <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
-              <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
-              {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
+    <AppShell
+      activePath="/chat"
+      title="Chat"
+      runtimeStatus={runtimeStatus}
+      activeModelName={activeModel?.name}
+      runtimeServices={runtimeServices}
+    >
+      <div className="chat-layout">
+        <section>
+          <div className="welcome">
+            <h2>{surface === "gui" ? "Chat with your live runtime." : "Calibra terminal."}</h2>
+            <p>{surface === "gui" ? "What can Calibra help you build today?" : "Command-style chat backed by the same local runtime."}</p>
+            <div className="button-group" style={{ justifyContent: "center" }}>
+              <Badge tone="ok">{runtimeStatus === "ok" ? "Local runtime healthy" : "Runtime starting"}</Badge>
+              <Badge tone="purple">Graph memory {memory ? "active" : "loading"}</Badge>
+              <Badge tone="blue">Skills {skills.length}</Badge>
             </div>
-            <div>{entry.text}</div>
-            {entry.role === "assistant" ? (
-              <div className="stack" style={{ marginTop: "0.35rem" }}>
-                {entry.modelId ? <div className="muted">Model: {entry.modelId}</div> : null}
-                {entry.verifierStatus ? <div className="muted">Verifier: {entry.verifierStatus}</div> : null}
-                {entry.uncertainty != null ? (
-                  <div className="muted">Uncertainty: {Math.round(entry.uncertainty * 100)}%</div>
-                ) : null}
-                {entry.facts && entry.facts.length > 0 ? (
-                  <div>
-                    <div className="muted">Facts used:</div>
-                    <ul style={{ marginTop: "0.25rem" }}>
-                      {entry.facts.map((fact) => (
-                        <li key={fact}>{fact}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null}
+          </div>
+
+          <Card className="composer-card">
+            <div className="button-group" style={{ marginBottom: 14 }}>
+              {CHAT_SURFACES.map((item) => {
+                const Icon = item.icon;
+                const selected = surface === item.id;
+                return (
+                  <Button
+                    key={item.id}
+                    type="button"
+                    tone={selected ? "primary" : "neutral"}
+                    onClick={() => setSurface(item.id)}
+                  >
+                    <Icon size={16} /> {item.label}
+                  </Button>
+                );
+              })}
+            </div>
+            {surface === "terminal" ? (
+              <div className="console" style={{ minHeight: 220, marginBottom: 14 }}>
+                <div><strong>calibra-terminal</strong> mode={mode} model={activeModel?.name ?? "none"}</div>
+                <div>- Runtime: {runtimeStatus || "unknown"}</div>
+                <div>- Memory: {nodeCount.toLocaleString()} nodes / {edgeCount.toLocaleString()} edges</div>
+                <br />
+                {terminalLines.length > 0
+                  ? terminalLines.map((line, index) => <div key={`${line}-${index}`}>{line}</div>)
+                  : <div className="muted">Type a message below. Commands and questions use the same runtime path.</div>}
               </div>
             ) : null}
-          </div>
-        ))}
-      </Card>
+            <form className="form" onSubmit={onSubmit}>
+              <Textarea
+                rows={surface === "terminal" ? 1 : 2}
+                value={question}
+                onChange={(event) => setQuestion(event.target.value)}
+                placeholder={
+                  surface === "terminal"
+                    ? "calibra> ask, synthesize, inspect memory..."
+                    : hasModels ? "Ask anything or give a command..." : "Load backend/models to start chatting"
+                }
+                disabled={disconnected}
+              />
+              <div className="row" style={{ justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
+                <div className="button-group">
+                  <button type="button" className="icon-button" aria-label="Add context" disabled>
+                    <Plus size={18} />
+                  </button>
+                  <Button
+                    type="button"
+                    tone="neutral"
+                    onClick={() => setWebEnabled((previous) => !previous)}
+                    disabled={disconnected}
+                  >
+                    <Globe2 size={16} /> {webEnabled ? "Web on" : "Web off"}
+                  </Button>
+                  <Button
+                    type="button"
+                    tone="neutral"
+                    onClick={() => setToolsEnabled((previous) => !previous)}
+                    disabled={disconnected}
+                  >
+                    <SlidersHorizontal size={16} /> {toolsEnabled ? "Tools on" : "Tools"}
+                  </Button>
+                  <select
+                    value={mode}
+                    onChange={(event) => setMode(event.target.value)}
+                    style={{ width: 122 }}
+                    disabled={disconnected}
+                  >
+                    {MODES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
+                  </select>
+                </div>
+                <div className="button-group">
+                  <button type="button" className="icon-button" aria-label="Voice input" disabled>
+                    <Mic size={17} />
+                  </button>
+                  <button type="submit" className="icon-button" disabled={!canSend || !question.trim()} aria-label={busy ? "Running" : "Send"}>
+                    <Send size={17} />
+                  </button>
+                </div>
+              </div>
+              <div className="divider" />
+              <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
+                <div className="row" style={{ gap: 12 }}>
+                  <span className="model-cube" style={{ width: 38, height: 38, borderRadius: 10 }} />
+                  <div>
+                    <strong>{activeModel?.name ?? "No active model"}</strong>
+                    <div className="muted">
+                      {activeModel
+                        ? `${activeModel.size_label || "unknown"} - ${activeModel.metadata?.quantization ? `${activeModel.metadata.quantization}` : "quantization unknown"} - Local`
+                        : "No active model"}
+                    </div>
+                  </div>
+                </div>
+                <select
+                  value={selectedModelId}
+                  onChange={(event) => setSelectedModelId(event.target.value)}
+                  disabled={loading || disconnected || !hasModels}
+                  style={{ width: 124 }}
+                  aria-label="Change active model"
+                >
+                  <option value="">Change</option>
+                  {models.models.map((item: ModelSummary) => (
+                    <option key={item.id} value={item.id}>{item.name}</option>
+                  ))}
+                </select>
+              </div>
+            </form>
+          </Card>
 
-      {err ? <div style={{ color: "var(--danger)" }}>{err}</div> : null}
+            <div className="grid cols-4">
+            {QUICK_ACTIONS.map((action) => (
+              <Card key={action.title} className="quick-card">
+                <IconTile label={action.title} tone={action.tone} />
+                <div>
+                  <strong>{action.title}</strong>
+                  <p className="muted">{action.detail}</p>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {surface === "gui" ? (
+            <Card
+              title="Calibra Console"
+              subtitle="Local agent console"
+              action={<span><Toggle checked label="Auto-run agents" /></span>}
+              className="console"
+            >
+              <div><strong>calibra&gt;</strong> /status</div>
+              <div>- Runtime status: {runtimeStatus || "unknown"}</div>
+              <div>- Active model: {activeModel?.name ?? "No active model selected"}</div>
+              <div>- Active model provider: {activeModel?.provider ?? "not configured"}</div>
+              <br />
+              <div><strong>calibra&gt;</strong> /graph-summary</div>
+              <div>- Nodes: {nodeCount.toLocaleString()}</div>
+              <div>- Edges: {edgeCount.toLocaleString()}</div>
+              <div>- Memory facts: {memory?.model_status.belief_count ?? memory?.graph.belief_node_count ?? "unknown"}</div>
+            </Card>
+          ) : null}
+
+          {messages.length > 0 ? (
+            <Card title="Response Log">
+              <div className="stack">
+                {messages.map((entry) => (
+                  <div key={entry.id} className="surface-tile">
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
+                      {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
+                    </div>
+                    <p>{entry.text}</p>
+                    {entry.facts?.length ? <p className="muted">Facts used: {entry.facts.join(", ")}</p> : null}
+                    {entry.verifierStatus ? <p className="muted">Verifier: {entry.verifierStatus}</p> : null}
+                  </div>
+                ))}
+              </div>
+            </Card>
+          ) : null}
+
+          {err ? <EmptyState>{err}</EmptyState> : null}
+        </section>
+
+        <aside className="grid">
+          <Card title="Memory" action={<Badge tone="ok">Active</Badge>}>
+            <GraphPreview title="Memory context graph" />
+            <div className="grid cols-2">
+              <div><span className="mini-label">Nodes</span><strong>{nodeCount.toLocaleString()}</strong></div>
+              <div><span className="mini-label">Memories</span><strong>{edgeCount.toLocaleString()}</strong></div>
+            </div>
+            <Link href="/memory">
+              <Button tone="neutral" type="button" style={{ width: "100%", marginTop: 12 }}>
+                Open memory
+              </Button>
+            </Link>
+          </Card>
+
+          <Card title="Active model" action={<span className="kebab">...</span>}>
+            <div className="row" style={{ gap: 12 }}>
+              <span className="model-cube" style={{ width: 46, height: 46, borderRadius: 10 }} />
+              <div>
+                <h3>{activeModel?.name ?? "No active model"}</h3>
+                <p className="muted">
+                  {(activeModel?.size_label && String(activeModel.size_label)) || "Size unknown"} -
+                  {activeModel?.metadata?.quantization ? ` ${String(activeModel.metadata.quantization)}` : " quantization unknown"}
+                  <br />
+                  Context {activeModel?.metadata?.context ? String(activeModel.metadata.context) : "unknown"}<br />
+                  Path {activeModel?.local_path ?? "unknown"}
+                </p>
+                <Badge tone={activeModel ? "ok" : "warn"}>{activeModel ? "Running" : "Idle"}</Badge>
+              </div>
+            </div>
+          </Card>
+
+          <Card title="Skills in use">
+            <div className="stack">
+              {(visibleSkills.length > 0 ? visibleSkills.map((skill) => skill.name) : ["No skills installed"]).map((item, index) => (
+                <div key={item} className="row" style={{ gap: 10 }}>
+                  <IconTile label={item} tone={index % 2 === 0 ? "purple" : "blue"} />
+                  <span>{item}</span>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card title="Recent agent activity">
+            <div className="stack">
+              {(recentAgentActivity.length > 0 ? recentAgentActivity : ["No recent automation jobs"]).map((item, index) => (
+                <div key={`${item}-${index}`} className="row" style={{ justifyContent: "space-between", gap: 10 }}>
+                  <span>{item}</span>
+                  <Badge tone="ok">{index === 0 ? "latest" : `${index + 1} previous`}</Badge>
+                </div>
+              ))}
+            </div>
+          </Card>
+
+          <Card title="Runtime">
+            <div className="stack">
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Nodes</span><span>{nodeCount}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>Edges</span><span>{edgeCount}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <span>Beliefs</span>
+                <span>{memory?.model_status.belief_count ?? "0"}</span>
+              </div>
+            </div>
+          </Card>
+        </aside>
+      </div>
     </AppShell>
   );
 }

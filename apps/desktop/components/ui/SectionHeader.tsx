@@ -1,14 +1,21 @@
+import type { ReactNode } from "react";
+
 export function SectionHeader({
   title,
   subtitle,
+  actions,
 }: {
   title: string;
   subtitle?: string;
+  actions?: ReactNode;
 }): JSX.Element {
   return (
     <div className="section-head">
-      <h2 style={{ margin: "0 0 0.25rem" }}>{title}</h2>
-      {subtitle ? <div className="muted">{subtitle}</div> : null}
+      <div>
+        <h1>{title}</h1>
+        {subtitle ? <p>{subtitle}</p> : null}
+      </div>
+      {actions ? <div className="section-actions">{actions}</div> : null}
     </div>
   );
 }

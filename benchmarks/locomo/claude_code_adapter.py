@@ -72,7 +72,10 @@ class ClaudeCodeAdapter:
                 raise RuntimeError(f"claude binary not found: {e}") from e
             if attempt < self.retries:
                 if self._is_rate_limited(last_err or ""):
-                    sleep_s = min(RATE_LIMIT_INITIAL_BACKOFF * (2 ** attempt), RATE_LIMIT_MAX_BACKOFF)
+                    if self.initial_backoff_s <= 0:
+                        sleep_s = 0.0
+                    else:
+                        sleep_s = min(self.initial_backoff_s * (2 ** attempt), RATE_LIMIT_MAX_BACKOFF)
                 else:
                     sleep_s = backoff
                     backoff *= 2
@@ -115,7 +118,10 @@ class ClaudeCodeAdapter:
                     raise RuntimeError(f"claude binary not found: {e}") from e
                 if attempt < self.retries:
                     if self._is_rate_limited(last_err or ""):
-                        sleep_s = min(RATE_LIMIT_INITIAL_BACKOFF * (2 ** attempt), RATE_LIMIT_MAX_BACKOFF)
+                        if self.initial_backoff_s <= 0:
+                            sleep_s = 0.0
+                        else:
+                            sleep_s = min(self.initial_backoff_s * (2 ** attempt), RATE_LIMIT_MAX_BACKOFF)
                     else:
                         sleep_s = backoff
                         backoff = min(backoff * 2, 60.0)

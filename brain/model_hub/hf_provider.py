@@ -86,7 +86,6 @@ class HuggingFaceProvider:
                     repo_id=repo_id,
                     revision=revision,
                     local_dir=str(local_path),
-                    local_dir_use_symlinks=False,
                     token=token,
                 )
             except Exception as exc:

@@ -61,8 +61,9 @@ def _get_encoder():
     """
     global _encoder_cache
     if _encoder_cache is None:
-        from sentence_transformers import SentenceTransformer
-        _encoder_cache = SentenceTransformer(DEFAULT_ENCODER)
+        from brain.llm.local_embeddings import build_sentence_or_hashing_encoder
+
+        _encoder_cache = build_sentence_or_hashing_encoder(DEFAULT_ENCODER)
     return _encoder_cache
 
 
