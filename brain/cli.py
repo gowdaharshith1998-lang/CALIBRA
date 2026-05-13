@@ -11,6 +11,7 @@ import webbrowser
 import uvicorn
 
 from brain.desktop_runtime.port_manager import pick_port
+from brain.desktop_runtime.resource_guard import start_memory_watchdog
 from brain.local_api.server import build_app
 
 
@@ -20,6 +21,18 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     parser.add_argument("--port", type=int, default=7000, help="Preferred local API port")
     parser.add_argument("--no-browser", action="store_true", help="Do not open a browser after startup")
     parser.add_argument("--log-level", default="info", choices=("critical", "error", "warning", "info", "debug", "trace"))
+    parser.add_argument(
+        "--memory-limit-mb",
+        type=int,
+        default=1536,
+        help="Maximum Calibra API RSS before shutdown; 0 disables",
+    )
+    parser.add_argument(
+        "--watchdog-interval-s",
+        type=float,
+        default=2.0,
+        help="Seconds between resource watchdog checks",
+    )
     parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--model-cache-path", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--chat", action="store_true", help=argparse.SUPPRESS)
@@ -43,8 +56,17 @@ def run_server(args: Namespace, port: int) -> int:
     app = build_app(root=args.root, model_cache_path=args.model_cache_path, local_only=True)
     config = uvicorn.Config(app, host=args.host, port=port, log_level=args.log_level)
     server = uvicorn.Server(config)
-    server.run()
-    return 0
+    watchdog = start_memory_watchdog(
+        limit_mb=args.memory_limit_mb,
+        interval_s=args.watchdog_interval_s,
+        label="calibra-api",
+    )
+    try:
+        server.run()
+        return 0
+    finally:
+        if watchdog is not None:
+            watchdog.stop()
 
 
 def run_chat_loop() -> int:

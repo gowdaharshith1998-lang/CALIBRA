@@ -14,6 +14,8 @@ def test_parse_args_defaults_to_desktop_runtime_contract() -> None:
     assert args.port == 7000
     assert args.no_browser is False
     assert args.log_level == "info"
+    assert args.memory_limit_mb == 1536
+    assert args.watchdog_interval_s == 2.0
 
 
 def test_main_picks_next_free_port_and_runs_server(monkeypatch) -> None:
@@ -45,6 +47,48 @@ def test_main_honors_no_browser(monkeypatch) -> None:
 
     assert cli.main(["--no-browser"]) == 0
     assert "browser" not in calls
+
+
+def test_run_server_starts_memory_watchdog(monkeypatch) -> None:
+    calls: dict[str, object] = {}
+    args = Namespace(
+        host="127.0.0.1",
+        root=None,
+        model_cache_path=None,
+        log_level="warning",
+        memory_limit_mb=2048,
+        watchdog_interval_s=0.5,
+    )
+
+    class _FakeServer:
+        def __init__(self, config) -> None:
+            calls["config"] = config
+
+        def run(self) -> None:
+            calls["ran"] = True
+
+    class _FakeWatchdog:
+        def stop(self) -> None:
+            calls["watchdog_stopped"] = True
+
+    monkeypatch.setattr(cli, "build_app", lambda **kwargs: calls.setdefault("app_kwargs", kwargs))
+    monkeypatch.setattr(
+        cli,
+        "start_memory_watchdog",
+        lambda **kwargs: calls.setdefault("watchdog", kwargs) and _FakeWatchdog(),
+    )
+    monkeypatch.setattr(cli.uvicorn, "Server", _FakeServer)
+
+    exit_code = cli.run_server(args, 7010)
+
+    assert exit_code == 0
+    assert calls["ran"] is True
+    assert calls["watchdog"] == {
+        "limit_mb": 2048,
+        "interval_s": 0.5,
+        "label": "calibra-api",
+    }
+    assert calls["watchdog_stopped"] is True
 
 
 def test_hidden_chat_mode_uses_absorbed_legacy_loop(monkeypatch) -> None:

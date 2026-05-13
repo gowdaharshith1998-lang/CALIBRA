@@ -1,5 +1,12 @@
 # Changelog
 
+## v0.1.1
+
+- Added a Calibra API memory watchdog with CLI flags for memory limit and check interval.
+- Added Tauri-side process-tree memory monitoring for Calibra and app-owned Ollama sidecars.
+- Added bounded Ollama sidecar defaults for loaded models and parallel requests.
+- Added fail-fast sidecar termination handling so the desktop shell does not leave a dead UI running.
+
 ## v0.1.0
 
 - Added `calibra` as the canonical Python entry point.

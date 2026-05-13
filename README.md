@@ -32,7 +32,7 @@ Wheel path:
 
 ```bash
 uv build
-python -m pip install dist/calibra-0.1.0-py3-none-any.whl
+python -m pip install dist/calibra-0.1.1-py3-none-any.whl
 calibra
 ```
 
@@ -50,6 +50,7 @@ open http://localhost:7000
 - macOS v0.1 builds are unsigned and not notarized. Use right-click -> Open for first launch.
 - Windows v0.1 builds are unsigned. SmartScreen may require More info -> Run anyway.
 - First launch can take longer because PyApp bootstraps Python and Ollama pulls `smollm2:360m`.
+- The desktop runtime enforces default memory budgets: 1536 MB for Calibra and 3072 MB for app-owned Ollama.
 - Calibra binds to localhost only in v0.1. There is no telemetry, auth, cloud sync, or updater.
 
 ## Architecture
