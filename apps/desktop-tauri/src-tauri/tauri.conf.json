@@ -7,7 +7,7 @@
     "icon": ["icons/icon.svg"],
     "active": true,
     "targets": "all",
-    "externalBin": ["binaries/calibra-launcher"]
+    "externalBin": ["binaries/calibra-launcher", "binaries/ollama"]
   },
   "build": {
     "beforeBuildCommand": "cd ../desktop && npm run build",
