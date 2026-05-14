@@ -1,5 +1,9 @@
 # Changelog
 
+## v0.1.3
+
+- Verify auto-update path end-to-end from v0.1.2. No functional changes.
+
 ## v0.1.2
 
 - Enabled Tauri 2 auto-update checks against GitHub Releases with minisign updater artifacts and generated `latest.json`.
