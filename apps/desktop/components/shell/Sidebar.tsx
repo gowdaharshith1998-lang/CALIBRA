@@ -58,7 +58,7 @@ export function Sidebar({
       <div className="sidebar-brand">
         <span className="brand-mark"><Hexagon size={18} /></span>
         <span>Calibra</span>
-        <small className="version-tag">v0.1.3</small>
+        <small className="version-tag">v0.2.0</small>
       </div>
 
       <nav className="sidebar-nav" aria-label="Primary">
