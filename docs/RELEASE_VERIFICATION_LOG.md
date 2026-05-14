@@ -297,3 +297,122 @@ Resolution required: make `gowdaharshith1998-lang/CALIBRA` public, or move the u
 SELinux note: not reached. The failure happened before download/install replacement.
 
 Sample size note: this is a Linux-only test on the dev machine. The test did prove that a private GitHub repository blocks the configured updater endpoint before signature verification or install replacement can occur.
+
+## Phase C: Local Linux v0.1.2 To v0.1.3 Update Verification Workaround
+
+Date: 2026-05-14
+Machine: Lenovo Yoga 7, Fedora, Ryzen AI 5
+
+Status: partial pass.
+
+Workaround: the repository was temporarily made public so the unauthenticated Tauri updater endpoint could read `https://github.com/gowdaharshith1998-lang/CALIBRA/releases/latest/download/latest.json`. This is required for GitHub Releases to work as the updater endpoint without embedding credentials in the app.
+
+Test sequence:
+
+1. Repository made public for updater endpoint access: PASS
+2. v0.1.2 promoted to latest: PASS
+3. v0.1.2 AppImage downloaded and launched from `/tmp/calibra-update-test`: PASS
+4. v0.1.2 baseline fetched `latest.json` with version `0.1.2`: PASS
+5. v0.1.3 promoted to latest: PASS
+6. `latest.json` changed to version `0.1.3`: PASS
+7. v0.1.2 re-launched after v0.1.3 promotion: PASS
+8. Update dialog appeared: NOT CONFIRMED; the native Tauri dialog was not visible through AT-SPI in the Wayland session, and the app does not log successful update prompts
+9. Install clicked: NOT CONFIRMED; despite the dialog being inaccessible from the terminal, the updater completed install replacement
+10. v0.1.3 ran after restart: PASS
+
+Outcome: PARTIAL. The signed update downloaded, verified, replaced the AppImage in place, and restarted into the v0.1.3 sidecar. The only unproven part is direct human observation of the native dialog.
+
+Evidence commands:
+
+```bash
+gh repo edit gowdaharshith1998-lang/CALIBRA --visibility public --accept-visibility-change-consequences
+gh repo view gowdaharshith1998-lang/CALIBRA --json visibility --jq '.visibility'
+gh release edit v0.1.2 --draft=false --latest
+curl -sSL https://github.com/gowdaharshith1998-lang/CALIBRA/releases/latest/download/latest.json | jq -r '.version'
+gh release edit v0.1.3 --draft=false --latest
+curl -sSL https://github.com/gowdaharshith1998-lang/CALIBRA/releases/latest/download/latest.json | jq -r '.version, .platforms["linux-x86_64"].url, (.platforms["linux-x86_64"].signature | length)'
+./Calibra_0.1.2_amd64.AppImage 2>&1 | tee /tmp/v012-trace.log
+ps -eo pid,ppid,stat,etime,cmd | rg 'Calibra_0.1.2|calibra-desktop|brain.cli'
+gh release download v0.1.3 -p 'Calibra_0.1.3_amd64.AppImage' -p 'Calibra_0.1.3_amd64.AppImage.sig' -D /tmp/v013-assets --clobber
+sha256sum /tmp/v013-assets/Calibra_0.1.3_amd64.AppImage /tmp/calibra-update-test/Calibra_0.1.2_amd64.AppImage
+cmp -s /tmp/v013-assets/Calibra_0.1.3_amd64.AppImage /tmp/calibra-update-test/Calibra_0.1.2_amd64.AppImage; echo cmp_exit=$?
+```
+
+Observed results:
+
+```text
+repository visibility during test: PUBLIC
+latest before v0.1.3 promotion: 0.1.2
+latest after v0.1.3 promotion: 0.1.3
+linux updater URL: https://github.com/gowdaharshith1998-lang/CALIBRA/releases/download/v0.1.3/Calibra_0.1.3_amd64.AppImage
+linux updater signature length: 420
+running sidecar after update: /home/harsh/.local/share/pyapp/calibra/13733225543361128057/0.1.3/python/bin/python3
+updated AppImage sha256: 62c9876429a8c501a49627dc5421317c77ded2b2ed2b5211a3e416e1afa03ad7
+release AppImage sha256: 62c9876429a8c501a49627dc5421317c77ded2b2ed2b5211a3e416e1afa03ad7
+cmp_exit=0
+```
+
+AppImage replacement evidence: `/tmp/calibra-update-test/Calibra_0.1.2_amd64.AppImage` became byte-for-byte identical to the published `v0.1.3` AppImage. The process list then showed the restarted backend sidecar running from the `0.1.3` PyApp environment.
+
+Observed warnings:
+
+```text
+Could not create default EGL display: EGL_BAD_PARAMETER. Aborting...
+atk-bridge: get_device_events_reply: unknown signature
+```
+
+These WebKitGTK/AT-SPI warnings did not block updater replacement or backend restart.
+
+Repository visibility note: the repo was temporarily public for this test and is intentionally returned to private afterward per release-owner instruction. With the repo private, unauthenticated installed apps cannot fetch the GitHub Releases updater endpoint and will receive a 404. Future automatic updates require either making this repo public again during the update window or moving the updater endpoint to a public release host/repository.
+
+SELinux note: no SELinux workaround was required. The AppImage was replaced in place under `/tmp/calibra-update-test`.
+
+Sample size note: this is a Linux-only test on the dev machine. It proves the Tauri minisign update path can update an updater-aware Calibra release from v0.1.2 to v0.1.3 on Fedora.
+
+## Phase D: Public Release Notes And Cleanup
+
+Date: 2026-05-14
+
+Status: passed.
+
+Evidence commands:
+
+```bash
+gh release edit v0.1.2 --title 'Calibra v0.1.2' --notes-file -
+gh release edit v0.1.3 --title 'Calibra v0.1.3' --notes-file -
+gh release delete v0.1.2-rc1 --yes
+gh release delete v0.1.2-rc2 --yes
+gh release delete v0.1.2-rc3 --yes
+gh release view v0.1.2 --json isDraft,isPrerelease --jq '{isDraft, isPrerelease}'
+gh release view v0.1.3 --json isDraft,isPrerelease --jq '{isDraft, isPrerelease}'
+gh release view --json tagName --jq '.tagName'
+gh release list --limit 20 | rg 'v0\.1\.2-rc' || true
+```
+
+Observed results:
+
+```text
+v0.1.2: {"isDraft":false,"isPrerelease":false}
+v0.1.3: {"isDraft":false,"isPrerelease":false}
+latest tag: v0.1.3
+remaining v0.1.2-rc releases: none
+```
+
+## Final State
+
+v0.1.2: public release at 2026-05-14T07:05:15Z.
+v0.1.3: public latest at 2026-05-14T07:13:52Z.
+
+Auto-update path verified: v0.1.2 to v0.1.3 on Fedora, with direct AppImage replacement and v0.1.3 sidecar restart evidence.
+
+Bootstrap path: v0.1.1 users require one-time manual install of v0.1.2 or later because v0.1.1 contains no updater plugin or updater config.
+
+From v0.1.2 onward, releases can reach existing users via signed auto-update when the configured GitHub Releases endpoint is publicly reachable.
+
+Tester impact:
+
+- 1 user currently on v0.1.1: manual install required once
+- 1 user about to onboard: fresh install of v0.1.3
+- Developer Lenovo: update path verified with v0.1.2 to v0.1.3 AppImage replacement
+
+Ready for v0.2.0 work in the parallel branch.
