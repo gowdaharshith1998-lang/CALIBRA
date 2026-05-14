@@ -25,20 +25,36 @@ def _serialize(payload: object) -> dict | list[dict] | tuple:
 
 @router.get("/status")
 def learning_status(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
-    quality = runtime.life_runtime.quality()
+    quality_error = None
+    try:
+        quality = runtime.life_runtime.quality()
+        weak_node_ids = tuple(getattr(quality, "weak_node_ids", ()) or ())
+        duplicate_groups = tuple(getattr(quality, "duplicate_groups", ()) or ())
+        recommended_actions = tuple(
+            getattr(action, "name", str(action))
+            for action in (getattr(quality, "recommended_actions", ()) or ())
+        )
+    except Exception as exc:  # pragma: no cover - defensive status endpoint.
+        weak_node_ids = ()
+        duplicate_groups = ()
+        recommended_actions = ()
+        quality_error = str(exc)
     active_model = runtime.life_runtime.model_manager.get_active()
-    return {
+    payload = {
         "training_enabled": runtime.settings.training_enabled,
         "raw_parameter_disabled": not runtime.settings.raw_param_enabled,
         "safe_mode_enabled": runtime.settings.safe_mode,
         "total_queued_jobs": len(runtime.automation_jobs),
-        "trusted_examples": len(quality.weak_node_ids),
+        "trusted_examples": len(weak_node_ids),
         "latest_eval": "not run",
         "active_model_id": active_model.id if active_model else None,
-        "weak_node_count": len(quality.weak_node_ids),
-        "duplicate_group_count": len(quality.duplicate_groups),
-        "recommended_actions": tuple(action.name for action in quality.recommended_actions),
+        "weak_node_count": len(weak_node_ids),
+        "duplicate_group_count": len(duplicate_groups),
+        "recommended_actions": recommended_actions,
     }
+    if quality_error is not None:
+        payload["quality_error"] = quality_error
+    return payload
 
 
 @router.post("/export-dataset")

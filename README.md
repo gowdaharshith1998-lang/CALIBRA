@@ -51,6 +51,25 @@ uv run calibra --no-browser
 open http://localhost:7000
 ```
 
+## Built-in Scrape Tool
+
+Calibra includes a built-in `scrape` tool for web-enabled chat and graph memory ingestion.
+
+Default local mode uses Scrapling:
+
+```bash
+CALIBRA_SCRAPE_PROVIDER=scrapling calibra
+```
+
+Firecrawl can be selected when you have a hosted API key or a self-hosted Firecrawl endpoint:
+
+```bash
+CALIBRA_SCRAPE_PROVIDER=firecrawl FIRECRAWL_API_KEY=fc-YOUR_API_KEY calibra
+CALIBRA_SCRAPE_PROVIDER=firecrawl FIRECRAWL_BASE_URL=http://localhost:3002 calibra
+```
+
+If `FIRECRAWL_API_KEY` or `FIRECRAWL_BASE_URL` is set, Calibra will prefer Firecrawl automatically. If Firecrawl fails and no provider was explicitly requested, Calibra falls back to Scrapling.
+
 ## Gotchas
 
 - macOS v0.1 builds are unsigned and not notarized. Use right-click -> Open for first launch.

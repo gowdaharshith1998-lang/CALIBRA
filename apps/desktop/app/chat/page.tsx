@@ -1,7 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useMemo, useState } from "react";
-import { Globe2, Mic, Monitor, Plus, Send, SlidersHorizontal, Terminal } from "lucide-react";
+import { Globe2, Monitor, Plus, Send, SlidersHorizontal, Terminal } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
 import { Badge } from "@/components/ui/Badge";
@@ -10,14 +10,14 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Textarea";
 import { GraphPreview, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
-import { getAutomationJobs, getHealth, getMemorySummary, getModels, getReadiness, listSkills, sendChat, sendSynth } from "@/lib/api";
+import { getAutomationJobs, getHealth, getMemorySummary, getModels, getReadiness, listSkills, rememberText, sendChat, sendSynth } from "@/lib/api";
 import type { ChatResponse, MemorySummary, ModelSummary, ModelsPayload, SkillPayload } from "@/lib/types";
 
 const QUICK_ACTIONS = [
-  { title: "Inspect runtime", detail: "Review health and readiness status.", tone: "blue" },
-  { title: "Check memory", detail: "Review current graph memory state.", tone: "green" },
-  { title: "Run graph query", detail: "Ask for graph-derived facts first.", tone: "purple" },
-  { title: "Ask local model", detail: "Ask a plain-text model response.", tone: "orange" },
+  { title: "Inspect runtime", detail: "Review health and readiness status.", tone: "blue", prompt: "Inspect Calibra runtime health and active model.", mode: "raw" },
+  { title: "Check memory", detail: "Review current graph memory state.", tone: "green", prompt: "Summarize the current Calibra memory graph.", mode: "graph" },
+  { title: "Run graph query", detail: "Ask for graph-derived facts first.", tone: "purple", prompt: "Search graph memory for the most relevant facts.", mode: "graph" },
+  { title: "Ask local model", detail: "Ask a plain-text model response.", tone: "orange", prompt: "Explain what Calibra can do in this local desktop app.", mode: "raw" },
 ] as const;
 
 const MODES = [
@@ -111,9 +111,44 @@ export default function ChatPage(): JSX.Element {
   }
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const q = params.get("q");
+    if (q) {
+      setQuestion(q);
+    }
     void refresh();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function onAddContext() {
+    const text = question.trim();
+    if (!text) {
+      setErr("Type text first, then add it to memory context.");
+      return;
+    }
+    setBusy(true);
+    setErr("");
+    try {
+      await rememberText(text);
+      setMessages((previous) => [
+        ...previous,
+        { id: `${Date.now()}-m`, role: "assistant", text: "Saved that text into Calibra memory.", mode: "memory", modelId: null },
+      ]);
+      await refresh();
+    } catch (error: unknown) {
+      setErr((error as Error).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function applyQuickAction(action: (typeof QUICK_ACTIONS)[number]) {
+    setMode(action.mode);
+    setQuestion(action.prompt);
+    if (action.title === "Run graph query") {
+      setToolsEnabled(true);
+    }
+  }
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -131,7 +166,14 @@ export default function ChatPage(): JSX.Element {
     setErr("");
 
     try {
-      const payload = { message: userMessage, mode, model_id: selectedModelId || null };
+      const payload = {
+        message: userMessage,
+        mode,
+        model_id: selectedModelId || null,
+        web_enabled: webEnabled,
+        tools_enabled: toolsEnabled,
+        remember: true,
+      };
       const response = mode === "synth" ? await sendSynth(payload) : await sendChat(payload);
       setMessages((previous) => [...previous, normalizeResponse(response, mode)]);
       await refresh();
@@ -215,7 +257,13 @@ export default function ChatPage(): JSX.Element {
               />
               <div className="row" style={{ justifyContent: "space-between", gap: 12, flexWrap: "wrap" }}>
                 <div className="button-group">
-                  <button type="button" className="icon-button" aria-label="Add context" disabled>
+                  <button
+                    type="button"
+                    className="icon-button"
+                    aria-label="Add context"
+                    onClick={() => void onAddContext()}
+                    disabled={busy || disconnected || !question.trim()}
+                  >
                     <Plus size={18} />
                   </button>
                   <Button
@@ -244,9 +292,6 @@ export default function ChatPage(): JSX.Element {
                   </select>
                 </div>
                 <div className="button-group">
-                  <button type="button" className="icon-button" aria-label="Voice input" disabled>
-                    <Mic size={17} />
-                  </button>
                   <button type="submit" className="icon-button" disabled={!canSend || !question.trim()} aria-label={busy ? "Running" : "Send"}>
                     <Send size={17} />
                   </button>
@@ -283,13 +328,18 @@ export default function ChatPage(): JSX.Element {
 
             <div className="grid cols-4">
             {QUICK_ACTIONS.map((action) => (
-              <Card key={action.title} className="quick-card">
+              <button
+                key={action.title}
+                type="button"
+                className="card quick-card"
+                onClick={() => applyQuickAction(action)}
+              >
                 <IconTile label={action.title} tone={action.tone} />
                 <div>
                   <strong>{action.title}</strong>
                   <p className="muted">{action.detail}</p>
                 </div>
-              </Card>
+              </button>
             ))}
           </div>
 

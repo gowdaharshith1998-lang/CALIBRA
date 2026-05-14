@@ -35,6 +35,7 @@ class ToolRegistry:
         for tool in (
             ToolSpec("memory_search", ("search_memory",), "low", True, False),
             ToolSpec("context_compile", ("compile_context",), "low", True, False),
+            ToolSpec("scrape", ("scrape", "fetch_url"), "medium", True, False),
             ToolSpec("text_ingest", ("ingest_text",), "medium", False, True),
             ToolSpec("file_read", ("read_file",), "medium", False, True),
             ToolSpec("file_write", ("write_file",), "high", False, True),

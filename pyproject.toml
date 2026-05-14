@@ -27,6 +27,10 @@ dependencies = [
   "numpy>=1.26",
   "psutil>=5.9",
   "pydantic>=2.7",
+  "browserforge>=1.2.4",
+  "curl-cffi>=0.15",
+  "playwright>=1.59",
+  "scrapling>=0.4.8",
   "uvicorn[standard]>=0.30",
 ]
 

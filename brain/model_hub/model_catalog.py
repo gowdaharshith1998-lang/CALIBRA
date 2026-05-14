@@ -74,6 +74,14 @@ def default_catalog() -> tuple[LocalModelManifest, ...]:
             size_label="medium",
         ),
         _base_manifest(
+            id="ollama-smollm2-360m",
+            name="ollama:smollm2:360m",
+            provider="ollama",
+            source="ollama",
+            model_id="smollm2:360m",
+            size_label="small",
+        ),
+        _base_manifest(
             id="ollama-qwen2.5",
             name="ollama:qwen2.5",
             provider="ollama",

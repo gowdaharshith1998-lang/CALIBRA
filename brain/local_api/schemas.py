@@ -41,6 +41,9 @@ class ChatRequest(BaseModel):
     message: str
     mode: str = "raw"
     model_id: str | None = None
+    web_enabled: bool = False
+    tools_enabled: bool = False
+    remember: bool = True
 
 
 class ChatResponse(BaseModel):

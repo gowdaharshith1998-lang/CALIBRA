@@ -28,6 +28,9 @@ export interface ChatPayload {
   message: string;
   mode: string;
   model_id?: string | null;
+  web_enabled?: boolean;
+  tools_enabled?: boolean;
+  remember?: boolean;
 }
 
 export interface ChatResponse {

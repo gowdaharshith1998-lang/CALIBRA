@@ -402,6 +402,13 @@ textarea, .textarea { resize: vertical; }
   box-shadow: 0 0 34px rgba(23, 132, 255, 0.2), var(--shadow);
 }
 .quick-card { display: flex; gap: 13px; min-height: 112px; }
+button.quick-card {
+  width: 100%;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+button.quick-card:hover { border-color: var(--line-strong); filter: brightness(1.08); }
 .console { min-height: 220px; color: #9fb0ca; }
 .console strong { color: var(--green); }
 

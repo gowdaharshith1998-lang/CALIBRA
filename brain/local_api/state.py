@@ -3,9 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 from pathlib import Path
 from threading import Lock
 from typing import Any
+from urllib.error import URLError
+from urllib.request import Request, urlopen
 from uuid import uuid4
 
 from brain.life import LifeRuntime
@@ -62,6 +65,20 @@ def _to_runtime_model_profile(manifest: LocalModelManifest) -> ModelProfile:
         capabilities=manifest.capabilities,
         status=status,
     )
+
+
+def _ollama_has_model(model_id: str) -> bool:
+    request = Request("http://127.0.0.1:11434/api/tags", method="GET")
+    try:
+        with urlopen(request, timeout=1.0) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (URLError, TimeoutError, json.JSONDecodeError, OSError):
+        return False
+
+    for item in payload.get("models", ()):
+        if item.get("name") == model_id or item.get("model") == model_id:
+            return True
+    return False
 
 
 @dataclass
@@ -132,6 +149,10 @@ class LocalApiRuntime:
         runtime.model_cache_path = settings.model_cache_path
         for skill in runtime.skill_loader.as_map().values():
             runtime.installed_skill_by_id[skill.id] = skill
+        if settings.enable_ollama and _ollama_has_model("smollm2:360m"):
+            runtime.model_hub.pull("ollama-smollm2-360m", provider_hint="ollama", dry_run=False)
+            runtime.model_hub.activate("ollama-smollm2-360m")
+            runtime.sync_active_model()
         return runtime
 
     def _sync_active_model_with_runtime(self) -> None:

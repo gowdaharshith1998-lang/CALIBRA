@@ -16,7 +16,10 @@ from .routes_chat import router as chat_router
 from .routes_health import router as health_router
 from .routes_memory import router as memory_router
 from .routes_memory_stream import router as memory_stream_router
+from .routes_models import list_models as list_models_payload
 from .routes_models import router as model_router
+from .routes_settings import get_settings as get_settings_payload
+from .routes_skills import list_skills as list_skills_payload
 from .state import LocalApiRuntime, load_runtime
 from brain.heartbeat.runtime import Heartbeat
 
@@ -48,45 +51,84 @@ def _default_frontend_dist() -> Path:
     return Path(__file__).resolve().parent / "frontend"
 
 
-def _mount_frontend(app: FastAPI, frontend_dist: Path | str | None) -> None:
+def _frontend_root(frontend_dist: Path | str | None) -> Path | None:
     if frontend_dist is None:
         frontend_dist = _default_frontend_dist()
 
     frontend_path = Path(frontend_dist)
     if not frontend_path.exists():
+        return None
+
+    return frontend_path.resolve()
+
+
+def _safe_frontend_file(frontend_root: Path, path: Path) -> Path | None:
+    try:
+        resolved = path.resolve()
+        resolved.relative_to(frontend_root)
+    except ValueError:
+        return None
+    if resolved.is_file():
+        return resolved
+    return None
+
+
+def _frontend_response(frontend_root: Path, frontend_path: str, *, status_code: int = 200) -> Response:
+    requested = frontend_root / (frontend_path or "index.html")
+    candidates = [requested]
+    if not requested.suffix:
+        candidates.extend((requested.with_suffix(".html"), requested / "index.html"))
+
+    for candidate in candidates:
+        safe_candidate = _safe_frontend_file(frontend_root, candidate)
+        if safe_candidate is not None:
+            return FileResponse(safe_candidate, status_code=status_code)
+
+    not_found = _safe_frontend_file(frontend_root, frontend_root / "404.html")
+    if not_found is not None:
+        return FileResponse(not_found, status_code=404)
+    raise HTTPException(status_code=404, detail="Not found")
+
+
+def _wants_html(request: Request) -> bool:
+    accept = request.headers.get("accept", "").lower()
+    return "text/html" in accept and "application/json" not in accept
+
+
+def _add_frontend_page_shims(app: FastAPI, frontend_dist: Path | str | None) -> None:
+    frontend_root = _frontend_root(frontend_dist)
+    if frontend_root is None:
         return
 
-    frontend_root = frontend_path.resolve()
+    @app.get("/models", include_in_schema=False, response_model=None)
+    async def _models_page_or_api(request: Request) -> Response | dict:
+        if _wants_html(request):
+            return _frontend_response(frontend_root, "models")
+        return list_models_payload(app.state.runtime)
 
-    def _safe_file(path: Path) -> Path | None:
-        try:
-            resolved = path.resolve()
-            resolved.relative_to(frontend_root)
-        except ValueError:
-            return None
-        if resolved.is_file():
-            return resolved
-        return None
+    @app.get("/skills", include_in_schema=False, response_model=None)
+    async def _skills_page_or_api(request: Request) -> Response | dict:
+        if _wants_html(request):
+            return _frontend_response(frontend_root, "skills")
+        return list_skills_payload(app.state.runtime)
+
+    @app.get("/settings", include_in_schema=False, response_model=None)
+    async def _settings_page_or_api(request: Request) -> Response | dict:
+        if _wants_html(request):
+            return _frontend_response(frontend_root, "settings")
+        return get_settings_payload(app.state.runtime)
+
+
+def _mount_frontend(app: FastAPI, frontend_dist: Path | str | None) -> None:
+    frontend_root = _frontend_root(frontend_dist)
+    if frontend_root is None:
+        return
 
     @app.get("/{frontend_path:path}", include_in_schema=False, response_model=None)
     async def _serve_frontend(frontend_path: str) -> Response:
         if frontend_path == "favicon.ico":
             return Response(status_code=204)
-
-        requested = frontend_root / (frontend_path or "index.html")
-        candidates = [requested]
-        if not requested.suffix:
-            candidates.extend((requested.with_suffix(".html"), requested / "index.html"))
-
-        for candidate in candidates:
-            safe_candidate = _safe_file(candidate)
-            if safe_candidate is not None:
-                return FileResponse(safe_candidate)
-
-        not_found = _safe_file(frontend_root / "404.html")
-        if not_found is not None:
-            return FileResponse(not_found, status_code=404)
-        raise HTTPException(status_code=404, detail="Not found")
+        return _frontend_response(frontend_root, frontend_path)
 
 
 def _add_local_only_middleware(app: FastAPI, enabled: bool) -> None:
@@ -117,6 +159,7 @@ def build_app(
         Heartbeat(graph_getter=lambda: app.state.runtime.life_runtime.graph) if heartbeat_enabled else None
     )
     _add_local_only_middleware(app, local_only)
+    _add_frontend_page_shims(app, frontend_dist)
     _include_api_routers(app)
     _mount_frontend(app, frontend_dist)
 
