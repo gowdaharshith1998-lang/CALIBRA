@@ -1,0 +1,34 @@
+[
+  {
+    "mode": "no_modulation",
+    "n_total": 30,
+    "n_answered": 13,
+    "question_diversity": 0.6,
+    "eig_posterior_correlation": 0.9999999999999999,
+    "calibration_accuracy": 1.0
+  },
+  {
+    "mode": "legacy_constants",
+    "n_total": 30,
+    "n_answered": 13,
+    "question_diversity": 0.6,
+    "eig_posterior_correlation": 0.999881388750132,
+    "calibration_accuracy": 1.0
+  },
+  {
+    "mode": "real_interference",
+    "n_total": 30,
+    "n_answered": 13,
+    "question_diversity": 0.6,
+    "eig_posterior_correlation": 0.6184774961219934,
+    "calibration_accuracy": 1.0
+  },
+  {
+    "mode": "random_factor",
+    "n_total": 30,
+    "n_answered": 13,
+    "question_diversity": 0.6,
+    "eig_posterior_correlation": 0.9353450788490326,
+    "calibration_accuracy": 1.0
+  }
+]

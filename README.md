@@ -14,9 +14,11 @@ Latest release: <https://github.com/gowdaharshith1998-lang/CALIBRA/releases/late
 
 The desktop app starts Ollama, pulls the small default model on first run, starts the local Calibra API, and opens the UI against `localhost`.
 
-v0.1.2 adds signed auto-updates from GitHub Releases using Tauri minisign artifacts. It does not require Apple or Microsoft signing certificates.
+v0.2.0 keeps the signed auto-update path introduced in v0.1.2 and adds the conservative "make it real" backend cut: BMR in production, real evaluators, proper EIG, conformal gating, and real quantum-memory math.
 
 The memory page is live: beliefs pulse, edges thicken, and replay/decay dynamics stream over the local WebSocket from the brain runtime.
+
+Current test count: 1039 collected tests.
 
 ## Developer Quick Start
 
@@ -36,7 +38,7 @@ Wheel path:
 
 ```bash
 uv build
-python -m pip install dist/calibra-0.1.2-py3-none-any.whl
+python -m pip install dist/calibra-0.2.0-py3-none-any.whl
 calibra
 ```
 

@@ -829,6 +829,17 @@ def bmr_sweep(
     Returns:
         BMRSweepResult with full audit data
     """
+    if isinstance(network, (list, tuple, set)):
+        if len(network) == 0:
+            return BMRSweepResult(
+                n_candidates_evaluated=0,
+                n_merges_applied=0,
+                n_rejected=0,
+                n_skipped_stale=0,
+                merges=[],
+            )
+        raise TypeError(f"Unknown network type: {type(network).__name__}")
+
     net = _resolve_network(network)
     candidates = _find_merge_candidates(network, k_random=k_random, seed=seed)
 

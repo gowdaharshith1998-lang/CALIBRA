@@ -15,9 +15,11 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
-from typing import Iterable
+from typing import Iterable, Mapping, Sequence
 
 import numpy as np
+
+EPSILON = 1e-12
 
 
 def _as_complex_vector(x: np.ndarray) -> np.ndarray:
@@ -41,6 +43,47 @@ def _normalize(vec: np.ndarray) -> np.ndarray:
     if not math.isfinite(n) or n <= 0.0:
         raise ValueError("state_vector must have finite, non-zero L2 norm")
     return vec / n
+
+
+def _default_projector(dim: int, idx: int) -> np.ndarray:
+    proj = np.zeros((dim, dim), dtype=np.complex128)
+    proj[idx, idx] = 1.0 + 0.0j
+    return proj
+
+
+@dataclass(frozen=True, slots=True)
+class QuantumObservable:
+    """
+    Projector-valued measurement in a finite basis.
+
+    projectors maps symbolic outcomes -> projectors. Diagonal projectors are
+    enough for the current use case (e.g., basis-state eigen-measurements).
+    """
+
+    projectors: Mapping[object, np.ndarray]
+
+    @classmethod
+    def from_basis_labels(cls, labels: Sequence[str]) -> "QuantumObservable":
+        basis = tuple(str(x) for x in labels)
+        if not basis:
+            raise ValueError("labels must be non-empty")
+        return cls(
+            projectors={name: _default_projector(len(basis), i) for i, name in enumerate(basis)}
+        )
+
+
+@dataclass(frozen=True, slots=True)
+class QuantumMeasurement:
+    """Projective measurement result with a chainable ``then_measure``."""
+
+    outcome: object
+    state: "QuantumBelief"
+
+    def then_measure(self, observable: QuantumObservable) -> tuple[object, "QuantumBelief"]:
+        return self.state.measure(observable)
+
+    def __iter__(self):
+        return iter((self.outcome, self.state))
 
 
 @dataclass(frozen=True, slots=True)
@@ -76,23 +119,68 @@ class QuantumBelief:
     def n(self) -> int:
         return int(self.state_vector.size)
 
-    def measure(self) -> dict[str, float]:
-        """
-        Born-rule measurement.
-
-        Returns a mapping label -> probability, with probabilities normalized to
-        sum to 1 (numerical stability).
-        """
-
+    def _measure_distribution(self) -> dict[str, float]:
         probs = np.abs(self.state_vector) ** 2
         total = float(probs.sum())
         if not math.isfinite(total) or total <= 0.0:
             raise ValueError("invalid probability mass from state_vector")
         probs = probs / total
         probs = np.clip(probs, 0.0, 1.0)
-        # Re-normalize after clipping for tiny negative drift.
         probs = probs / float(probs.sum())
         return {lbl: float(p) for lbl, p in zip(self.basis_labels, probs)}
+
+    def measure(self, observable: QuantumObservable | None = None):
+        """
+        Born-rule measurement.
+
+        - Without `observable`: return dict[label -> P(label)].
+        - With `observable`: return `QuantumMeasurement`, whose `then_measure`
+          method enables chained projective measurements.
+        """
+        if observable is None:
+            return self._measure_distribution()
+        return self._measure_with_observable(observable)
+
+    def _measure_with_observable(self, observable: QuantumObservable) -> QuantumMeasurement:
+        if not isinstance(observable, QuantumObservable):
+            raise TypeError("observable must be QuantumObservable")
+
+        n = self.n
+        if n == 0:
+            raise ValueError("cannot measure empty state")
+
+        vec = self.state_vector
+        best_prob = -1.0
+        best_outcome = None
+        best_state = None
+
+        for outcome, projector in observable.projectors.items():
+            if not isinstance(projector, np.ndarray) or projector.shape != (n, n):
+                raise ValueError("projector must match belief dimension")
+            projected = projector @ vec
+            p = float(np.vdot(projected, projected).real)
+            if p < EPSILON:
+                continue
+            if p > best_prob:
+                normalized = projected / math.sqrt(p)
+                best_prob = p
+                best_outcome = outcome
+                best_state = QuantumBelief(
+                    state_vector=normalized,
+                    basis_labels=self.basis_labels,
+                )
+
+        if best_state is None or best_outcome is None:
+            raise ValueError("projective measurement had zero probability on all outcomes")
+
+        return QuantumMeasurement(outcome=best_outcome, state=best_state)
+
+    def inner_product(self, other: "QuantumBelief") -> complex:
+        if not isinstance(other, QuantumBelief):
+            raise TypeError(f"other must be QuantumBelief, got {type(other)!r}")
+        if self.n != other.n:
+            raise ValueError("state dimensions must match")
+        return np.vdot(self.state_vector, other.state_vector)
 
     def argmax_label(self) -> str:
         probs = np.abs(self.state_vector) ** 2
@@ -119,4 +207,3 @@ class QuantumBelief:
         vec = np.concatenate([self.state_vector, np.zeros(len(extra), dtype=np.complex128)])
         labels = [*self.basis_labels, *extra]
         return QuantumBelief(state_vector=vec, basis_labels=labels)
-

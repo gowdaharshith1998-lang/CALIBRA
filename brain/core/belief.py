@@ -79,6 +79,11 @@ class Belief:
     # Default (0, 0) → reliability ≈ 0.5 (we don't know yet).
     n_confirmed: int = 0
     n_contradicted: int = 0
+    # Optional quantum sidecar for Phase 5.15 calibration.
+    # These fields are intentionally nullable so existing users do not
+    # need to populate them unless the quantum path is active.
+    quantum_state: object | None = None
+    hamiltonian: object | None = None
     # Phase 4a.2: Normal-Inverse-Gamma conjugate parameters (optional).
     # When set (kappa > 0 AND nu > 0), update() uses the NIG conjugate
     # update which tracks uncertainty in BOTH mu AND variance.

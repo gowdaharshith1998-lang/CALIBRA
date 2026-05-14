@@ -23,9 +23,19 @@ from typing import Optional, Union, TYPE_CHECKING
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
+import numpy as np
+import time
+from typing import Any
+
+try:  # optional dependency; avoid hard requirement in minimal runtimes.
+    from scipy.linalg import expm as _scipy_expm
+except Exception:  # pragma: no cover - optional import path
+    _scipy_expm = None
 
 if TYPE_CHECKING:
     from brain.core.hierarchy import HierarchicalNetwork
+from brain.quantum.amplitude_belief.quantum_belief import QuantumBelief
+from brain.quantum.amplitude_belief.unitary import is_unitary
 
 
 # ============================================================
@@ -47,6 +57,51 @@ class GovernanceVerdict(Enum):
     ACCEPT = "accept"
     REJECT = "reject"
     DEPRECATE_OLD = "deprecate_old"
+
+
+def observe_belief(
+    belief: Belief,
+    evidence: Union[float, str],
+    dt_since_last: float,
+) -> Belief:
+    """
+    Quantum-aware posterior evolution entry point (Phase 5).
+
+    Keeps existing Bayesian update path intact and additionally applies a
+    unitary evolution step if `belief.quantum_state` exists.
+    """
+    if dt_since_last <= 0:
+        return belief
+
+    qstate = getattr(belief, "quantum_state", None)
+    if qstate is None:
+        return belief
+
+    if not isinstance(qstate, QuantumBelief):
+        return belief
+
+    hamiltonian = getattr(belief, "quantum_hamiltonian", None)
+    if hamiltonian is None:
+        hamiltonian = np.zeros((qstate.n, qstate.n), dtype=np.complex128)
+        if qstate.n > 1:
+            hamiltonian[0, 1] = 1.0
+            hamiltonian[1, 0] = 1.0
+
+    H = np.asarray(hamiltonian, dtype=np.complex128)
+    if H.shape != (qstate.n, qstate.n):
+        return belief
+
+    if _scipy_expm is not None:
+        U = _scipy_expm(-1j * H * float(dt_since_last))
+    else:
+        # Fallback via eigendecomposition: U = V diag(exp(lambda_i)) V^{-1}.
+        # This is numerically less stable than expm but sufficient for small,
+        # near-Hermitian matrices in this project.
+        eigvals, eigvecs = np.linalg.eig(-1j * H * float(dt_since_last))
+        U = eigvecs @ np.diag(np.exp(eigvals)) @ np.linalg.inv(eigvecs)
+    assert is_unitary(U)
+    belief.quantum_state = QuantumBelief(state_vector=U @ qstate.state_vector, basis_labels=qstate.basis_labels)
+    return belief
 
 
 @dataclass
@@ -237,6 +292,7 @@ def _update_existing(
 ) -> UpdateResult:
     """Update an existing belief with the candidate's value."""
     belief = network.network.beliefs[target_name]
+    prior_update_time = float(getattr(belief, "last_update", time.time()))
     level = network.levels.get(target_name, "memory")
 
     if isinstance(belief, Belief):
@@ -259,6 +315,8 @@ def _update_existing(
                 evidence_value=float(candidate.value),
                 evidence_weight=DEFAULT_UPDATE_PRECISION,
             )
+        dt = max(0.0, time.time() - prior_update_time)
+        observe_belief(belief, candidate.value, dt)
         return UpdateResult(
             belief_name=target_name,
             was_new=False,
@@ -284,6 +342,8 @@ def _update_existing(
                 evidence_value=candidate.value,
                 evidence_weight=DEFAULT_UPDATE_PRECISION,
             )
+        dt = max(0.0, time.time() - prior_update_time)
+        observe_belief(belief, candidate.value, dt)
         return UpdateResult(
             belief_name=target_name,
             was_new=False,
@@ -316,6 +376,7 @@ def _spawn_new(
             f"or 1.0/0.0 for numeric."
         )
     elif isinstance(candidate.value, (int, float)):
+        prior_update_time = time.time()
         # Spawn a Gaussian belief seeded with this observation as the prior mean.
         # Moderate precision so a single observation gives some information
         # but doesn't lock the belief in.
@@ -334,9 +395,12 @@ def _spawn_new(
             evidence_value=float(candidate.value),
             evidence_precision=DEFAULT_NEW_BELIEF_PRECISION,
         )
+        dt = max(0.0, time.time() - prior_update_time)
+        observe_belief(new_belief, candidate.value, dt)
         posterior = {"mu": new_belief.mu, "tau": new_belief.tau}
 
     elif isinstance(candidate.value, str):
+        prior_update_time = time.time()
         # Spawn an OpenCategoricalBelief — handles open-vocabulary clustering
         # via embedding similarity. Phase 4a.2 (Z) default for spawned beliefs.
         # If the caller wants a fixed-vocabulary CategoricalBelief, they can
@@ -347,6 +411,8 @@ def _spawn_new(
             category=candidate.value,
             evidence_weight=DEFAULT_NEW_BELIEF_PRECISION,
         )
+        dt = max(0.0, time.time() - prior_update_time)
+        observe_belief(new_belief, candidate.value, dt)
         posterior = {
             "top": new_belief.predict()[0],
             "confidence": new_belief.confidence(),

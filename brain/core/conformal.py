@@ -25,9 +25,12 @@ nonconformity scores. At test time, an example with confidence c is
 """
 
 from __future__ import annotations
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Optional
 import math
+from pathlib import Path
+import json
+from typing import Optional, Union
 
 
 @dataclass
@@ -157,6 +160,74 @@ class ConformalCalibrator:
             return 0.0
         covered = sum(1 for ex in positives if self.covers(ex))
         return covered / len(positives)
+
+
+def split_conformal_calibrate(
+    calibration_examples: Union[Sequence[CalibrationExample], Iterable[Union[CalibrationExample, Mapping[str, object]]]],
+    *,
+    alpha: float = 0.1,
+) -> float:
+    """
+    Lightweight helper: train a split-conformal calibrator from raw
+    calibration points and return the confidence threshold.
+
+    Accepted input forms:
+      - CalibrationExample instances
+      - Mapping rows with keys:
+          - confidence (float)
+          - correct / is_correct (bool)
+      - iterables of either of the above
+    """
+    examples: list[CalibrationExample] = []
+    for row in calibration_examples:
+        if isinstance(row, CalibrationExample):
+            examples.append(row)
+            continue
+
+        if isinstance(row, Mapping):
+            confidence = float(row["confidence"])
+            if "correct" in row:
+                correct = bool(row["correct"])
+            elif "is_correct" in row:
+                correct = bool(row["is_correct"])
+            else:
+                raise KeyError("calibration rows require 'correct' or 'is_correct'")
+            label = str(row.get("query", row.get("label", ""))) if row else None
+            examples.append(CalibrationExample(confidence=confidence, correct=correct, label=label))
+            continue
+
+        raise TypeError(f"unsupported calibration row type: {type(row)!r}")
+
+    calibrator = ConformalCalibrator(alpha=alpha)
+    calibrator.calibrate(examples)
+    return calibrator.threshold()
+
+
+def load_holdout(path: Path | str | None = None) -> list[dict[str, object]]:
+    """
+    Load calibration holdout from LoCoMo-style JSONL.
+
+    This helper is intentionally forgiving on path location so the production
+    path can be supplied explicitly later while tests can pass in custom fixtures.
+    """
+    if path is None:
+        # Keep default inside package data by design.
+        path = Path(__file__).resolve().parents[1] / "data" / "calibration_holdout_v1.jsonl"
+    p = Path(path)
+    if not p.exists():
+        return []
+
+    out: list[dict[str, object]] = []
+    with p.open("r", encoding="utf-8") as f:
+        for line in f:
+            line = line.strip()
+            if not line:
+                continue
+            payload = json.loads(line)
+            if not isinstance(payload, dict):
+                raise ValueError("calibration holdout rows must be JSON objects")
+            out.append(payload)
+    return out
 
 
 def wrap_calibrated_query(calibrator: ConformalCalibrator):

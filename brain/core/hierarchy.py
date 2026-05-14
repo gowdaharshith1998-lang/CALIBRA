@@ -47,6 +47,10 @@ class HierarchicalNetwork:
     levels: dict[str, str] = field(default_factory=dict)
     # parent_of[memory_name] = (concept_name, edge_weight)
     parents: dict[str, tuple[str, float]] = field(default_factory=dict)
+    BELIEF_THRESHOLD: int = 50
+    BMR_INTERVAL: int = 10
+    _obs_count: int = 0
+    _bmr_history: list[dict[str, int]] = field(default_factory=list)
     
     def add_memory(self, belief: AnyBelief) -> None:
         """Add a memory-level belief."""
@@ -220,6 +224,22 @@ class HierarchicalNetwork:
         """
         from brain.core.observe import observe as _observe_fn
         result = _observe_fn(self, hint=hint, value=value)
+        from brain.core.bmr import bmr_sweep
+        self._obs_count = getattr(self, "_obs_count", 0) + 1
+        if (
+            len(self.network.beliefs) >= self.BELIEF_THRESHOLD
+            and self._obs_count % self.BMR_INTERVAL == 0
+        ):
+            before_count = len(self.network.beliefs)
+            bmr_sweep(self)
+            self._bmr_history.append(
+                {
+                    "obs_count": self._obs_count,
+                    "before": before_count,
+                    "after": len(self.network.beliefs),
+                    "merged": before_count - len(self.network.beliefs),
+                }
+            )
         self._invalidate_retriever()
         return result
 

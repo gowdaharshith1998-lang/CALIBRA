@@ -25,8 +25,9 @@ Phase A v2 (later): NLP claim parser layered on top.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from enum import Enum
+from pathlib import Path
 from typing import Optional, Union
 
 from brain.core.belief import Belief, EPSILON
@@ -34,6 +35,15 @@ from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
+from brain.quantum.amplitude_belief.quantum_belief import QuantumBelief
+from brain.quantum.amplitude_belief.bridge import (
+    classical_to_quantum,
+    quantum_to_classical,
+    belief_to_observable,
+)
+from brain.quantum.phase_belief.interference import classify_interference
+from brain.quantum_memory.context_selector import select_collapsed_context
+from brain.core.conformal import ConformalCalibrator, split_conformal_calibrate, load_holdout
 
 
 # ============================================================
@@ -100,6 +110,8 @@ class CalibrationResult:
     surprise: float
     free_energy: float
     reasoning: str
+    escalated_to_quantum: bool = False
+    conformal_blocked: bool = False
 
     def __repr__(self) -> str:
         if self.surprise != self.surprise:  # NaN check
@@ -124,6 +136,8 @@ CONFIDENCE_FLOOR = 0.25
 
 # Confidence above this → belief is strong enough to commit to an answer
 CONFIDENCE_CEILING = 0.8
+CONFIDENCE_ESCALATION_DELTA = 0.2
+CONFORMAL_ALPHA = 0.1
 
 # Surprise above this → claim contradicts belief enough to flip to UNKNOWN
 # even when confidence is high. (Surprise is -log p(observation | state),
@@ -139,6 +153,119 @@ LOW_PROBABILITY_THRESHOLD = 0.2
 # ─────────────────────────────────────────────────────────────────
 # Main API
 # ─────────────────────────────────────────────────────────────────
+
+
+@dataclass
+class Calibrator:
+    """
+    Optional conformal overlay for calibrated_query.
+
+    The calibrator is intentionally lightweight and robust to missing
+    artifacts: if the holdout file is absent, conformal gating is disabled.
+    """
+
+    alpha: float = CONFORMAL_ALPHA
+    holdout_path: Optional[Path] = None
+    conformal_threshold: Optional[float] = None
+
+    def __post_init__(self) -> None:
+        if self.holdout_path is None:
+            self.holdout_path = (
+                Path(__file__).resolve().parents[1]
+                / "data"
+                / "calibration_holdout_v1.jsonl"
+            )
+        self._reload()
+
+    def _reload(self) -> None:
+        rows = load_holdout(self.holdout_path)
+        if not rows:
+            self.conformal_threshold = None
+            return
+        self.conformal_threshold = split_conformal_calibrate(rows, alpha=self.alpha)
+        print(
+            "Conformal threshold loaded: "
+            f"{self.conformal_threshold:.3f} from holdout of {len(rows)} examples"
+        )
+
+    def apply(self, result: CalibrationResult) -> CalibrationResult:
+        if self.conformal_threshold is None:
+            return result
+        if result.confidence < self.conformal_threshold:
+            return replace(
+                result,
+                state=KnowledgeState.UNKNOWN,
+                conformal_blocked=True,
+                reasoning=f"{result.reasoning} Conformal gate blocked: confidence {result.confidence:.3f} < {self.conformal_threshold:.3f}.",
+            )
+        return result
+
+
+def resolve_contradiction(
+    belief_A,
+    belief_B,
+    evidence,
+):
+    """
+    Non-commuting projective check for contradictory evidence ordering.
+
+    Returned object reports both measurement orders and their overlap.
+    """
+    psi = classical_to_quantum(evidence)
+    op_A = belief_to_observable(belief_A)
+    op_B = belief_to_observable(belief_B)
+
+    _, psi_after_AB = psi.measure(op_A).then_measure(op_B)
+    _, psi_after_BA = psi.measure(op_B).then_measure(op_A)
+
+    result = {
+        "order_AB": quantum_to_classical(psi_after_AB),
+        "order_BA": quantum_to_classical(psi_after_BA),
+        "non_commutativity": abs(psi_after_AB.inner_product(psi_after_BA)),
+    }
+    return result
+
+
+def _quantum_query(belief) -> CalibrationResult:
+    classical = quantum_to_classical(classical_to_quantum(belief))
+    try:
+        state = KnowledgeState(classical.state)
+    except Exception:
+        state = KnowledgeState.UNKNOWN
+
+    return CalibrationResult(
+        state=state,
+        confidence=classical.confidence,
+        surprise=float("nan"),
+        free_energy=0.0,
+        reasoning="Quantum side-channel query used to verify uncertainty.",
+    )
+
+
+def _postprocess_quantum_conformal(
+    belief,
+    value,
+    result: CalibrationResult,
+    *,
+    bypass_quantum: bool = False,
+) -> CalibrationResult:
+    # 1) optional quantum escalation on low-confidence uncertainty
+    if not bypass_quantum and result.state == KnowledgeState.UNCERTAIN and result.confidence < 0.3 and value is not None:
+        quantum_result = _quantum_query(belief)
+        if quantum_result.confidence > result.confidence + CONFIDENCE_ESCALATION_DELTA:
+            result = replace(
+                result,
+                confidence=quantum_result.confidence,
+                state=quantum_result.state,
+                escalated_to_quantum=True,
+                reasoning=f"{result.reasoning} Escalated via quantum measurement.",
+            )
+
+    # 2) optional conformal gating from holdout.
+    return _GLOBAL_CALIBRATOR.apply(result)
+
+
+_GLOBAL_CALIBRATOR = Calibrator()
 
 
 def calibrated_query(
@@ -159,6 +286,14 @@ def calibrated_query(
     Stage 2: Gaussian beliefs only. CategoricalBelief raises NotImplementedError
     until Stage 3.
     """
+    def _finish(result: CalibrationResult, *, bypass_quantum: bool = False) -> CalibrationResult:
+        return _postprocess_quantum_conformal(
+            locals().get("belief"),
+            value,
+            result,
+            bypass_quantum=bypass_quantum,
+        )
+
     # Resolve the underlying BeliefNetwork (HierarchicalNetwork wraps one)
     if isinstance(network, HierarchicalNetwork):
         net = network.network
@@ -169,21 +304,24 @@ def calibrated_query(
 
     # Branch 1: belief doesn't exist → UNKNOWN
     if belief_name not in net.beliefs:
-        return CalibrationResult(
-            state=KnowledgeState.UNKNOWN,
-            confidence=0.0,
-            surprise=float("nan"),
-            free_energy=0.0,
-            reasoning=f"No belief named {belief_name!r} in the network.",
+        return _finish(
+            CalibrationResult(
+                state=KnowledgeState.UNKNOWN,
+                confidence=0.0,
+                surprise=float("nan"),
+                free_energy=0.0,
+                reasoning=f"No belief named {belief_name!r} in the network.",
+            ),
+            bypass_quantum=True,
         )
 
     belief = net.beliefs[belief_name]
 
     # Stage 3: dispatch to per-type handler.
     if isinstance(belief, CategoricalBelief):
-        return _calibrated_query_categorical(belief, belief_name, value)
+        return _finish(_calibrated_query_categorical(belief, belief_name, value))
     if isinstance(belief, OpenCategoricalBelief):
-        return _calibrated_query_open_categorical(belief, belief_name, value)
+        return _finish(_calibrated_query_open_categorical(belief, belief_name, value))
     if not isinstance(belief, Belief):
         raise TypeError(
             f"Unknown belief type for {belief_name!r}: {type(belief).__name__}"
@@ -212,7 +350,8 @@ def calibrated_query(
 
     # Branch 2: belief exists but has no evidence → UNKNOWN
     if belief.n_updates == 0:
-        return CalibrationResult(
+        return _finish(
+            CalibrationResult(
             state=KnowledgeState.UNKNOWN,
             confidence=confidence,
             surprise=float("nan"),
@@ -221,12 +360,14 @@ def calibrated_query(
                 f"Belief {belief_name!r} exists but has no evidence "
                 f"(n_updates=0). Brain has not yet learned anything about it."
             ) + _gate_suffix,
+            )
         )
 
     # Branches 3-4: topic query (no value) — confidence alone decides
     if value is None:
         if confidence >= CONFIDENCE_CEILING:
-            return CalibrationResult(
+            return _finish(
+                CalibrationResult(
                 state=KnowledgeState.KNOW,
                 confidence=confidence,
                 surprise=float("nan"),
@@ -236,9 +377,11 @@ def calibrated_query(
                     f"({confidence:.3f} >= {CONFIDENCE_CEILING}). "
                     f"Brain has an answer."
                 ) + _gate_suffix,
+                )
             )
         elif confidence <= CONFIDENCE_FLOOR:
-            return CalibrationResult(
+            return _finish(
+                CalibrationResult(
                 state=KnowledgeState.UNKNOWN,
                 confidence=confidence,
                 surprise=float("nan"),
@@ -248,9 +391,11 @@ def calibrated_query(
                     f"confidence ({confidence:.3f} <= {CONFIDENCE_FLOOR}). "
                     f"Brain should not commit to an answer."
                 ) + _gate_suffix,
+                )
             )
         else:
-            return CalibrationResult(
+            return _finish(
+                CalibrationResult(
                 state=KnowledgeState.UNCERTAIN,
                 confidence=confidence,
                 surprise=float("nan"),
@@ -260,6 +405,7 @@ def calibrated_query(
                     f"confidence ({confidence:.3f}). Brain has an opinion "
                     f"but should hedge."
                 ) + _gate_suffix,
+                )
             )
 
     # Branch 5: claim query — value provided. Validate type matches belief.
@@ -278,7 +424,8 @@ def calibrated_query(
     if confidence >= CONFIDENCE_CEILING:
         if surprise <= HIGH_SURPRISE_THRESHOLD:
             # Confident AND claim agrees → KNOW
-            return CalibrationResult(
+            return _finish(
+                CalibrationResult(
                 state=KnowledgeState.KNOW,
                 confidence=confidence,
                 surprise=surprise,
@@ -288,10 +435,12 @@ def calibrated_query(
                     f"agrees (surprise={surprise:.3f} <= "
                     f"{HIGH_SURPRISE_THRESHOLD})."
                 ) + _gate_suffix,
+                )
             )
         else:
             # Confident but claim contradicts → UNKNOWN
-            return CalibrationResult(
+            return _finish(
+                CalibrationResult(
                 state=KnowledgeState.UNKNOWN,
                 confidence=confidence,
                 surprise=surprise,
@@ -302,10 +451,12 @@ def calibrated_query(
                     f"{HIGH_SURPRISE_THRESHOLD}). Brain disagrees and "
                     f"should not endorse the claim."
                 ) + _gate_suffix,
+                )
             )
     elif confidence <= CONFIDENCE_FLOOR:
         # Too little evidence — UNKNOWN regardless of surprise
-        return CalibrationResult(
+        return _finish(
+            CalibrationResult(
             state=KnowledgeState.UNKNOWN,
             confidence=confidence,
             surprise=surprise,
@@ -315,10 +466,12 @@ def calibrated_query(
                 f"(confidence={confidence:.3f} <= {CONFIDENCE_FLOOR}) "
                 f"to commit on claim."
             ) + _gate_suffix,
+            )
         )
     else:
         # Middling confidence — UNCERTAIN
-        return CalibrationResult(
+        return _finish(
+            CalibrationResult(
             state=KnowledgeState.UNCERTAIN,
             confidence=confidence,
             surprise=surprise,
@@ -328,6 +481,7 @@ def calibrated_query(
                 f"Brain has an opinion (surprise={surprise:.3f}) but "
                 f"should hedge."
             ) + _gate_suffix,
+            )
         )
 
 

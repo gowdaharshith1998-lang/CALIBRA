@@ -1,6 +1,6 @@
 [package]
 name = "calibra-desktop"
-version = "0.1.3"
+version = "0.2.0"
 description = "Calibra desktop shell"
 authors = ["Calibra"]
 edition = "2021"

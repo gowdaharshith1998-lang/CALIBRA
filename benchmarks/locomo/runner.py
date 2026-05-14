@@ -47,6 +47,7 @@ CATEGORY_NAMES = {
     "5": "adversarial",
     "unknown": "unknown",
 }
+MAX_DRAIN_PER_CONV: Optional[int] = None
 
 
 def _cat_name(raw: str) -> str:
@@ -156,7 +157,7 @@ async def _run_calibra_arm(
     semaphore: asyncio.Semaphore,
     skip: set,
     on_question: Optional[callable],
-    max_drain_per_conv: Optional[int] = 50,
+    max_drain_per_conv: Optional[int] = MAX_DRAIN_PER_CONV,
     recall_limit: int = 15,
     equalized_context: bool = False,
     llm_judge: Optional[LLMJudgeScorer] = None,
@@ -365,10 +366,24 @@ def _build_parser() -> argparse.ArgumentParser:
                     help="Limit to first N conversations (for smoke runs)")
     ap.add_argument("--concurrency", type=int, default=10,
                     help="Max concurrent claude -p calls (default 10)")
-    ap.add_argument("--max_drain_per_conv", type=int, default=50,
-                    help="Max user turns to extract per conversation (default 50). "
-                         "Full drain of 300+ turns/conv takes hours; 50 captures "
-                         "core biographical facts from the first 1-2 sessions.")
+    ap.add_argument(
+        "--max_drain_per_conv",
+        type=int,
+        default=None,
+        help=(
+            "[legacy] max user turns to extract per conversation; "
+            "set this if --drain-cap is not provided."
+        ),
+    )
+    ap.add_argument(
+        "--drain-cap",
+        type=int,
+        default=MAX_DRAIN_PER_CONV,
+        help=(
+            "Max user turns to extract per conversation. "
+            "Default is unlimited (None)."
+        ),
+    )
     ap.add_argument(
         "--full-drain",
         action="store_true",
@@ -416,7 +431,14 @@ async def _main_async(args: argparse.Namespace) -> int:
         judge_adapt = ClaudeCodeAdapter(model_flag=args.judge_model)
         llm_judge = LLMJudgeScorer(judge_adapt)
 
-    max_drain: Optional[int] = None if args.full_drain else args.max_drain_per_conv
+    if args.full_drain:
+        max_drain: Optional[int] = None
+    elif args.drain_cap is not None:
+        max_drain = args.drain_cap
+    elif args.max_drain_per_conv is not None:
+        max_drain = args.max_drain_per_conv
+    else:
+        max_drain = MAX_DRAIN_PER_CONV
 
     n_q = sum(len(c.questions) for c in convs)
     print(
@@ -490,7 +512,7 @@ def run_arm(
     claude: object,
     skip: Optional[set] = None,
     *,
-    max_drain_per_conv: Optional[int] = 50,
+    max_drain_per_conv: Optional[int] = MAX_DRAIN_PER_CONV,
     recall_limit: int = 15,
     equalized_context: bool = False,
     llm_judge: Optional[LLMJudgeScorer] = None,

@@ -26,6 +26,19 @@ def _rotation_2d(theta: float) -> tuple[float, float]:
     return c, s
 
 
+def is_unitary(matrix: np.ndarray, *, tol: float = 1e-9) -> bool:
+    """
+    Check whether a matrix is approximately unitary.
+    """
+    A = np.asarray(matrix)
+    if A.ndim != 2 or A.shape[0] != A.shape[1]:
+        return False
+    d = A.shape[0]
+    eye = np.eye(d, dtype=np.complex128)
+    prod = A.conj().T @ A
+    return np.allclose(prod, eye, atol=tol, rtol=tol)
+
+
 def unitary_update(
     belief: QuantumBelief,
     observation_label: str,
@@ -86,4 +99,3 @@ def unitary_update(
         raise ValueError("unitary update failed to preserve L2 norm within tolerance")
 
     return QuantumBelief(state_vector=after, basis_labels=belief.basis_labels)
-

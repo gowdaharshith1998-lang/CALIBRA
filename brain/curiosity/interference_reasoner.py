@@ -10,11 +10,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 import math
+import random
+from typing import Literal
+
+import numpy as np
 from typing import Optional
 
 from brain.core.open_categorical import OpenCategoricalBelief
 from brain.curiosity.eig import categorical_entropy_probs
 from brain.curiosity.question_generator import template_question
+from brain.quantum.amplitude_belief.quantum_belief import QuantumBelief
 from brain.quantum.phase_belief.belief import PhaseEncodedBelief
 from brain.quantum.phase_belief.interference import InterferenceMode, classify_interference
 from brain.quantum.phase_belief.phase_derivation import derive_phase
@@ -36,6 +41,84 @@ class InterferenceReasoningResult:
     weighted_eig: float
     recommended_question: Optional[str]
     confidence: float
+
+
+InterferenceModulation = Literal["real_interference", "legacy_constants", "no_modulation", "random_factor"]
+# Ablation winner on `experiments/results/phase_modulation_ablation.json` (30-case
+# calibration fixture): no_modulation had the highest EIG/posterior consistency and
+# identical calibration accuracy versus the legacy buckets and real-interference
+# variants. Legacy/real/random modes remain available for diagnostics.
+
+
+DEFAULT_INTERFERENCE_MODULATION: InterferenceModulation = "no_modulation"
+
+
+def _fallback_factor(mode: InterferenceMode) -> float:
+    if mode == InterferenceMode.constructive:
+        return 1.10
+    if mode == InterferenceMode.destructive:
+        return 0.50
+    return 1.0
+
+
+def _to_quantum_hypothesis(hyp: Hypothesis, basis: tuple[str, str]) -> QuantumBelief:
+    """
+    Map a single phase-encoded hypothesis amplitude to a 2D normalized state.
+
+    The phase relationship in the complex amplitude drives the overlap. Magnitude only
+    contributes as a global phase carrier and therefore does not alter overlap
+    under normalization.
+    """
+    amp = np.array([complex(hyp.amplitude), 0.0], dtype=np.complex128)
+    return QuantumBelief(state_vector=amp, basis_labels=[basis[0], f"{basis[1]}_aux"])
+
+
+def _modulation_factor(
+    overlap: complex,
+    mode: InterferenceModulation,
+    question: str,
+    *,
+    legacy_mode: InterferenceMode,
+) -> float:
+    if mode == "real_interference":
+        return float(abs(1 + overlap) ** 2 / 2)
+    if mode == "legacy_constants":
+        return float(_fallback_factor(legacy_mode))
+    if mode == "no_modulation":
+        return 1.0
+    if mode == "random_factor":
+        _ = question
+        # Baseline negative-control factor.
+        return 0.5 + random.random()
+
+    raise ValueError(f"unknown modulation mode: {mode}")
+
+
+def modulated_eig(
+    belief_A: Hypothesis,
+    belief_B: Hypothesis,
+    question: str,
+    *,
+    base_eig: float | None = None,
+    modulation: InterferenceModulation = "real_interference",
+) -> tuple[float, dict[str, object]]:
+    """
+    Compute modulated EIG using quantum overlap:
+
+    factor = |1 + <A|B>|² / 2
+
+    Returns:
+      (modulated_eig, metadata)
+    """
+    mode = classify_interference(belief_A.amplitude, belief_B.amplitude)[0]
+    basis = (belief_A.label, belief_B.label)
+    psi_A = _to_quantum_hypothesis(belief_A, basis=basis)
+    psi_B = _to_quantum_hypothesis(belief_B, basis=basis)
+    overlap = psi_A.inner_product(psi_B)
+    raw = float(belief_A.eig + belief_B.eig if base_eig is None else base_eig)
+    factor = _modulation_factor(overlap, modulation, question, legacy_mode=mode)
+    details = {"mode": mode.value, "overlap": complex(overlap), "factor": factor}
+    return raw * factor, details
 
 
 def _normalize_probs_from_counts(counts: dict[str, float]) -> dict[str, float]:
@@ -110,6 +193,7 @@ def interference_reason(
     time_s: float,
     context: str,
     contention_threshold: float = 0.15,
+    modulation: InterferenceModulation = DEFAULT_INTERFERENCE_MODULATION,
 ) -> Optional[InterferenceReasoningResult]:
     """
     If the belief is contended, generate parallel hypotheses and use
@@ -157,20 +241,20 @@ def interference_reason(
     ]
 
     # Interference → EIG modulation.
-    if mode == InterferenceMode.constructive:
-        eig_factor = 1.10
-    elif mode == InterferenceMode.destructive:
-        eig_factor = 0.50
-    else:
-        eig_factor = 1.0
-
     # Score each hypothesis by (classical weight × per-hypothesis EIG).
     scores = [max(0.0, float(h.classical_weight) * float(h.eig)) for h in hyps]
     total_score = sum(scores)
     top_score = max(scores) if scores else 0.0
+
+    weighted_eig, _modulation_info = modulated_eig(
+        hyps[0],
+        hyps[1],
+        question=context,
+        base_eig=total_score,
+        modulation=modulation,
+    )
     confidence = float(top_score / total_score) if total_score > 0 else 0.0
 
-    weighted_eig = float(sum(scores) * eig_factor)
     best_idx = int(scores.index(top_score)) if scores else 0
     top_label = hyps[best_idx].label if hyps else ""
     question = template_question(belief_id=belief.name, top_category=top_label, eig=weighted_eig) if top_label else None
@@ -183,4 +267,3 @@ def interference_reason(
         recommended_question=question,
         confidence=confidence,
     )
-

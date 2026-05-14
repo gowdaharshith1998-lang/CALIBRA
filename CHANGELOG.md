@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.2.0
+
+- Wired Bayesian Model Reduction into `HierarchicalNetwork.observe` so belief reduction is a production path instead of an orphaned algorithm.
+- Replaced the LoCoMo drain cap with `--drain-cap` and unlimited-by-default runner behavior; full rerun remains deferred pending API budget.
+- Replaced curiosity interference constants with ablation-backed modulation modes and kept the winning no-modulation default on the current 30-case fixture.
+- Made `brain/quantum_memory/` real complex-amplitude math: Born probabilities, projective collapse, Schrodinger evolution, continuous-time quantum walk, and collapsed context selection.
+- Wired split conformal calibration into the calibration gate from a real 500-row LoCoMo-derived holdout, with empirical alpha=0.1 coverage in band on that holdout proxy.
+- Replaced regex evaluators with real evaluators: SelfCheckGPT-style hallucination scoring, NLI-based faithfulness scoring, and a reward-hacking detector ensemble.
+- Replaced heuristic curiosity scoring with proper expected information gain.
+- Updated release docs to match the implemented conservative v0.2.0 cut; Phase 6/9/10/11/12/13 remain deferred.
+
 ## v0.1.3
 
 - Verify auto-update path end-to-end from v0.1.2. No functional changes.
