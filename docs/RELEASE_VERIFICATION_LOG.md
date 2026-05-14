@@ -181,3 +181,119 @@ Reason: Phase 4 did not produce positive end-to-end update evidence.
 Status: not started.
 
 Reason: Phase 5 was not started.
+
+## Phase A: Public v0.1.2 Draft Rebuild
+
+Date: 2026-05-14
+
+Status: passed.
+
+Evidence commands:
+
+```bash
+RC3_SHA=$(git rev-list -n 1 v0.1.2-rc3)
+git tag v0.1.2 "$RC3_SHA"
+git push origin v0.1.2
+gh run view 25845983009 --json status,conclusion,jobs --jq '{status,conclusion,jobs:[.jobs[]|{name,conclusion,status}]}'
+gh release view v0.1.2 --json isDraft,isPrerelease,assets --jq '{isDraft, isPrerelease, asset_count: (.assets | length)}'
+```
+
+Observed results:
+
+```text
+rc3 points at 297d86fe95826172dcda7310bd5d82c9547c79b9
+v0.1.2 CI conclusion: success
+v0.1.2 release job conclusion: success
+v0.1.2 draft release: isDraft=true, isPrerelease=false, asset_count=15
+```
+
+## Phase B: v0.1.3 Verification Release
+
+Date: 2026-05-14
+
+Status: passed.
+
+Evidence commands:
+
+```bash
+uv lock
+uv build
+cd apps/desktop && npm ci && npm run lint && npm run build
+git commit -m "v0.1.3 — verify auto-update path"
+git push origin HEAD:active-inference
+git tag v0.1.3
+git push origin v0.1.3
+gh run view 25846143622 --json status,conclusion,jobs --jq '{status,conclusion,jobs:[.jobs[]|{name,conclusion,status}]}'
+gh release view v0.1.3 --json assets,isDraft,isPrerelease --jq '{isDraft,isPrerelease,asset_count:(.assets|length)}'
+gh release download v0.1.3 -p 'latest.json' -D /tmp/v013 --clobber
+jq -r '.version, (.platforms | keys[])' /tmp/v013/latest.json
+```
+
+Observed results:
+
+```text
+uv lock: Updated calibra v0.1.2 -> v0.1.3
+uv build: Successfully built dist/calibra-0.1.3.tar.gz and dist/calibra-0.1.3-py3-none-any.whl
+npm run lint: No ESLint warnings or errors
+npm run build: completed with existing Cosmograph/DuckDB dynamic import warnings
+v0.1.3 CI conclusion: success
+v0.1.3 release job conclusion: success
+v0.1.3 draft release: isDraft=true, isPrerelease=false, asset_count=15
+latest.json: version 0.1.3 with darwin-aarch64, linux-x86_64, windows-x86_64
+```
+
+## Phase C: Local Linux v0.1.2 To v0.1.3 Update Verification
+
+Date: 2026-05-14
+Machine: Lenovo Yoga 7, Fedora, Ryzen AI 5
+
+Status: failed before v0.1.3 promotion.
+
+Test sequence:
+
+1. v0.1.2 promoted to latest at 2026-05-14T07:05:15Z: PASS
+2. v0.1.2 AppImage downloaded and launched: PARTIAL; backend sidecar started, WebKit/EGL emitted a display warning
+3. v0.1.2 logged no update available: FAIL; updater could not fetch a valid release JSON
+4. v0.1.3 promoted to latest: NOT RUN
+5. v0.1.2 re-launched after v0.1.3 promotion: NOT RUN
+6. Update dialog appeared: NO
+7. Install clicked: NOT RUN
+8. v0.1.3 ran after restart: NO
+
+Outcome: FAIL.
+
+Evidence commands:
+
+```bash
+gh release edit v0.1.2 --draft=false --latest
+gh release view --json tagName --jq '.tagName'
+gh release download -R gowdaharshith1998-lang/CALIBRA v0.1.2 -p 'Calibra_0.1.2_amd64.AppImage' --clobber
+./Calibra_0.1.2_amd64.AppImage 2>&1 | tee /tmp/v012-launch.log
+grep -iE 'update|tauri-plugin-updater|latest.json' /tmp/v012-launch.log | head -20
+git show v0.1.2:apps/desktop-tauri/src-tauri/tauri.conf.json | jq -r '.plugins.updater.endpoints[], .plugins.updater.pubkey'
+curl -sSIL https://github.com/gowdaharshith1998-lang/CALIBRA/releases/latest/download/latest.json
+gh repo view gowdaharshith1998-lang/CALIBRA --json visibility,nameWithOwner,url --jq '{nameWithOwner,visibility,url}'
+```
+
+Observed log snippets:
+
+```text
+Could not create default EGL display: EGL_BAD_PARAMETER. Aborting...
+Calibra updater check failed: Could not fetch a valid release JSON from the remote
+```
+
+Endpoint evidence:
+
+```text
+v0.1.2 endpoint: https://github.com/gowdaharshith1998-lang/CALIBRA/releases/latest/download/latest.json
+unauthenticated curl to endpoint: HTTP/2 404
+repository visibility: PRIVATE
+```
+
+Authenticated `gh release download` can fetch `latest.json`, but the desktop app uses an unauthenticated updater request. GitHub returns 404 for private repository release assets without authentication, so the configured updater endpoint is not reachable by installed apps.
+
+Resolution required: make `gowdaharshith1998-lang/CALIBRA` public, or move the updater endpoint to a public GitHub Releases repository. v0.1.3 was left as a draft and was not promoted to latest.
+
+SELinux note: not reached. The failure happened before download/install replacement.
+
+Sample size note: this is a Linux-only test on the dev machine. The test did prove that a private GitHub repository blocks the configured updater endpoint before signature verification or install replacement can occur.
