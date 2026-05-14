@@ -17,7 +17,7 @@ The FastAPI app serves both JSON APIs and the exported Next.js UI.
 
 The desktop shell owns the runtime sidecars and applies these v0.1 production defaults:
 
-- Calibra API memory budget: 1536 MB RSS across the launcher process tree.
+- Calibra API memory budget: 4096 MB RSS across the launcher process tree.
 - Ollama memory budget: 3072 MB RSS across the Ollama process tree when Calibra owns the sidecar.
 - Watchdog interval: 2 seconds.
 - Ollama concurrency caps: `OLLAMA_MAX_LOADED_MODELS=1` and `OLLAMA_NUM_PARALLEL=1`.

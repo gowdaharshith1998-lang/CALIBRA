@@ -75,7 +75,7 @@ If `FIRECRAWL_API_KEY` or `FIRECRAWL_BASE_URL` is set, Calibra will prefer Firec
 - macOS v0.1 builds are unsigned and not notarized. Use right-click -> Open for first launch.
 - Windows v0.1 builds are unsigned. SmartScreen may require More info -> Run anyway.
 - First launch can take longer because PyApp bootstraps Python and Ollama pulls `smollm2:360m`.
-- The desktop runtime enforces default memory budgets: 1536 MB for Calibra and 3072 MB for app-owned Ollama.
+- The desktop runtime enforces default memory budgets: 4096 MB for Calibra and 3072 MB for app-owned Ollama.
 - Calibra binds to localhost only in v0.1. There is no telemetry, auth, or cloud sync.
 - Auto-update checks only the GitHub Releases `latest.json` endpoint at startup.
 

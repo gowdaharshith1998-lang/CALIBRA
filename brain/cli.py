@@ -24,7 +24,7 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     parser.add_argument(
         "--memory-limit-mb",
         type=int,
-        default=1536,
+        default=4096,
         help="Maximum Calibra API RSS before shutdown; 0 disables",
     )
     parser.add_argument(

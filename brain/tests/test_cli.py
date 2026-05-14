@@ -14,7 +14,7 @@ def test_parse_args_defaults_to_desktop_runtime_contract() -> None:
     assert args.port == 7000
     assert args.no_browser is False
     assert args.log_level == "info"
-    assert args.memory_limit_mb == 1536
+    assert args.memory_limit_mb == 4096
     assert args.watchdog_interval_s == 2.0
 
 
