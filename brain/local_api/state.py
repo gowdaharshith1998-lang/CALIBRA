@@ -16,6 +16,7 @@ from brain.model_hub import ModelHub
 from brain.model_hub.model_manifest import LocalModelManifest
 from brain.models import ModelProfile
 from brain.skill_runtime import SkillLoader
+from brain.skill_runtime.invocations import SkillInvocationRecorder, default_db_path, fetch_metrics
 from brain.skill_runtime.skill_loader import _SkillLike
 
 
@@ -123,6 +124,8 @@ class LocalApiRuntime:
     automation_jobs: list[dict[str, Any]] = field(default_factory=list)
     lock: Lock = field(default_factory=Lock, repr=False)
     model_cache_path: str | None = None
+    invocation_db_path: Path | None = None
+    skill_invocation_recorder: SkillInvocationRecorder | None = None
 
     @classmethod
     def build(cls, root: Path | str | None = None, *, model_cache_path: Path | str | None = None) -> "LocalApiRuntime":
@@ -140,11 +143,18 @@ class LocalApiRuntime:
         life_runtime = LifeRuntime(vault_path=settings.vault_path)
         hub = ModelHub(cache_root=settings.model_cache_path or (Path(root or Path.home() / ".calibra" / "model_hub")))
 
+        if root is not None:
+            invocation_db = Path(root) / "calibra.sqlite"
+        else:
+            invocation_db = default_db_path()
+
         runtime = cls(
             model_hub=hub,
             settings=settings,
             life_runtime=life_runtime,
             skill_loader=SkillLoader(skills=_default_skillset()),
+            invocation_db_path=invocation_db,
+            skill_invocation_recorder=SkillInvocationRecorder(db_path=invocation_db),
         )
         runtime.model_cache_path = settings.model_cache_path
         for skill in runtime.skill_loader.as_map().values():
@@ -190,6 +200,35 @@ class LocalApiRuntime:
 
     def list_skills(self) -> tuple[_SkillLike, ...]:
         return tuple(self.installed_skill_by_id.values())
+
+    def skill_metrics(self) -> dict[str, Any]:
+        path = self.invocation_db_path if self.invocation_db_path is not None else default_db_path()
+        metrics = fetch_metrics(path)
+
+        invoked = {entry["skill_id"]: entry for entry in metrics["skills"]}
+        merged: list[dict[str, Any]] = []
+        for skill in self.installed_skill_by_id.values():
+            entry = invoked.get(skill.id)
+            if entry is not None:
+                merged.append({**entry, "name": skill.name})
+            else:
+                merged.append(
+                    {
+                        "skill_id": skill.id,
+                        "name": skill.name,
+                        "invocations_total": 0,
+                        "invocations_24h": 0,
+                        "success_rate": None,
+                        "avg_duration_ms": None,
+                        "last_invoked_utc": None,
+                    }
+                )
+
+        for skill_id, entry in invoked.items():
+            if skill_id not in self.installed_skill_by_id:
+                merged.append({**entry, "name": skill_id})
+
+        return {"skills": merged, "summary": metrics["summary"]}
 
     def record_job(self, *, goal: str, actions_taken: tuple[str, ...], unsafe_actions_blocked: tuple[str, ...], weights_mutated: bool) -> dict[str, Any]:
         job = {

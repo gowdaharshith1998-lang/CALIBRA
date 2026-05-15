@@ -163,6 +163,26 @@ export interface SkillResponse {
   skills: SkillPayload[];
 }
 
+export interface SkillMetricEntry {
+  skill_id: string;
+  name?: string;
+  invocations_total: number;
+  invocations_24h: number;
+  success_rate: number | null;
+  avg_duration_ms: number | null;
+  last_invoked_utc: string | null;
+}
+
+export interface SkillMetricsSummary {
+  total_invocations_24h: number;
+  overall_success_rate: number | null;
+}
+
+export interface SkillMetricsResponse {
+  skills: SkillMetricEntry[];
+  summary: SkillMetricsSummary;
+}
+
 export interface AutomationJob {
   job_id: string;
   goal: string;

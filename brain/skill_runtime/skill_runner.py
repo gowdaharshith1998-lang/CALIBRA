@@ -4,7 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
+from pathlib import Path
 
+from .invocations import SkillInvocationRecorder
 from .skill_context import build_skill_context
 from .skill_loader import SkillLoader
 from .skill_matcher import match_skill
@@ -26,8 +28,15 @@ def run_with_skills(
     fact_text: tuple[str, ...] = (),
     *,
     max_matches: int = 3,
+    recorder: SkillInvocationRecorder | None = None,
 ) -> str:
-    result = run_with_skills_and_report(query, loader, fact_text=fact_text, max_matches=max_matches)
+    result = run_with_skills_and_report(
+        query,
+        loader,
+        fact_text=fact_text,
+        max_matches=max_matches,
+        recorder=recorder,
+    )
     return result.answer
 
 
@@ -37,11 +46,20 @@ def run_with_skills_and_report(
     fact_text: tuple[str, ...] = (),
     *,
     max_matches: int = 3,
+    recorder: SkillInvocationRecorder | None = None,
 ) -> SkillRuntimeResult:
     matches = match_skill(query, tuple(loader.as_map().values()), threshold=0.2)
     selected = tuple(match.skill_id for match in matches[:max_matches])
 
-    context = build_skill_context(selected, fact_text, skills_by_id=loader.as_map())
+    rec = recorder if recorder is not None else SkillInvocationRecorder()
+    skills_map = loader.as_map()
+    if selected:
+        for skill_id in selected:
+            with rec.time_and_record(skill_id, trigger_text=query):
+                _ = build_skill_context((skill_id,), fact_text, skills_by_id=skills_map)
+        context = build_skill_context(selected, fact_text, skills_by_id=skills_map)
+    else:
+        context = build_skill_context(selected, fact_text, skills_by_id=skills_map)
     if not selected:
         answer = query
     else:

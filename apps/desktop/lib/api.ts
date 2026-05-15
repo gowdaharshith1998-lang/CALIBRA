@@ -14,6 +14,7 @@ import type {
   SecurityStatus,
   SettingsPayload,
   SettingsResponse,
+  SkillMetricsResponse,
   SkillPayload,
   SkillResponse,
 } from "@/lib/types";
@@ -150,6 +151,10 @@ export function getMemoryDetail(memoryId: string): Promise<MemoryDetail> {
 
 export function listSkills(): Promise<SkillResponse> {
   return requestJson<SkillResponse>("/skills");
+}
+
+export function getSkillMetrics(): Promise<SkillMetricsResponse> {
+  return requestJson<SkillMetricsResponse>("/skills/metrics");
 }
 
 export function installSkill(payload: {

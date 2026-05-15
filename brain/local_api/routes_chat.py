@@ -338,6 +338,7 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
             loader=runtime.skill_loader,
             fact_text=facts,
             max_matches=2,
+            recorder=runtime.skill_invocation_recorder,
         )
         if active_model is not None and active_model.provider == "ollama":
             response_text = _ollama_chat(

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Response
 
 from .deps import runtime_dep
 from .schemas import SkillInstallRequest, TeachRequest, TeachResponse
@@ -10,6 +10,9 @@ from .state import LocalApiRuntime
 
 
 router = APIRouter(prefix="/skills", tags=["skills"])
+
+
+_METRICS_HEADERS = {"Vary": "Accept", "Cache-Control": "no-store, private"}
 
 
 def _serialize_skill(skill) -> dict:
@@ -25,6 +28,15 @@ def _serialize_skill(skill) -> dict:
 @router.get("")
 def list_skills(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     return {"skills": [_serialize_skill(skill) for skill in runtime.list_skills()]}
+
+
+@router.get("/metrics")
+def get_skill_metrics(
+    response: Response, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
+    for key, value in _METRICS_HEADERS.items():
+        response.headers[key] = value
+    return runtime.skill_metrics()
 
 
 @router.post("/install")
