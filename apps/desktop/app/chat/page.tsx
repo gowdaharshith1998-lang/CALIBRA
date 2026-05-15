@@ -262,14 +262,21 @@ export default function ChatPage(): JSX.Element {
                   const factsUsed = entry.telemetry?.facts_used ?? entry.facts ?? [];
                   const verifier = entry.telemetry?.verifier ?? entry.verifierStatus;
                   const notes = entry.telemetry?.notes ?? [];
+                  const unverified = entry.role === "assistant" && entry.telemetry?.unverified === true;
+                  const score = entry.telemetry?.faithfulness_score ?? null;
                   const hasDetails =
-                    Boolean(tooled) || factsUsed.length > 0 || Boolean(verifier) || notes.length > 0;
+                    Boolean(tooled) || factsUsed.length > 0 || Boolean(verifier) || notes.length > 0 || score !== null;
                   return (
                     <div key={entry.id} className="surface-tile">
                       <div className="row" style={{ justifyContent: "space-between" }}>
                         <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
                         {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
                       </div>
+                      {unverified ? (
+                        <div className="caution-banner">
+                          This response may contain unverified claims. It was not promoted to evidence/KNOW in memory.
+                        </div>
+                      ) : null}
                       <p>{entry.text}</p>
                       {entry.role === "assistant" && hasDetails ? (
                         <details className="reply-details">
@@ -287,6 +294,9 @@ export default function ChatPage(): JSX.Element {
                             <p className="muted">Facts used: {factsUsed.join(" | ")}</p>
                           ) : null}
                           {verifier ? <p className="muted">Verifier: {verifier}</p> : null}
+                          {score !== null ? (
+                            <p className="muted">Faithfulness score: {score.toFixed(3)}</p>
+                          ) : null}
                           {notes.length > 0 ? <p className="muted">Notes: {notes.join("; ")}</p> : null}
                         </details>
                       ) : null}

@@ -8,11 +8,21 @@ from urllib.request import Request, urlopen
 
 from fastapi import APIRouter, Depends
 
+from brain.eval_gate import faithfulness_eval
 from brain.skill_runtime import run_with_skills
 from brain.tools import ScrapeTool, ToolCall
 from .deps import runtime_dep
 from .schemas import ChatRequest, ChatResponse, ChatTelemetry, ChatToolPlan
 from .state import LocalApiRuntime
+
+
+# Faithfulness score below this -> we treat the answer as ungrounded and
+# stamp the resulting graph nodes UNCERTAIN instead of letting them rise
+# to KNOW via confidence heuristics. The fallback overlap-based scorer
+# returns ~0.4 for moderate overlap and 0.0 for empty context, so this
+# threshold is permissive enough that genuinely grounded answers pass
+# while context-free chat ("what is agi" with no facts) stays uncertain.
+_FAITHFULNESS_THRESHOLD = 0.4
 
 
 router = APIRouter()
@@ -156,17 +166,56 @@ def _mentions_scrape_title(text: str, facts: tuple[str, ...]) -> bool:
     return False
 
 
-def _remember_turn(runtime: LocalApiRuntime, user_message: str, response_text: str, mode: str) -> None:
+def _remember_turn(
+    runtime: LocalApiRuntime,
+    user_message: str,
+    response_text: str,
+    mode: str,
+    facts: tuple[str, ...],
+) -> tuple[bool, float | None]:
+    """Persist a chat turn into graph memory, gated by faithfulness_eval.
+
+    Returns ``(unverified, score)``. When the answer does not entail from
+    the supplied grounding ``facts`` (score below the threshold), the
+    claim nodes that just got inserted are stamped with
+    ``metadata['knowledge_state'] = 'UNCERTAIN'`` so they cannot ride the
+    confidence heuristic up to KNOW.
+    """
     memory_text = (
         f"Calibra chat turn confirmed in {mode} mode. "
         f"The user asked this exact request: {user_message}. "
         f"Calibra answered this exact response: {response_text}. "
         "The Calibra memory graph should store this local chat turn."
     )
+
+    context = "\n".join(facts) if facts else ""
     try:
-        runtime.life_runtime.remember(memory_text, source_type="conversation")
+        score = float(faithfulness_eval.evaluate(context, response_text).score)
     except Exception:
-        pass
+        score = 0.0
+    unverified = score < _FAITHFULNESS_THRESHOLD
+
+    try:
+        result = runtime.life_runtime.remember(memory_text, source_type="conversation")
+    except Exception:
+        return unverified, score
+
+    if unverified:
+        graph = getattr(runtime.life_runtime, "graph", None)
+        node_ids = tuple(getattr(result, "claim_node_ids", ()) or ())
+        evidence_id = getattr(result, "evidence_node_id", "")
+        if evidence_id:
+            node_ids = node_ids + (evidence_id,)
+        if graph is not None:
+            for node_id in node_ids:
+                node = graph.get_node(node_id)
+                if node is None:
+                    continue
+                node.metadata["knowledge_state"] = "UNCERTAIN"
+                node.metadata["faithfulness_score"] = score
+                node.metadata["eval_gate"] = "unverified"
+
+    return unverified, score
 
 
 def _tool_plan(runtime: LocalApiRuntime, goal: str) -> tuple[ChatToolPlan | None, str | None]:
@@ -216,8 +265,9 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
         active_model = _active_manifest(runtime, payload.model_id)
         if active_model is not None and active_model.provider == "ollama":
             response_text = _ollama_chat(active_model.model_id, payload.message, facts)
+        unverified, faith_score = (False, None)
         if payload.remember:
-            _remember_turn(runtime, payload.message, response_text, mode)
+            unverified, faith_score = _remember_turn(runtime, payload.message, response_text, mode, facts)
         return ChatResponse(
             message=payload.message,
             response=response_text,
@@ -231,6 +281,8 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
                 facts_used=facts,
                 verifier="not_required",
                 notes=notes,
+                unverified=unverified,
+                faithfulness_score=faith_score,
             ),
         )
 
@@ -247,8 +299,9 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
         else:
             response_text = "I have no grounded memory for that query yet."
             model_id = None
+        unverified, faith_score = (False, None)
         if payload.remember:
-            _remember_turn(runtime, payload.message, response_text, mode)
+            unverified, faith_score = _remember_turn(runtime, payload.message, response_text, mode, facts)
         uncertainty = 1.0 - min(1.0, len(facts) * 0.12) if facts else 1.0
         return ChatResponse(
             message=payload.message,
@@ -263,6 +316,8 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
                 facts_used=facts,
                 verifier="passed",
                 notes=notes,
+                unverified=unverified,
+                faithfulness_score=faith_score,
             ),
         )
 
@@ -291,8 +346,9 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
                 facts + (response_text,),
             )
 
+    unverified, faith_score = (False, None)
     if payload.remember:
-        _remember_turn(runtime, payload.message, response_text, mode)
+        unverified, faith_score = _remember_turn(runtime, payload.message, response_text, mode, facts)
 
     return ChatResponse(
         message=payload.message,
@@ -307,6 +363,8 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
             facts_used=facts,
             verifier="passed",
             notes=notes,
+            unverified=unverified,
+            faithfulness_score=faith_score,
         ),
     )
 

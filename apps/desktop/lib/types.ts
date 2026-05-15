@@ -44,6 +44,8 @@ export interface ChatTelemetry {
   facts_used: string[];
   verifier: string;
   notes: string[];
+  unverified?: boolean;
+  faithfulness_score?: number | null;
 }
 
 export interface ChatResponse {

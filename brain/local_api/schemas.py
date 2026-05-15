@@ -57,6 +57,8 @@ class ChatTelemetry(BaseModel):
     facts_used: tuple[str, ...] = ()
     verifier: str = "unknown"
     notes: tuple[str, ...] = ()
+    unverified: bool = False
+    faithfulness_score: float | None = None
 
 
 class ChatResponse(BaseModel):

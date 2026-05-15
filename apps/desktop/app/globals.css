@@ -413,6 +413,15 @@ textarea, .textarea { resize: vertical; }
 .reply-details summary { cursor: pointer; color: var(--muted); user-select: none; }
 .reply-details summary:hover { color: var(--text); }
 .reply-details p { margin: 6px 0 0; }
+.caution-banner {
+  margin: 6px 0 10px;
+  padding: 8px 12px;
+  border: 1px solid rgba(244, 166, 42, 0.45);
+  border-radius: 8px;
+  color: var(--orange);
+  background: rgba(244, 166, 42, 0.08);
+  font-size: 13px;
+}
 .quick-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
