@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Textarea } from "@/components/ui/Textarea";
-import { GraphPreview, IconTile, ProgressBar } from "@/components/ui/Visuals";
+import { GraphPreview, IconTile } from "@/components/ui/Visuals";
 import { installSkill, listSkills, teachSkill } from "@/lib/api";
 import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { SkillPayload, SkillResponse } from "@/lib/types";
@@ -22,13 +22,6 @@ type SkillReport = {
   learning_status: string;
 };
 
-type SkillMetric = {
-  name: string;
-  score: number;
-  taskType: string;
-  triggers: number;
-};
-
 function evaluateSkill(skill: SkillPayload): "ok" | "warn" | "neutral" {
   if (skill.description && skill.triggers.length > 0 && skill.task_type) {
     return "ok";
@@ -37,10 +30,6 @@ function evaluateSkill(skill: SkillPayload): "ok" | "warn" | "neutral" {
     return "warn";
   }
   return "neutral";
-}
-
-function toLabel(value: string): string {
-  return value.length > 1 ? `${value[0].toUpperCase()}${value.slice(1)}` : value.toUpperCase();
 }
 
 export default function SkillsPage(): JSX.Element {
@@ -72,42 +61,8 @@ export default function SkillsPage(): JSX.Element {
     [visibleSkills, selectedSkillId],
   );
 
-  const skillMetrics = useMemo<SkillMetric[]>(() => {
-    return visibleSkills
-      .map((skill) => ({
-        name: skill.name,
-        taskType: skill.task_type || "unassigned",
-        score: Math.min(100, Math.max(0, 40 + skill.triggers.length * 12 + skill.description.length)),
-        triggers: skill.triggers.length,
-      }))
-      .sort((left, right) => right.score - left.score);
-  }, [visibleSkills]);
-
-  const topSkills = useMemo(() => skillMetrics.slice(0, 5), [skillMetrics]);
-
-  const recentSkillActivity = useMemo(
-    () => visibleSkills.slice(0, 5).map((item) => item.name),
-    [visibleSkills],
-  );
-
-  const categoryRows = useMemo(() => {
-    const groups = new Map<string, number>();
-    visibleSkills.forEach((skill) => {
-      const key = skill.task_type || "unassigned";
-      groups.set(key, (groups.get(key) ?? 0) + 1);
-    });
-    return Array.from(groups.entries()).map(([name, value], index) => ({
-      name: toLabel(name),
-      percentage: Math.max(12, Math.round((value / Math.max(1, visibleSkills.length)) * 100)),
-      index,
-    }));
-  }, [visibleSkills]);
-
   const totalSkills = visibleSkills.length;
   const activeSkills = visibleSkills.filter((skill) => evaluateSkill(skill) === "ok").length;
-  const successRate = totalSkills === 0 ? 0 : Math.round((activeSkills / totalSkills) * 100);
-  const mostUsed = skillMetrics[0]?.name ?? "No skills loaded";
-  const updatesLastSync = totalSkills > 0 ? `${Math.max(0, Math.min(99, totalSkills - 1))} loaded` : "0";
 
   const runtime = useRuntimeStatus();
   const disconnected = runtime.disconnected;
@@ -191,12 +146,14 @@ export default function SkillsPage(): JSX.Element {
 
       <div className="content-with-rail">
         <section className="grid">
-          <div className="metric-grid" style={{ gridTemplateColumns: "repeat(5, minmax(0, 1fr))" }}>
+          <div className="metric-grid" style={{ gridTemplateColumns: "repeat(2, minmax(0, 1fr))" }}>
             <MetricCard label="Total Skills" value={totalSkills} detail="Loaded from runtime" tone="blue" />
-            <MetricCard label="Active Skills" value={activeSkills} detail={`${successRate}% ready`} tone="green" />
-            <MetricCard label="Most Used Skill" value={mostUsed} detail="Latest first entry" tone="purple" />
-            <MetricCard label="Success Rate" value={`${successRate}%`} detail="Based on configuration checks" tone="blue" />
-            <MetricCard label="Recent Updates" value={updatesLastSync} detail="From latest runtime snapshot" tone="orange" />
+            <MetricCard
+              label="Active Skills"
+              value={activeSkills}
+              detail="Skill has description, task_type, and at least one trigger"
+              tone="green"
+            />
           </div>
 
           <div className="search-row">
@@ -252,38 +209,14 @@ export default function SkillsPage(): JSX.Element {
             {visibleSkills.length === 0 ? <EmptyState>No skills are currently installed.</EmptyState> : null}
           </div>
 
-          <div className="grid cols-3">
-            <Card title="Skill Activity" action={<select style={{ width: 110 }}><option>Latest</option></select>}>
-              <div className="row" style={{ alignItems: "end", gap: 16, minHeight: 150 }}>
-                {topSkills.length > 0
-                  ? topSkills.map((skill) => (
-                    <span key={skill.name} style={{ width: 18, height: skill.score, background: "var(--blue-soft)", borderRadius: 5, opacity: Math.max(0.25, Math.min(1, skill.score / 110)) }} />
-                  ))
-                  : <span style={{ opacity: 0.35 }}>No activity yet.</span>}
-              </div>
-            </Card>
-            <Card title="Executions by Category">
-              <div className="stack">
-                {categoryRows.length > 0
-                  ? categoryRows.map((item) => (
-                    <div key={item.name} className="row" style={{ gap: 10 }}>
-                      <IconTile label={item.name} tone={item.index % 2 ? "purple" : "blue"} />
-                      <span>{item.name}</span>
-                      <span>{item.percentage}%</span>
-                    </div>
-                  ))
-                  : <EmptyState>Skill categories are not available.</EmptyState>}
-              </div>
-            </Card>
-            <Card title="Create / Import Skill">
-              <form className="form" onSubmit={onInstall}>
-                <Input required value={installName} onChange={(event) => setInstallName(event.target.value)} placeholder="Skill name" disabled={disconnected} />
-                <Input value={installTopic} onChange={(event) => setInstallTopic(event.target.value)} placeholder="Trigger or tag" disabled={disconnected} />
-                <Textarea rows={4} value={markdown} onChange={(event) => setMarkdown(event.target.value)} disabled={disconnected} />
-                <Button type="submit" disabled={busy || disconnected}>Install skill</Button>
-              </form>
-            </Card>
-          </div>
+          <Card title="Create / Import Skill">
+            <form className="form" onSubmit={onInstall}>
+              <Input required value={installName} onChange={(event) => setInstallName(event.target.value)} placeholder="Skill name" disabled={disconnected} />
+              <Input value={installTopic} onChange={(event) => setInstallTopic(event.target.value)} placeholder="Trigger or tag" disabled={disconnected} />
+              <Textarea rows={4} value={markdown} onChange={(event) => setMarkdown(event.target.value)} disabled={disconnected} />
+              <Button type="submit" disabled={busy || disconnected}>Install skill</Button>
+            </form>
+          </Card>
 
           <Card title="Teach Topic">
             <form className="form-grid" onSubmit={onTeach}>
@@ -307,32 +240,6 @@ export default function SkillsPage(): JSX.Element {
               <Badge tone="ok">Utilities</Badge>
               <Badge tone="purple">Integrations</Badge>
               <Badge tone="warn">Domain</Badge>
-            </div>
-          </Card>
-
-          <Card title="Top Performing Skills">
-            <div className="stack">
-              {topSkills.map((item, index) => (
-                <div key={item.name} className="row" style={{ gap: 10 }}>
-                  <span style={{ width: 150 }}>{item.name}</span>
-                  <ProgressBar value={item.score} tone={index < 2 ? "blue" : "green"} />
-                  <span>{item.score}%</span>
-                </div>
-              ))}
-              {topSkills.length === 0 ? <EmptyState>No skill performance metrics yet.</EmptyState> : null}
-            </div>
-          </Card>
-
-          <Card title="Recent Executions">
-            <div className="stack">
-              {recentSkillActivity.length > 0
-                ? recentSkillActivity.map((item, index) => (
-                  <div key={item} className="row" style={{ justifyContent: "space-between" }}>
-                    <span>{item}</span>
-                    <Badge tone={index % 2 === 0 ? "ok" : "neutral"}>{index + 1}m ago</Badge>
-                  </div>
-                ))
-                : <EmptyState>No recent skill activity.</EmptyState>}
             </div>
           </Card>
 
