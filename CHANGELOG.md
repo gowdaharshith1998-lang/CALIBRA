@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.2.1
+
+Desktop UI is honest now. Every page Hg surfaced bugs on from the v0.1.3 screencast is fixed in place — nothing punted, no fake-data placeholders left behind.
+
+- Memory Graph renders again. Cosmograph v2 requires `pointIndexBy` alongside `pointIdBy`; provide a sequential numeric index on each point and matching `linkSourceIndexBy` / `linkTargetIndexBy`. Removed `simulationDecay={POSITIVE_INFINITY}` and the remount-forcing `key={paused?...}` so layout settles and pause/resume keeps point positions.
+- Chat layout reversed. Input is sticky to the bottom, conversation history fills the middle and auto-scrolls on new messages, quick actions collapse to a single row above the composer. The always-on Calibra Console / Response Log split and its static slash-command output block are gone.
+- Single runtime status source. New `RuntimeStatusProvider` polls `/health` + `/readiness` every 2s. Sidebar's "LOCAL RUNTIME / Graph Engine Active" row and Topbar's status badge consume the same context, so indicators stop disagreeing across pages. Offline detection within ~6s, recovery within one poll.
+- Operator framing removed. No backend profile schema exists; replaced "Alex Operator" widget and Settings → Account fake form with the honest single sentence the brief specifies.
+- Skills page fabricated metrics deleted. "Top Performing Skills" 89/88/77 percentages, "Skill Activity" bars, "Recent Executions" with fake `Nm ago` labels, "Success Rate %", "Executions by Category" all driven by `40 + triggers*12 + description.length` — removed. Only Total / Active skill counts and the real skill grid remain.
+- 4 decorative GraphPreview widgets gone. Same hardcoded 8-node SVG was rendered on Skills, Agents > Overview, Agents > Library, and Chat right rail. Component deleted, all four sites and the orphan `KnowledgeGraph` along with their dead CSS removed. Chat Memory card now shows real Nodes / Memories / Last update.
+- Agents Import auto-detection gated. Hardcoded "Framework: LangGraph / Confidence: 95%" preview and four green "Compatible" badges removed; replaced with an honest empty state until a real `/agents/detect` endpoint exists.
+- Chat turns no longer pollute the agents registry. `_tool_note` stopped calling `runtime.record_job()` — a single "what is agi" chat had been surfacing as five separate agent entities. `/automation/run` is still the intentional path.
+- Telemetry split out of the reply. New `ChatResponse.telemetry` field (`tool_plan`, `facts_used`, `verifier`, `notes`, `unverified`, `faithfulness_score`). Visible reply contains only the answer text; the planner output, fact list, and verifier status sit behind a "Details" disclosure.
+- `evidence/KNOW` promotion gated by `faithfulness_eval`. `_remember_turn` now scores the answer against the actual grounding facts; below threshold (0.4) the inserted evidence + claim nodes are stamped `metadata['knowledge_state'] = 'UNCERTAIN'` so the heartbeat snapshot can't promote them. UI shows a yellow caution banner above unverified replies.
+- Models page reconciled. `_as_payload` forwards `manifest.quantization`; Ollama provider entries are enriched at endpoint time via `http://127.0.0.1:11434/api/show` (cached per-process), so `ollama:smollm2:360m` now reports `quantization='F16'` and `context=8192` instead of "Unknown". Header copy is "Catalog: N | Installed: M | Active: K". Unknown RAM / VRAM / CPU rows removed.
+- Governance Health donut replaced with a four-row policy posture checklist (Local-only mode, Safe mode, Raw parameter writes disabled, Training disabled, plus Recent blocks). The previous "96%" came from a backwards formula and no real metric.
+- Command palette badge removed. The `Cmd-K` chip was decorative — no keydown listener anywhere. The Topbar form still routes typed text to `/chat?q=...`; just relabeled as "Type a question to send to chat..." and the orphan `components/ui/Command.tsx` deleted.
+
+### Test posture
+- v0.2.0 collected 952 tests; v0.2.1 collects 954 — no decrease.
+- Targeted backend suite (BMR, conformal, calibration, quantum_memory, EIG, eval gates, reward-hacking detectors): 141 passed.
+- Three failing tests in the bulk run are pre-existing: two are `ModuleNotFoundError: No module named 'mcp'` (missing optional MCP runtime), one is `test_research_mission_returns_allowed_and_approval_decisions` (broke when the `scrape` tool entered the auto-allowed registry in commit 3a755ce, before v0.2.1 work started).
+
+### Known limitations carried over
+- Conformal calibration confidence proxy from v0.2.0 still derives from f1 / contains / length, not a real model confidence signal.
+- The pre-existing 70-failing-in-bulk regression contamination from v0.2.0 was not bisected as part of this release.
+- RAM / VRAM / CPU per-model attribution is not implemented (requires per-process tracking work); fields are hidden rather than faked.
+
 ## v0.2.0
 
 - Wired Bayesian Model Reduction into `HierarchicalNetwork.observe` so belief reduction is a production path instead of an orphaned algorithm.

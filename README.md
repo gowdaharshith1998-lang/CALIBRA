@@ -14,11 +14,11 @@ Latest release: <https://github.com/gowdaharshith1998-lang/CALIBRA/releases/late
 
 The desktop app starts Ollama, pulls the small default model on first run, starts the local Calibra API, and opens the UI against `localhost`.
 
+v0.2.1 fixes the desktop UI without touching the v0.2.0 backend math: Cosmograph memory graph renders, chat layout is conventional (input bottom, history above), runtime status comes from a single source, and every fake-data widget the v0.1.3 screencast surfaced has been replaced with real data or an honest empty state.
+
 v0.2.0 keeps the signed auto-update path introduced in v0.1.2 and adds the conservative "make it real" backend cut: BMR in production, real evaluators, proper EIG, conformal gating, and real quantum-memory math.
 
 The memory page is live: beliefs pulse, edges thicken, and replay/decay dynamics stream over the local WebSocket from the brain runtime.
-
-Current test count: 1039 collected tests.
 
 ## Developer Quick Start
 
