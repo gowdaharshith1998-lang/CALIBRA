@@ -409,6 +409,10 @@ textarea, .textarea { resize: vertical; }
 }
 .conversation-history > .stack { gap: 12px; }
 .conversation-history .surface-tile { padding: 12px 14px; }
+.reply-details { margin-top: 8px; font-size: 13px; }
+.reply-details summary { cursor: pointer; color: var(--muted); user-select: none; }
+.reply-details summary:hover { color: var(--text); }
+.reply-details p { margin: 6px 0 0; }
 .quick-strip {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));

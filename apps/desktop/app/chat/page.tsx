@@ -12,7 +12,14 @@ import { Textarea } from "@/components/ui/Textarea";
 import { IconTile } from "@/components/ui/Visuals";
 import { getAutomationJobs, getMemorySummary, getModels, listSkills, rememberText, sendChat, sendSynth } from "@/lib/api";
 import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
-import type { ChatResponse, MemorySummary, ModelSummary, ModelsPayload, SkillPayload } from "@/lib/types";
+import type {
+  ChatResponse,
+  ChatTelemetry,
+  MemorySummary,
+  ModelSummary,
+  ModelsPayload,
+  SkillPayload,
+} from "@/lib/types";
 
 const QUICK_ACTIONS = [
   { title: "Inspect runtime", detail: "Review health and readiness status.", tone: "blue", prompt: "Inspect Calibra runtime health and active model.", mode: "raw" },
@@ -42,6 +49,7 @@ type ConversationEntry = {
   facts?: string[];
   uncertainty?: number | null;
   verifierStatus?: string;
+  telemetry?: ChatTelemetry;
 };
 
 function normalizeResponse(response: ChatResponse, requestMode: string): ConversationEntry {
@@ -54,6 +62,7 @@ function normalizeResponse(response: ChatResponse, requestMode: string): Convers
     facts: response.facts,
     uncertainty: response.uncertainty,
     verifierStatus: response.verifier_status,
+    telemetry: response.telemetry,
   };
 }
 
@@ -248,17 +257,42 @@ export default function ChatPage(): JSX.Element {
               <EmptyState>Send a message to start the conversation.</EmptyState>
             ) : (
               <div className="stack">
-                {messages.map((entry) => (
-                  <div key={entry.id} className="surface-tile">
-                    <div className="row" style={{ justifyContent: "space-between" }}>
-                      <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
-                      {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
+                {messages.map((entry) => {
+                  const tooled = entry.telemetry?.tool_plan;
+                  const factsUsed = entry.telemetry?.facts_used ?? entry.facts ?? [];
+                  const verifier = entry.telemetry?.verifier ?? entry.verifierStatus;
+                  const notes = entry.telemetry?.notes ?? [];
+                  const hasDetails =
+                    Boolean(tooled) || factsUsed.length > 0 || Boolean(verifier) || notes.length > 0;
+                  return (
+                    <div key={entry.id} className="surface-tile">
+                      <div className="row" style={{ justifyContent: "space-between" }}>
+                        <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
+                        {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
+                      </div>
+                      <p>{entry.text}</p>
+                      {entry.role === "assistant" && hasDetails ? (
+                        <details className="reply-details">
+                          <summary>Details</summary>
+                          {tooled ? (
+                            <p className="muted">
+                              Tool plan: {tooled.actions_taken.length > 0 ? tooled.actions_taken.join(", ") : "no actions"}
+                              {tooled.unsafe_actions_blocked.length > 0
+                                ? `; blocked: ${tooled.unsafe_actions_blocked.join(", ")}`
+                                : ""}
+                              {tooled.weights_mutated ? "; weights mutated" : ""}
+                            </p>
+                          ) : null}
+                          {factsUsed.length > 0 ? (
+                            <p className="muted">Facts used: {factsUsed.join(" | ")}</p>
+                          ) : null}
+                          {verifier ? <p className="muted">Verifier: {verifier}</p> : null}
+                          {notes.length > 0 ? <p className="muted">Notes: {notes.join("; ")}</p> : null}
+                        </details>
+                      ) : null}
                     </div>
-                    <p>{entry.text}</p>
-                    {entry.facts?.length ? <p className="muted">Facts used: {entry.facts.join(", ")}</p> : null}
-                    {entry.verifierStatus ? <p className="muted">Verifier: {entry.verifierStatus}</p> : null}
-                  </div>
-                ))}
+                  );
+                })}
               </div>
             )}
             {err ? <EmptyState>{err}</EmptyState> : null}

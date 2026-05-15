@@ -33,6 +33,19 @@ export interface ChatPayload {
   remember?: boolean;
 }
 
+export interface ChatToolPlan {
+  actions_taken: string[];
+  unsafe_actions_blocked: string[];
+  weights_mutated: boolean;
+}
+
+export interface ChatTelemetry {
+  tool_plan: ChatToolPlan | null;
+  facts_used: string[];
+  verifier: string;
+  notes: string[];
+}
+
 export interface ChatResponse {
   message: string;
   response: string;
@@ -41,6 +54,7 @@ export interface ChatResponse {
   facts: string[];
   uncertainty: number | null;
   verifier_status: string;
+  telemetry?: ChatTelemetry;
 }
 
 export interface MemorySummary {

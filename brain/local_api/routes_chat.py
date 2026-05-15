@@ -11,7 +11,7 @@ from fastapi import APIRouter, Depends
 from brain.skill_runtime import run_with_skills
 from brain.tools import ScrapeTool, ToolCall
 from .deps import runtime_dep
-from .schemas import ChatRequest, ChatResponse
+from .schemas import ChatRequest, ChatResponse, ChatTelemetry, ChatToolPlan
 from .state import LocalApiRuntime
 
 
@@ -169,21 +169,28 @@ def _remember_turn(runtime: LocalApiRuntime, user_message: str, response_text: s
         pass
 
 
-def _tool_note(runtime: LocalApiRuntime, goal: str) -> str:
+def _tool_plan(runtime: LocalApiRuntime, goal: str) -> tuple[ChatToolPlan | None, str | None]:
     """Run the planner for a tools-enabled chat turn.
 
     Chat turns are conversational, not intentional automation jobs, so the
     planner output is NOT persisted into runtime.automation_jobs here.
     Use /automation/run when the user wants a job record.
+
+    Returns (tool_plan, error_note). At most one is populated.
     """
     try:
         report = runtime.life_runtime.auto(goal)
     except Exception as exc:
-        return f"Tool planning failed: {exc}"
+        return None, f"Tool planning failed: {exc}"
 
-    actions = ", ".join(report.actions_taken) or "none"
-    blocked = ", ".join(report.unsafe_actions_blocked) or "none"
-    return f"Tool plan recorded: actions={actions}; blocked={blocked}"
+    return (
+        ChatToolPlan(
+            actions_taken=report.actions_taken,
+            unsafe_actions_blocked=report.unsafe_actions_blocked,
+            weights_mutated=report.weights_mutated,
+        ),
+        None,
+    )
 
 
 @router.post("/chat")
@@ -195,6 +202,13 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
 
     web_facts = _web_context(payload.message) if payload.web_enabled else ()
 
+    tool_plan: ChatToolPlan | None = None
+    tool_error: str | None = None
+    if payload.tools_enabled:
+        tool_plan, tool_error = _tool_plan(runtime, payload.message)
+
+    notes: tuple[str, ...] = (tool_error,) if tool_error else ()
+
     if mode == "synth" or mode == "deterministic synth":
         result = runtime.life_runtime.synth(payload.message)
         response_text = result.answer
@@ -202,8 +216,6 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
         active_model = _active_manifest(runtime, payload.model_id)
         if active_model is not None and active_model.provider == "ollama":
             response_text = _ollama_chat(active_model.model_id, payload.message, facts)
-        if payload.tools_enabled:
-            response_text = f"{response_text}\n\n{_tool_note(runtime, payload.message)}"
         if payload.remember:
             _remember_turn(runtime, payload.message, response_text, mode)
         return ChatResponse(
@@ -214,6 +226,12 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
             facts=facts,
             uncertainty=0.3,
             verifier_status="not_required",
+            telemetry=ChatTelemetry(
+                tool_plan=tool_plan,
+                facts_used=facts,
+                verifier="not_required",
+                notes=notes,
+            ),
         )
 
     if mode == "graph":
@@ -229,8 +247,6 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
         else:
             response_text = "I have no grounded memory for that query yet."
             model_id = None
-        if payload.tools_enabled:
-            response_text = f"{response_text}\n\n{_tool_note(runtime, payload.message)}"
         if payload.remember:
             _remember_turn(runtime, payload.message, response_text, mode)
         uncertainty = 1.0 - min(1.0, len(facts) * 0.12) if facts else 1.0
@@ -242,6 +258,12 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
             facts=facts,
             uncertainty=uncertainty,
             verifier_status="passed",
+            telemetry=ChatTelemetry(
+                tool_plan=tool_plan,
+                facts_used=facts,
+                verifier="passed",
+                notes=notes,
+            ),
         )
 
     answer = runtime.life_runtime.ask(payload.message)
@@ -269,8 +291,6 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
                 facts + (response_text,),
             )
 
-    if payload.tools_enabled:
-        response_text = f"{response_text}\n\n{_tool_note(runtime, payload.message)}"
     if payload.remember:
         _remember_turn(runtime, payload.message, response_text, mode)
 
@@ -282,6 +302,12 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
         facts=facts,
         uncertainty=uncertainty,
         verifier_status="passed",
+        telemetry=ChatTelemetry(
+            tool_plan=tool_plan,
+            facts_used=facts,
+            verifier="passed",
+            notes=notes,
+        ),
     )
 
 

@@ -46,6 +46,19 @@ class ChatRequest(BaseModel):
     remember: bool = True
 
 
+class ChatToolPlan(BaseModel):
+    actions_taken: tuple[str, ...] = ()
+    unsafe_actions_blocked: tuple[str, ...] = ()
+    weights_mutated: bool = False
+
+
+class ChatTelemetry(BaseModel):
+    tool_plan: ChatToolPlan | None = None
+    facts_used: tuple[str, ...] = ()
+    verifier: str = "unknown"
+    notes: tuple[str, ...] = ()
+
+
 class ChatResponse(BaseModel):
     message: str
     response: str
@@ -54,6 +67,7 @@ class ChatResponse(BaseModel):
     facts: tuple[str, ...] = ()
     uncertainty: float | None = None
     verifier_status: str = "unknown"
+    telemetry: ChatTelemetry = Field(default_factory=ChatTelemetry)
 
 
 class MemoryRememberRequest(BaseModel):
