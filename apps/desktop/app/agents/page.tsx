@@ -111,7 +111,7 @@ function summarizeStatuses(jobs: AutomationJob[]): AgentStatusData {
 export default function AgentsPage(): JSX.Element {
   const [tab, setTab] = useState("overview");
   const [jobs, setJobs] = useState<AutomationJob[]>([]);
-  const [importUrl, setImportUrl] = useState("https://github.com/langchain-ai/langgraph-supervisor");
+  const [importUrl, setImportUrl] = useState("");
   const [goal, setGoal] = useState("");
   const [message, setMessage] = useState("");
   const [loading, setLoading] = useState(true);
@@ -330,7 +330,11 @@ function ImportFlow({
           <Card title="GitHub Repository">
             <div className="form">
               <label>Repository URL</label>
-              <Input value={importUrl} onChange={(event) => setImportUrl(event.target.value)} />
+              <Input
+                value={importUrl}
+                onChange={(event) => setImportUrl(event.target.value)}
+                placeholder="https://github.com/owner/repo"
+              />
               <label>Authentication (optional)</label>
               <div className="row" style={{ gap: 10 }}>
                 <select disabled><option>GitHub.com (OAuth)</option><option>Token</option><option>None</option></select>
@@ -343,16 +347,14 @@ function ImportFlow({
             </div>
           </Card>
         </div>
-        <Card title="Auto-detection Preview">
-          <div className="grid cols-4">
-            <div><span className="mini-label">Framework</span><strong>LangGraph</strong></div>
-            <div><span className="mini-label">Agent Type</span><strong>Multi-Agent</strong></div>
-            <div><span className="mini-label">Language</span><strong>Python</strong></div>
-            <div><span className="mini-label">Confidence</span><strong>95%</strong><ProgressBar value={95} tone="purple" /></div>
+        <Card title="Detection">
+          <EmptyState>
+            Enter a repository URL above to scan it for an agent manifest.
+            No detection has run on this branch yet.
+          </EmptyState>
+          <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
+            <Button type="button" disabled>Continue</Button>
           </div>
-          <Button type="button" style={{ marginTop: 16, float: "right" }} disabled>
-            Continue
-          </Button>
         </Card>
       </section>
       <aside className="grid">
@@ -367,19 +369,6 @@ function ImportFlow({
             <div key={item} className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
               <span>{item}</span>
               {index === 0 ? <Badge tone="blue">Recommended</Badge> : null}
-            </div>
-          ))}
-        </Card>
-        <Card title="Compatibility Summary">
-          {[
-            "Graph Engine",
-            "Python Runtime",
-            "Dependencies",
-            "System Requirements",
-          ].map((item) => (
-            <div key={item} className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
-              <span>{item}</span>
-              <Badge tone="ok">Compatible</Badge>
             </div>
           ))}
         </Card>
