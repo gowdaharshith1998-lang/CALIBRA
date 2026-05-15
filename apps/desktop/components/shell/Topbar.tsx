@@ -2,7 +2,6 @@
 
 import {
   ChevronDown,
-  Command,
   Cpu,
   Menu,
   Network,
@@ -72,8 +71,11 @@ export function Topbar({
         }}
       >
         <Search size={16} className="command-icon" />
-        <input name="q" aria-label={`Search ${title}`} placeholder="Search or run a command..." />
-        <kbd><Command size={11} />K</kbd>
+        <input
+          name="q"
+          aria-label={`Ask Calibra from ${title}`}
+          placeholder="Type a question to send to chat..."
+        />
       </form>
       <div className="topbar-actions">
         <Badge tone={tone}>
