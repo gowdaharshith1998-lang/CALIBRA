@@ -119,7 +119,7 @@ code, kbd, .console, .graph-label { font-family: "SFMono-Regular", Consolas, mon
   color: var(--muted);
   font-size: 12px;
 }
-.runtime-heading, .runtime-row, .meter-row, .operator-card, .topbar, .row {
+.runtime-heading, .runtime-row, .meter-row, .topbar, .row {
   display: flex;
   align-items: center;
 }
@@ -138,18 +138,6 @@ code, kbd, .console, .graph-label { font-family: "SFMono-Regular", Consolas, mon
 }
 .meter { width: 70px; }
 .meter i, .progress-bar i { display: block; border-radius: inherit; background: var(--green); }
-.operator-card { gap: 10px; padding: 0 4px; }
-.operator-card strong, .operator-card small { display: block; }
-.operator-card small { color: var(--muted); }
-.avatar {
-  display: grid;
-  place-items: center;
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  color: #dce6f5;
-  background: linear-gradient(145deg, #48515f, #171c25);
-}
 .kebab { margin-left: auto; color: var(--muted); }
 
 .main-content { min-width: 0; }
@@ -572,7 +560,7 @@ button.quick-card:hover { border-color: var(--line-strong); filter: brightness(1
 }
 @media (max-width: 1040px) {
   .app-shell { grid-template-columns: 82px minmax(0, 1fr); }
-  .sidebar-brand span:last-child, .sidebar-link span:last-child, .runtime-card, .operator-card span:not(.avatar) { display: none; }
+  .sidebar-brand span:last-child, .sidebar-link span:last-child, .runtime-card { display: none; }
   .sidebar-link { justify-content: center; }
   .topbar-model, .topbar-actions .badge { display: none; }
   .topbar-cluster { min-width: 0; }

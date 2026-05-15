@@ -95,19 +95,10 @@ export default function SettingsPage(): JSX.Element {
 
       <form className="settings-stack" onSubmit={onSubmit}>
         <Card title="Account">
-          <div className="row" style={{ justifyContent: "space-between", gap: 18, flexWrap: "wrap" }}>
-            <div className="row" style={{ gap: 14 }}>
-              <span className="avatar">A</span>
-              <div>
-                <h3>Local Operator</h3>
-                <p className="muted">Runtime-managed profile</p>
-              </div>
-              <Badge tone="ok">Local Mode</Badge>
-            </div>
-            <p className="muted" style={{ maxWidth: 360 }}>
-              This profile is managed entirely on your local machine and does not require external authentication.
-            </p>
-          </div>
+          <p className="muted">
+            Calibra runs as a single local user on this machine. There is no account
+            to sign in to or profile to maintain.
+          </p>
         </Card>
 
         <Card title="Appearance">

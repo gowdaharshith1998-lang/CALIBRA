@@ -3,7 +3,6 @@
 import Link from "next/link";
 import {
   Box,
-  Bot,
   Database,
   Hexagon,
   MessageCircle,
@@ -111,15 +110,6 @@ export function Sidebar({ active }: { active: string }): JSX.Element {
               </div>
             )}
         </section>
-
-        <div className="operator-card">
-          <span className="avatar"><Bot size={20} /></span>
-          <span>
-            <strong>Alex</strong>
-            <small>Operator</small>
-          </span>
-          <span className="kebab">...</span>
-        </div>
       </div>
     </aside>
   );
