@@ -14,6 +14,8 @@ Latest release: <https://github.com/gowdaharshith1998-lang/CALIBRA/releases/late
 
 The desktop app starts Ollama, pulls the small default model on first run, starts the local Calibra API, and opens the UI against `localhost`.
 
+v0.3.0 wires six previously-stubbed surfaces to real data: skill invocations are recorded to a SQLite table and surfaced via `/skills/metrics`; `POST /agents/detect` does real GitHub manifest parsing with framework + language detection and confidence capped at 0.95; per-model RAM/VRAM/CPU come from Ollama `/api/ps` + psutil. Real per-token model confidence is blocked on Ollama API support (see `docs/CONFIDENCE_SIGNAL_INVESTIGATION.md`); AgentDB integration ships as an adapter shell with full integration deferred to v0.3.1.
+
 v0.2.2 is a small cleanup pass after v0.2.1 QA: the Cosmograph console flood on the Memory page is gone, browser-based dev/QA can load the Models page without HTTP-cache shadowing, and three pre-existing test failures are repaired or cleanly skipped. Nothing in v0.2.1 is reverted.
 
 v0.2.1 fixes the desktop UI without touching the v0.2.0 backend math: Cosmograph memory graph renders, chat layout is conventional (input bottom, history above), runtime status comes from a single source, and every fake-data widget the v0.1.3 screencast surfaced has been replaced with real data or an honest empty state.
