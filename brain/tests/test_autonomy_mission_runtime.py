@@ -8,7 +8,14 @@ def test_research_mission_returns_allowed_and_approval_decisions():
 
     assert result.mission.root_goal.title == "research a paper"
     assert result.allowed_action_ids
-    assert result.approval_requests
+    # The research plan composes of search_memory + scrape + context_compile.
+    # All three are auto-allowed (scrape became auto-allowed in commit
+    # 3a755ce so the desktop research flow stays snappy), so this prompt
+    # produces no approval requests. The approval path is exercised by
+    # test_approval_request_created_for_high_risk_action with a write-file
+    # prompt.
+    assert result.approval_requests == ()
+    assert all(decision.allowed for decision in result.policy_decisions)
 
 
 def test_train_model_mission_returns_blocked_action():

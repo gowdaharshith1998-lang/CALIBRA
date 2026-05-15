@@ -98,6 +98,7 @@ def test_feedback_reliability_climbs_after_repeated_confirms(tmp_path):
 
 
 def test_feedback_mcp_tool_registered(tmp_path, monkeypatch):
+    pytest.importorskip("mcp", reason="MCP runtime is optional; install 'mcp' package to enable this test")
     monkeypatch.setenv("CALIBRA_DRAIN_DISABLED", "1")
     from brain.mcp.server import build_server
     app, _tools = build_server()

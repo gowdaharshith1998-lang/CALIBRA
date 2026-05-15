@@ -48,6 +48,7 @@ def test_make_default_tools_returns_wired_calibra_tools(tmp_path):
 
 
 def test_build_server_registers_all_eight_tools(tmp_path, monkeypatch):
+    pytest.importorskip("mcp", reason="MCP runtime is optional; install 'mcp' package to enable this test")
     monkeypatch.setenv("CALIBRA_GLOBAL_DIR", str(tmp_path / "g"))
     monkeypatch.setenv("MCP_PROJECT_DIR", str(tmp_path / "proj"))
     # Phase 5.1b: don't spawn a real `claude -p` drainer during tests.
