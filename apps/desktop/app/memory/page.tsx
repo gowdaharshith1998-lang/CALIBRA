@@ -132,20 +132,29 @@ export default function MemoryPage(): JSX.Element {
     };
   }, []);
 
-  const graphNodes = useMemo(() => nodes.map((node) => ({
+  const graphNodes = useMemo(() => nodes.map((node, idx) => ({
     ...node,
+    index: idx,
     color: nodeColor(node),
     size: nodeSize(node),
     label: node.text,
   })), [nodes]);
 
+  const nodeIndexById = useMemo(() => {
+    const map = new Map<string, number>();
+    graphNodes.forEach((n, idx) => map.set(n.id, idx));
+    return map;
+  }, [graphNodes]);
+
   const graphEdges = useMemo(() => edges.map((edge) => ({
     ...edge,
     source: edge.source_id,
     target: edge.target_id,
+    sourceIndex: nodeIndexById.get(edge.source_id),
+    targetIndex: nodeIndexById.get(edge.target_id),
     color: edgeColor(edge),
     width: edgeWidth(edge),
-  })), [edges]);
+  })).filter((edge) => edge.sourceIndex !== undefined && edge.targetIndex !== undefined), [edges, nodeIndexById]);
 
   async function onRemember(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -216,21 +225,22 @@ export default function MemoryPage(): JSX.Element {
               </div>
             ) : (
               <Cosmograph
-                key={paused ? "paused" : "live"}
                 className="cosmograph-canvas"
                 points={graphNodes}
                 links={graphEdges}
                 pointIdBy="id"
+                pointIndexBy="index"
                 pointColorBy="color"
                 pointSizeBy="size"
                 pointLabelBy="label"
                 linkSourceBy="source"
                 linkTargetBy="target"
+                linkSourceIndexBy="sourceIndex"
+                linkTargetIndexBy="targetIndex"
                 linkColorBy="color"
                 linkWidthBy="width"
                 linkStrengthBy="effective_weight"
                 enableSimulation={!paused}
-                simulationDecay={Number.POSITIVE_INFINITY}
                 simulationGravity={0.22}
                 simulationRepulsion={0.95}
                 simulationLinkDistance={42}
