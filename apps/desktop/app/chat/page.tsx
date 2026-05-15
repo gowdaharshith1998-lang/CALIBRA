@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useState } from "react";
+import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
 import { Globe2, Monitor, Plus, Send, SlidersHorizontal, Terminal } from "lucide-react";
 import Link from "next/link";
 import { AppShell } from "@/components/shell/AppShell";
@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Textarea";
-import { GraphPreview, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
+import { GraphPreview, IconTile } from "@/components/ui/Visuals";
 import { getAutomationJobs, getHealth, getMemorySummary, getModels, getReadiness, listSkills, rememberText, sendChat, sendSynth } from "@/lib/api";
 import type { ChatResponse, MemorySummary, ModelSummary, ModelsPayload, SkillPayload } from "@/lib/types";
 
@@ -195,6 +195,13 @@ export default function ChatPage(): JSX.Element {
     return [`${prefix}> ${entry.text}`];
   });
 
+  const historyRef = useRef<HTMLDivElement | null>(null);
+  useEffect(() => {
+    const node = historyRef.current;
+    if (!node) return;
+    node.scrollTop = node.scrollHeight;
+  }, [messages.length, busy]);
+
   return (
     <AppShell
       activePath="/chat"
@@ -204,19 +211,16 @@ export default function ChatPage(): JSX.Element {
       runtimeServices={runtimeServices}
     >
       <div className="chat-layout">
-        <section>
-          <div className="welcome">
-            <h2>{surface === "gui" ? "Chat with your live runtime." : "Calibra terminal."}</h2>
-            <p>{surface === "gui" ? "What can Calibra help you build today?" : "Command-style chat backed by the same local runtime."}</p>
-            <div className="button-group" style={{ justifyContent: "center" }}>
+        <section className="chat-stream">
+          <div className="chat-header">
+            <div>
+              <h2>{surface === "gui" ? "Chat with your live runtime." : "Calibra terminal."}</h2>
+              <p className="muted">{surface === "gui" ? "What can Calibra help you build today?" : "Command-style chat backed by the same local runtime."}</p>
+            </div>
+            <div className="button-group">
               <Badge tone="ok">{runtimeStatus === "ok" ? "Local runtime healthy" : "Runtime starting"}</Badge>
               <Badge tone="purple">Graph memory {memory ? "active" : "loading"}</Badge>
               <Badge tone="blue">Skills {skills.length}</Badge>
-            </div>
-          </div>
-
-          <Card className="composer-card">
-            <div className="button-group" style={{ marginBottom: 14 }}>
               {CHAT_SURFACES.map((item) => {
                 const Icon = item.icon;
                 const selected = surface === item.id;
@@ -232,8 +236,11 @@ export default function ChatPage(): JSX.Element {
                 );
               })}
             </div>
+          </div>
+
+          <div ref={historyRef} className="conversation-history">
             {surface === "terminal" ? (
-              <div className="console" style={{ minHeight: 220, marginBottom: 14 }}>
+              <div className="console">
                 <div><strong>calibra-terminal</strong> mode={mode} model={activeModel?.name ?? "none"}</div>
                 <div>- Runtime: {runtimeStatus || "unknown"}</div>
                 <div>- Memory: {nodeCount.toLocaleString()} nodes / {edgeCount.toLocaleString()} edges</div>
@@ -242,7 +249,46 @@ export default function ChatPage(): JSX.Element {
                   ? terminalLines.map((line, index) => <div key={`${line}-${index}`}>{line}</div>)
                   : <div className="muted">Type a message below. Commands and questions use the same runtime path.</div>}
               </div>
-            ) : null}
+            ) : messages.length === 0 ? (
+              <EmptyState>Send a message to start the conversation.</EmptyState>
+            ) : (
+              <div className="stack">
+                {messages.map((entry) => (
+                  <div key={entry.id} className="surface-tile">
+                    <div className="row" style={{ justifyContent: "space-between" }}>
+                      <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
+                      {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
+                    </div>
+                    <p>{entry.text}</p>
+                    {entry.facts?.length ? <p className="muted">Facts used: {entry.facts.join(", ")}</p> : null}
+                    {entry.verifierStatus ? <p className="muted">Verifier: {entry.verifierStatus}</p> : null}
+                  </div>
+                ))}
+              </div>
+            )}
+            {err ? <EmptyState>{err}</EmptyState> : null}
+          </div>
+
+          {surface === "gui" ? (
+            <div className="quick-strip">
+              {QUICK_ACTIONS.map((action) => (
+                <button
+                  key={action.title}
+                  type="button"
+                  className="card quick-card"
+                  onClick={() => applyQuickAction(action)}
+                >
+                  <IconTile label={action.title} tone={action.tone} />
+                  <div>
+                    <strong>{action.title}</strong>
+                    <p className="muted">{action.detail}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
+          ) : null}
+
+          <Card className="composer-card">
             <form className="form" onSubmit={onSubmit}>
               <Textarea
                 rows={surface === "terminal" ? 1 : 2}
@@ -290,6 +336,18 @@ export default function ChatPage(): JSX.Element {
                   >
                     {MODES.map((item) => <option key={item.id} value={item.id}>{item.label}</option>)}
                   </select>
+                  <select
+                    value={selectedModelId}
+                    onChange={(event) => setSelectedModelId(event.target.value)}
+                    disabled={loading || disconnected || !hasModels}
+                    style={{ width: 168 }}
+                    aria-label="Change active model"
+                  >
+                    <option value="">{activeModel?.name ?? "No active model"}</option>
+                    {models.models.map((item: ModelSummary) => (
+                      <option key={item.id} value={item.id}>{item.name}</option>
+                    ))}
+                  </select>
                 </div>
                 <div className="button-group">
                   <button type="submit" className="icon-button" disabled={!canSend || !question.trim()} aria-label={busy ? "Running" : "Send"}>
@@ -297,90 +355,8 @@ export default function ChatPage(): JSX.Element {
                   </button>
                 </div>
               </div>
-              <div className="divider" />
-              <div className="row" style={{ justifyContent: "space-between", gap: 12 }}>
-                <div className="row" style={{ gap: 12 }}>
-                  <span className="model-cube" style={{ width: 38, height: 38, borderRadius: 10 }} />
-                  <div>
-                    <strong>{activeModel?.name ?? "No active model"}</strong>
-                    <div className="muted">
-                      {activeModel
-                        ? `${activeModel.size_label || "unknown"} - ${activeModel.metadata?.quantization ? `${activeModel.metadata.quantization}` : "quantization unknown"} - Local`
-                        : "No active model"}
-                    </div>
-                  </div>
-                </div>
-                <select
-                  value={selectedModelId}
-                  onChange={(event) => setSelectedModelId(event.target.value)}
-                  disabled={loading || disconnected || !hasModels}
-                  style={{ width: 124 }}
-                  aria-label="Change active model"
-                >
-                  <option value="">Change</option>
-                  {models.models.map((item: ModelSummary) => (
-                    <option key={item.id} value={item.id}>{item.name}</option>
-                  ))}
-                </select>
-              </div>
             </form>
           </Card>
-
-            <div className="grid cols-4">
-            {QUICK_ACTIONS.map((action) => (
-              <button
-                key={action.title}
-                type="button"
-                className="card quick-card"
-                onClick={() => applyQuickAction(action)}
-              >
-                <IconTile label={action.title} tone={action.tone} />
-                <div>
-                  <strong>{action.title}</strong>
-                  <p className="muted">{action.detail}</p>
-                </div>
-              </button>
-            ))}
-          </div>
-
-          {surface === "gui" ? (
-            <Card
-              title="Calibra Console"
-              subtitle="Local agent console"
-              action={<span><Toggle checked label="Auto-run agents" /></span>}
-              className="console"
-            >
-              <div><strong>calibra&gt;</strong> /status</div>
-              <div>- Runtime status: {runtimeStatus || "unknown"}</div>
-              <div>- Active model: {activeModel?.name ?? "No active model selected"}</div>
-              <div>- Active model provider: {activeModel?.provider ?? "not configured"}</div>
-              <br />
-              <div><strong>calibra&gt;</strong> /graph-summary</div>
-              <div>- Nodes: {nodeCount.toLocaleString()}</div>
-              <div>- Edges: {edgeCount.toLocaleString()}</div>
-              <div>- Memory facts: {memory?.model_status.belief_count ?? memory?.graph.belief_node_count ?? "unknown"}</div>
-            </Card>
-          ) : null}
-
-          {messages.length > 0 ? (
-            <Card title="Response Log">
-              <div className="stack">
-                {messages.map((entry) => (
-                  <div key={entry.id} className="surface-tile">
-                    <div className="row" style={{ justifyContent: "space-between" }}>
-                      <strong>{entry.role === "user" ? "You" : "Calibra"}</strong>
-                      {entry.mode ? <Badge tone="neutral">{entry.mode}</Badge> : null}
-                    </div>
-                    <p>{entry.text}</p>
-                    {entry.facts?.length ? <p className="muted">Facts used: {entry.facts.join(", ")}</p> : null}
-                    {entry.verifierStatus ? <p className="muted">Verifier: {entry.verifierStatus}</p> : null}
-                  </div>
-                ))}
-              </div>
-            </Card>
-          ) : null}
-
-          {err ? <EmptyState>{err}</EmptyState> : null}
         </section>
 
         <aside className="grid">
