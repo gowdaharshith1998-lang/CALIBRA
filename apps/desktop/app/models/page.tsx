@@ -87,6 +87,8 @@ function toText(value: unknown, fallback = "unknown"): string {
   return value === undefined || value === null || value === "" ? fallback : String(value);
 }
 
+const EM_DASH = "—";
+
 export default function ModelsPage(): JSX.Element {
   const [payload, setPayload] = useState<ModelsPayload>({ models: [], active_model_id: null });
   const [modelId, setModelId] = useState("");
@@ -143,18 +145,23 @@ export default function ModelsPage(): JSX.Element {
     if (!activeModel) {
       return null;
     }
-    const quantization = toText(activeModel.metadata?.quantization, "unknown");
-    const contextWindow = toText(activeModel.metadata?.context, "unknown");
+    const md = (activeModel.metadata ?? {}) as Record<string, unknown>;
+    const quantization = toText(md.quantization, EM_DASH);
+    const contextWindow = toText(md.context, EM_DASH);
     return {
-      provider: activeModel.provider || "Unknown",
-      status: activeModel.status || "unknown",
-      size: activeModel.size_label || "unknown",
+      provider: activeModel.provider || EM_DASH,
+      status: activeModel.status || EM_DASH,
+      size: activeModel.size_label || EM_DASH,
       quantization,
       contextWindow,
-      source: activeModel.source || "unknown",
-      localPath: activeModel.local_path || "not configured",
+      source: activeModel.source || EM_DASH,
+      localPath: activeModel.local_path || "Not configured",
     };
   }, [activeModel]);
+
+  const catalogCount = payload.models.length;
+  const installedCount = installedModels.length;
+  const activeCount = payload.models.filter((item) => item.active).length;
 
   const modelGridClass = displayMode === "grid" ? "grid cols-3" : "grid";
 
@@ -346,9 +353,9 @@ export default function ModelsPage(): JSX.Element {
                 Open model folder (API not exposed)
               </Button>
             </form>
-            {payload.models.length > 0 ? (
+            {catalogCount > 0 ? (
               <p className="muted" style={{ margin: 14, marginBottom: 0 }}>
-                {payload.models.length} model(s) are currently registered with local runtime.
+                Catalog: {catalogCount} · Installed: {installedCount} · Active: {activeCount}
               </p>
             ) : (
               <p className="muted" style={{ margin: 14, marginBottom: 0 }}>No local models yet. Use the form above.</p>
@@ -420,21 +427,6 @@ export default function ModelsPage(): JSX.Element {
               {(activeModel?.capabilities.length ? activeModel.capabilities : ["Text Generation", "Chat", "Tool Use"]).map((item) => (
                 <Badge key={item} tone="neutral">{item}</Badge>
               ))}
-            </div>
-            <div className="divider" />
-            <div className="stack">
-              <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
-                <span style={{ width: 44 }}>RAM</span>
-                <span>Unknown</span>
-              </div>
-              <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
-                <span style={{ width: 44 }}>VRAM</span>
-                <span>Unknown</span>
-              </div>
-              <div className="row" style={{ justifyContent: "space-between", gap: 10 }}>
-                <span style={{ width: 44 }}>CPU</span>
-                <span>Unknown</span>
-              </div>
             </div>
             <div className="divider" />
               <div className="grid">

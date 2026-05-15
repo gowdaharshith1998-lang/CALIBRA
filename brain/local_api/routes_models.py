@@ -2,6 +2,10 @@
 
 from __future__ import annotations
 
+import json
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
 from fastapi import APIRouter, Depends, HTTPException, status
 
 from .deps import runtime_dep
@@ -12,7 +16,69 @@ from .state import LocalApiRuntime
 router = APIRouter(prefix="/models", tags=["models"])
 
 
+# Cache the result of `/api/show` per ollama model_id for the lifetime of the
+# process. The Ollama daemon is local so the call is fast, but the manifest
+# rarely changes within a session.
+_OLLAMA_SHOW_CACHE: dict[str, dict] = {}
+
+
+def _fetch_ollama_metadata(model_id: str) -> dict:
+    cached = _OLLAMA_SHOW_CACHE.get(model_id)
+    if cached is not None:
+        return cached
+
+    enriched: dict = {}
+    request = Request(
+        "http://127.0.0.1:11434/api/show",
+        data=json.dumps({"name": model_id}).encode("utf-8"),
+        headers={"Content-Type": "application/json"},
+        method="POST",
+    )
+    try:
+        with urlopen(request, timeout=2.5) as response:
+            payload = json.loads(response.read().decode("utf-8"))
+    except (HTTPError, URLError, TimeoutError, json.JSONDecodeError, OSError):
+        _OLLAMA_SHOW_CACHE[model_id] = enriched
+        return enriched
+
+    details = payload.get("details") or {}
+    if isinstance(details, dict):
+        quant = details.get("quantization_level")
+        if isinstance(quant, str) and quant.strip():
+            enriched["quantization"] = quant.strip()
+
+    info = payload.get("model_info") or {}
+    if isinstance(info, dict):
+        for key in (
+            "llama.context_length",
+            "qwen2.context_length",
+            "mistral.context_length",
+            "gemma.context_length",
+            "phi3.context_length",
+        ):
+            if key in info and isinstance(info[key], (int, float)):
+                enriched["context"] = int(info[key])
+                break
+        if "context" not in enriched:
+            for key, value in info.items():
+                if key.endswith(".context_length") and isinstance(value, (int, float)):
+                    enriched["context"] = int(value)
+                    break
+
+    _OLLAMA_SHOW_CACHE[model_id] = enriched
+    return enriched
+
+
 def _as_payload(manifest) -> dict:
+    metadata = dict(manifest.metadata or {})
+    if manifest.quantization and "quantization" not in metadata:
+        metadata["quantization"] = manifest.quantization
+
+    if manifest.provider == "ollama":
+        enriched = _fetch_ollama_metadata(manifest.model_id)
+        for key, value in enriched.items():
+            metadata.setdefault(key, value)
+
     return {
         "id": manifest.id,
         "name": manifest.name,
@@ -25,7 +91,8 @@ def _as_payload(manifest) -> dict:
         "size_label": manifest.size_label,
         "capabilities": manifest.capabilities,
         "downloaded_at": manifest.downloaded_at.isoformat() if manifest.downloaded_at else None,
-        "metadata": manifest.metadata,
+        "quantization": manifest.quantization,
+        "metadata": metadata,
     }
 
 
