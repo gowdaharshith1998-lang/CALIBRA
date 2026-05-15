@@ -7,9 +7,16 @@ from pathlib import Path
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request
-from fastapi.responses import FileResponse, Response
+from fastapi.responses import FileResponse, JSONResponse, Response
 from typing import Callable
 import uvicorn
+
+# Browsers cache by URL and don't vary on Accept by default. The shim handlers
+# below return HTML or JSON for the same URL, so Chrome happily replays a
+# cached HTML body for a follow-up `fetch(..., {Accept: 'application/json'})`.
+# Vary: Accept tells the cache to keep separate entries; no-store keeps things
+# safe for live local-runtime data.
+_SHIM_HEADERS = {"Vary": "Accept", "Cache-Control": "no-store, private"}
 
 from .deps import ensure_local_client
 from .routes_chat import router as chat_router
@@ -73,7 +80,13 @@ def _safe_frontend_file(frontend_root: Path, path: Path) -> Path | None:
     return None
 
 
-def _frontend_response(frontend_root: Path, frontend_path: str, *, status_code: int = 200) -> Response:
+def _frontend_response(
+    frontend_root: Path,
+    frontend_path: str,
+    *,
+    status_code: int = 200,
+    headers: dict[str, str] | None = None,
+) -> Response:
     requested = frontend_root / (frontend_path or "index.html")
     candidates = [requested]
     if not requested.suffix:
@@ -82,11 +95,11 @@ def _frontend_response(frontend_root: Path, frontend_path: str, *, status_code: 
     for candidate in candidates:
         safe_candidate = _safe_frontend_file(frontend_root, candidate)
         if safe_candidate is not None:
-            return FileResponse(safe_candidate, status_code=status_code)
+            return FileResponse(safe_candidate, status_code=status_code, headers=headers)
 
     not_found = _safe_frontend_file(frontend_root, frontend_root / "404.html")
     if not_found is not None:
-        return FileResponse(not_found, status_code=404)
+        return FileResponse(not_found, status_code=404, headers=headers)
     raise HTTPException(status_code=404, detail="Not found")
 
 
@@ -101,22 +114,22 @@ def _add_frontend_page_shims(app: FastAPI, frontend_dist: Path | str | None) -> 
         return
 
     @app.get("/models", include_in_schema=False, response_model=None)
-    async def _models_page_or_api(request: Request) -> Response | dict:
+    async def _models_page_or_api(request: Request) -> Response:
         if _wants_html(request):
-            return _frontend_response(frontend_root, "models")
-        return list_models_payload(app.state.runtime)
+            return _frontend_response(frontend_root, "models", headers=_SHIM_HEADERS)
+        return JSONResponse(content=list_models_payload(app.state.runtime), headers=_SHIM_HEADERS)
 
     @app.get("/skills", include_in_schema=False, response_model=None)
-    async def _skills_page_or_api(request: Request) -> Response | dict:
+    async def _skills_page_or_api(request: Request) -> Response:
         if _wants_html(request):
-            return _frontend_response(frontend_root, "skills")
-        return list_skills_payload(app.state.runtime)
+            return _frontend_response(frontend_root, "skills", headers=_SHIM_HEADERS)
+        return JSONResponse(content=list_skills_payload(app.state.runtime), headers=_SHIM_HEADERS)
 
     @app.get("/settings", include_in_schema=False, response_model=None)
-    async def _settings_page_or_api(request: Request) -> Response | dict:
+    async def _settings_page_or_api(request: Request) -> Response:
         if _wants_html(request):
-            return _frontend_response(frontend_root, "settings")
-        return get_settings_payload(app.state.runtime)
+            return _frontend_response(frontend_root, "settings", headers=_SHIM_HEADERS)
+        return JSONResponse(content=get_settings_payload(app.state.runtime), headers=_SHIM_HEADERS)
 
 
 def _mount_frontend(app: FastAPI, frontend_dist: Path | str | None) -> None:
