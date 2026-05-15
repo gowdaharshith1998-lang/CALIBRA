@@ -190,7 +190,7 @@ export default function MemoryPage(): JSX.Element {
   const useFallback = !gpuAvailable || nodes.length === 0;
 
   return (
-    <AppShell activePath="/memory" title="Memory" runtimeStatus={status} runtimeServices={{ heartbeat: status }}>
+    <AppShell activePath="/memory" title="Memory">
       <SectionHeader
         title="Memory Graph"
         subtitle="Live graph memory driven by heartbeat deltas."

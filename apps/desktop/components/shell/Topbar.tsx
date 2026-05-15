@@ -14,29 +14,25 @@ import {
 import Link from "next/link";
 import { Badge } from "@/components/ui/Badge";
 import { StatusDot } from "@/components/ui/StatusDot";
-
-function mapStatusTone(status: string): "ok" | "warn" | "bad" {
-  const normalized = String(status || "").toLowerCase();
-  if (normalized === "ok" || normalized === "running" || normalized === "ready") {
-    return "ok";
-  }
-  if (normalized === "degraded" || normalized === "unknown") {
-    return "warn";
-  }
-  return "bad";
-}
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 
 export function Topbar({
   title,
-  status,
   activeModelName,
 }: {
   title: string;
-  status: string;
   activeModelName?: string | null;
 }): JSX.Element {
-  const normalized = status || "unknown";
-  const tone = mapStatusTone(normalized);
+  const runtime = useRuntimeStatus();
+  const tone: "ok" | "warn" | "bad" =
+    runtime.state === "healthy" ? "ok" : runtime.state === "offline" ? "bad" : "warn";
+  const badgeLabel =
+    runtime.state === "healthy"
+      ? "Runtime Healthy"
+      : runtime.state === "offline"
+        ? "Runtime Offline"
+        : "Runtime Degraded";
+
   const showModelPicker = title === "Chat" || title === "Models";
   const showMemoryPicker = title === "Memory";
   const modelLabel = activeModelName || "No active model";
@@ -80,10 +76,9 @@ export function Topbar({
         <kbd><Command size={11} />K</kbd>
       </form>
       <div className="topbar-actions">
-        <Badge tone={tone === "ok" ? "ok" : tone === "warn" ? "warn" : "bad"}>
+        <Badge tone={tone}>
           <StatusDot state={tone} />
-          {tone === "ok" ? "Graph Engine" : tone === "warn" ? "Runtime Checking" : "Runtime Offline"}
-          {tone === "ok" ? <span className="badge-tail">Active</span> : null}
+          {badgeLabel}
         </Badge>
         <Link href="/agents" className="icon-button" aria-label="Open focus tools"><Sparkles size={17} /></Link>
         <Link href="/settings" className="icon-button" aria-label="Open settings"><Settings size={17} /></Link>

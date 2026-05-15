@@ -1,5 +1,6 @@
 import "./globals.css";
 import type { ReactNode } from "react";
+import { RuntimeStatusProvider } from "@/components/runtime/RuntimeStatusContext";
 
 export const metadata = {
   title: "Calibra Desktop",
@@ -9,7 +10,9 @@ export const metadata = {
 export default function RootLayout({ children }: { children: ReactNode }): JSX.Element {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <RuntimeStatusProvider>{children}</RuntimeStatusProvider>
+      </body>
     </html>
   );
 }

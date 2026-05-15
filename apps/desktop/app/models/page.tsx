@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { IconTile } from "@/components/ui/Visuals";
-import { activateModel, getHealth, getModels, getReadiness, pullModel, unloadModel } from "@/lib/api";
+import { activateModel, getModels, pullModel, unloadModel } from "@/lib/api";
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { ModelSummary, ModelsPayload } from "@/lib/types";
 
 type ProviderSummary = {
@@ -88,8 +89,6 @@ function toText(value: unknown, fallback = "unknown"): string {
 
 export default function ModelsPage(): JSX.Element {
   const [payload, setPayload] = useState<ModelsPayload>({ models: [], active_model_id: null });
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [modelId, setModelId] = useState("");
   const [provider, setProvider] = useState("");
   const [displayMode, setDisplayMode] = useState<"grid" | "list">("grid");
@@ -98,7 +97,8 @@ export default function ModelsPage(): JSX.Element {
   const [message, setMessage] = useState("");
   const [err, setErr] = useState("");
 
-  const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
+  const runtime = useRuntimeStatus();
+  const disconnected = runtime.disconnected;
   const activeModel = useMemo(
     () =>
       payload.models.find((item) => item.id === payload.active_model_id) ??
@@ -161,15 +161,11 @@ export default function ModelsPage(): JSX.Element {
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, models] = await Promise.all([getHealth(), getReadiness(), getModels()]);
-      setRuntimeStatus(readiness.status || health.status);
-      setRuntimeServices({ ...health.services, ...readiness.services });
+      const models = await getModels();
       setPayload(models);
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("running");
       setPayload({ models: [], active_model_id: null });
-      setRuntimeServices({});
       setErr("Runtime model catalog could not be loaded yet.");
     } finally {
       setLoading(false);
@@ -227,9 +223,7 @@ export default function ModelsPage(): JSX.Element {
     <AppShell
       activePath="/models"
       title="Models"
-      runtimeStatus={runtimeStatus}
       activeModelName={activeModel?.name}
-      runtimeServices={runtimeServices}
     >
       <SectionHeader
         title="Models"

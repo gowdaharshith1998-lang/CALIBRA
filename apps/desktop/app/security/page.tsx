@@ -10,14 +10,13 @@ import { Input } from "@/components/ui/Input";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { DonutChart, IconTile } from "@/components/ui/Visuals";
-import { getAutomationJobs, getHealth, getReadiness, getSecurityStatus, scanSecurity } from "@/lib/api";
+import { getAutomationJobs, getSecurityStatus, scanSecurity } from "@/lib/api";
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { AutomationJobsResponse, SecurityScanResponse, SecurityStatus } from "@/lib/types";
 
 export default function SecurityPage(): JSX.Element {
   const [status, setStatus] = useState<SecurityStatus | null>(null);
   const [jobs, setJobs] = useState<AutomationJobsResponse>({ jobs: [] });
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [scanTarget, setScanTarget] = useState("");
   const [scanResult, setScanResult] = useState<SecurityScanResponse | null>(null);
   const [message, setMessage] = useState("");
@@ -25,25 +24,20 @@ export default function SecurityPage(): JSX.Element {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [scanErr, setScanErr] = useState("");
-  const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
+  const runtime = useRuntimeStatus();
+  const disconnected = runtime.disconnected;
 
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, statusPayload, jobPayload] = await Promise.all([
-        getHealth(),
-        getReadiness(),
+      const [statusPayload, jobPayload] = await Promise.all([
         getSecurityStatus(),
         getAutomationJobs(),
       ]);
-      setRuntimeStatus(readiness.status || health.status);
-      setRuntimeServices({ ...health.services, ...readiness.services });
       setStatus(statusPayload);
       setJobs(jobPayload);
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("running");
-      setRuntimeServices({});
       setErr("");
     } finally {
       setLoading(false);
@@ -78,7 +72,7 @@ export default function SecurityPage(): JSX.Element {
   );
 
   return (
-    <AppShell activePath="/security" title="Security" runtimeStatus={runtimeStatus} runtimeServices={runtimeServices}>
+    <AppShell activePath="/security" title="Security">
       <SectionHeader title="Security" subtitle="Inspect local-only guards, policy gates, and scan targets." />
 
       {loading ? <EmptyState>Loading security state...</EmptyState> : null}

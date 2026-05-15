@@ -6,22 +6,18 @@ export function AppShell({
   children,
   activePath,
   title,
-  runtimeStatus,
   activeModelName,
-  runtimeServices,
 }: {
   children: ReactNode;
   activePath: string;
   title: string;
-  runtimeStatus: string;
   activeModelName?: string | null;
-  runtimeServices?: Record<string, string>;
 }): JSX.Element {
   return (
     <div className="app-shell">
-      <Sidebar active={activePath} runtimeStatus={runtimeStatus} runtimeServices={runtimeServices} />
+      <Sidebar active={activePath} />
       <main className="main-content">
-        <Topbar title={title} status={runtimeStatus} activeModelName={activeModelName} />
+        <Topbar title={title} activeModelName={activeModelName} />
         <div className="page-body">{children}</div>
       </main>
     </div>

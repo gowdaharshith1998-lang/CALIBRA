@@ -1,3 +1,5 @@
+"use client";
+
 import Link from "next/link";
 import {
   Box,
@@ -11,6 +13,7 @@ import {
   Zap,
 } from "lucide-react";
 import { StatusDot } from "@/components/ui/StatusDot";
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 
 const NAV = [
   { href: "/chat", label: "Chat", icon: MessageCircle },
@@ -22,30 +25,26 @@ const NAV = [
   { href: "/settings", label: "Settings", icon: Settings },
 ];
 
-function normalizeStatus(status: string): "ok" | "warn" | "bad" {
+function normalizeServiceState(status: string): "ok" | "warn" | "bad" {
   const value = String(status || "").toLowerCase();
-  if (value === "ok" || value === "running" || value === "ready") {
+  if (value === "ok" || value === "running" || value === "ready" || value === "healthy") {
     return "ok";
   }
-  if (value === "degraded" || value === "unknown") {
+  if (value === "degraded" || value === "unknown" || value === "" ) {
     return "warn";
   }
   return "bad";
 }
 
-export function Sidebar({
-  active,
-  runtimeStatus,
-  runtimeServices,
-}: {
-  active: string;
-  runtimeStatus: string;
-  runtimeServices?: Record<string, string>;
-}): JSX.Element {
-  const statusState = normalizeStatus(runtimeStatus);
-  const services = Object.entries(runtimeServices || {});
-
+export function Sidebar({ active }: { active: string }): JSX.Element {
+  const runtime = useRuntimeStatus();
+  const services = Object.entries(runtime.services || {});
   const hasServices = services.length > 0;
+
+  const headerState: "ok" | "warn" | "bad" =
+    runtime.state === "healthy" ? "ok" : runtime.state === "offline" ? "bad" : "warn";
+  const headerLabel =
+    runtime.state === "healthy" ? "Healthy" : runtime.state === "offline" ? "Offline" : "Degraded";
 
   function normalizeLabel(value: string): string {
     return value
@@ -82,8 +81,8 @@ export function Sidebar({
           <div className="runtime-heading">
             <span>LOCAL RUNTIME</span>
             <span className="runtime-state">
-              <StatusDot state={statusState} />
-              {statusState === "ok" ? "Healthy" : statusState === "warn" ? "Checking" : "Offline"}
+              <StatusDot state={headerState} />
+              {headerLabel}
             </span>
           </div>
           <div className="runtime-row">
@@ -93,25 +92,24 @@ export function Sidebar({
             </span>
           </div>
           {hasServices
-            ? services.slice(0, 3).map(([service, value]) => (
+            ? services.slice(0, 4).map(([service, value]) => (
               <div key={service} className="runtime-row">
                 <span>{service}</span>
                 <span className="runtime-state">
-                  <StatusDot state={normalizeStatus(value)} />
-                  {normalizeLabel(String(value))}
+                  <StatusDot state={runtime.state === "offline" ? "bad" : normalizeServiceState(value)} />
+                  {runtime.state === "offline" ? "Offline" : normalizeLabel(String(value))}
                 </span>
               </div>
             ))
             : (
               <div className="runtime-row">
                 <span>Runtime</span>
-                <span className="runtime-state"><StatusDot state="warn" />Collecting</span>
+                <span className="runtime-state">
+                  <StatusDot state={runtime.state === "offline" ? "bad" : "warn"} />
+                  {runtime.state === "offline" ? "Offline" : "Collecting"}
+                </span>
               </div>
             )}
-          <div className="runtime-row">
-            <span>Graph Engine</span>
-            <span className="runtime-state"><StatusDot state="ok" />Active</span>
-          </div>
         </section>
 
         <div className="operator-card">

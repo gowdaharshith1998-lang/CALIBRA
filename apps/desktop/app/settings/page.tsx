@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Toggle } from "@/components/ui/Visuals";
-import { getHealth, getModels, getReadiness, getSettings, updateSettings } from "@/lib/api";
+import { getModels, getSettings, updateSettings } from "@/lib/api";
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { SettingsPayload } from "@/lib/types";
 
 const DEFAULT_SETTINGS: SettingsPayload = {
@@ -27,8 +28,6 @@ const DEFAULT_SETTINGS: SettingsPayload = {
 
 export default function SettingsPage(): JSX.Element {
   const [payload, setPayload] = useState<{ settings: SettingsPayload }>({ settings: DEFAULT_SETTINGS });
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [modelNames, setModelNames] = useState<string[]>([]);
   const [activeModelName, setActiveModelName] = useState("");
   const [loading, setLoading] = useState(true);
@@ -36,10 +35,11 @@ export default function SettingsPage(): JSX.Element {
   const [message, setMessage] = useState("");
   const [err, setErr] = useState("");
 
-  const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
-  const runtimeLabel = runtimeStatus === "offline" || runtimeStatus === "disconnected" ? "Offline" :
-    runtimeStatus === "unknown" ? "Unknown" : runtimeStatus;
-  const runtimeOk = runtimeStatus === "ok" || runtimeStatus === "running";
+  const runtime = useRuntimeStatus();
+  const disconnected = runtime.disconnected;
+  const runtimeLabel =
+    runtime.state === "healthy" ? "Healthy" : runtime.state === "offline" ? "Offline" : "Degraded";
+  const runtimeOk = runtime.state === "healthy";
 
   function updateField<K extends keyof SettingsPayload>(field: K, value: SettingsPayload[K]): void {
     setPayload((previous) => ({ settings: { ...previous.settings, [field]: value } }));
@@ -48,14 +48,7 @@ export default function SettingsPage(): JSX.Element {
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, next, modelsPayload] = await Promise.all([
-        getHealth(),
-        getReadiness(),
-        getSettings(),
-        getModels(),
-      ]);
-      setRuntimeStatus(readiness.status || health.status);
-      setRuntimeServices({ ...health.services, ...readiness.services });
+      const [next, modelsPayload] = await Promise.all([getSettings(), getModels()]);
       setPayload(next);
       const names = modelsPayload.models.map((model) => model.name);
       setModelNames(Array.from(new Set(names)));
@@ -64,8 +57,6 @@ export default function SettingsPage(): JSX.Element {
       setActiveModelName(activeModel?.name ?? "");
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("running");
-      setRuntimeServices({});
       setErr((error as Error).message ?? "Unable to load runtime settings.");
     } finally {
       setLoading(false);
@@ -95,8 +86,6 @@ export default function SettingsPage(): JSX.Element {
     <AppShell
       activePath="/settings"
       title="Settings"
-      runtimeStatus={runtimeStatus}
-      runtimeServices={runtimeServices}
       activeModelName={activeModelName}
     >
       <SectionHeader title="Settings" subtitle="Manage your local Calibra preferences." />
@@ -129,7 +118,7 @@ export default function SettingsPage(): JSX.Element {
 
         <Card title="Local Runtime">
           <div className="grid cols-4">
-            <SettingReadout label="Status" value={runtimeLabel} tone={runtimeStatus === "offline" || runtimeStatus === "disconnected" ? "bad" : runtimeOk ? "ok" : "warn"} />
+            <SettingReadout label="Status" value={runtimeLabel} tone={runtime.state === "offline" ? "bad" : runtimeOk ? "ok" : "warn"} />
             <SettingReadout label="API" value={`127.0.0.1:${payload.settings.local_api_port || 7000}`} />
             <SettingReadout label="Ollama" value={payload.settings.enable_ollama ? "Connected" : "Disabled"} tone={payload.settings.enable_ollama ? "ok" : "warn"} />
             <SettingReadout

@@ -11,7 +11,7 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { DonutChart, GraphPreview, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
-import { getAutomationJobs, getHealth, getReadiness, runAutomation } from "@/lib/api";
+import { getAutomationJobs, runAutomation } from "@/lib/api";
 import type { AutomationJob } from "@/lib/types";
 
 const TABS = [
@@ -111,8 +111,6 @@ function summarizeStatuses(jobs: AutomationJob[]): AgentStatusData {
 export default function AgentsPage(): JSX.Element {
   const [tab, setTab] = useState("overview");
   const [jobs, setJobs] = useState<AutomationJob[]>([]);
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [importUrl, setImportUrl] = useState("https://github.com/langchain-ai/langgraph-supervisor");
   const [goal, setGoal] = useState("");
   const [message, setMessage] = useState("");
@@ -127,15 +125,11 @@ export default function AgentsPage(): JSX.Element {
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, jobPayload] = await Promise.all([getHealth(), getReadiness(), getAutomationJobs()]);
-      setRuntimeStatus(readiness.status || health.status);
-      setRuntimeServices({ ...health.services, ...readiness.services });
+      const jobPayload = await getAutomationJobs();
       setJobs(jobPayload.jobs);
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("running");
       setJobs([]);
-      setRuntimeServices({});
       setErr((error as Error).message ?? "Unable to load automation jobs.");
     } finally {
       setLoading(false);
@@ -166,8 +160,6 @@ export default function AgentsPage(): JSX.Element {
     <AppShell
       activePath="/agents"
       title="Agents"
-      runtimeStatus={runtimeStatus}
-      runtimeServices={runtimeServices}
     >
       <SectionHeader
         title="Agents"

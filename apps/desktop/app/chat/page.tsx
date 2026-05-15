@@ -10,7 +10,8 @@ import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Textarea";
 import { GraphPreview, IconTile } from "@/components/ui/Visuals";
-import { getAutomationJobs, getHealth, getMemorySummary, getModels, getReadiness, listSkills, rememberText, sendChat, sendSynth } from "@/lib/api";
+import { getAutomationJobs, getMemorySummary, getModels, listSkills, rememberText, sendChat, sendSynth } from "@/lib/api";
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { ChatResponse, MemorySummary, ModelSummary, ModelsPayload, SkillPayload } from "@/lib/types";
 
 const QUICK_ACTIONS = [
@@ -66,15 +67,14 @@ export default function ChatPage(): JSX.Element {
   const [question, setQuestion] = useState("");
   const [messages, setMessages] = useState<ConversationEntry[]>([]);
   const [selectedModelId, setSelectedModelId] = useState("");
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [webEnabled, setWebEnabled] = useState(false);
   const [toolsEnabled, setToolsEnabled] = useState(false);
 
-  const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
+  const runtime = useRuntimeStatus();
+  const disconnected = runtime.disconnected;
   const activeModel = useMemo(
     () => models.models.find((item) => item.id === (selectedModelId || models.active_model_id)) ?? models.models[0] ?? null,
     [models, selectedModelId],
@@ -83,16 +83,12 @@ export default function ChatPage(): JSX.Element {
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, modelPayload, memoryPayload, skillPayload, jobsPayload] = await Promise.all([
-        getHealth(),
-        getReadiness(),
+      const [modelPayload, memoryPayload, skillPayload, jobsPayload] = await Promise.all([
         getModels(),
         getMemorySummary(),
         listSkills(),
         getAutomationJobs(),
       ]);
-      setRuntimeStatus(readiness.status || health.status);
-      setRuntimeServices({ ...health.services, ...readiness.services });
       setModels(modelPayload);
       setMemory(memoryPayload);
       setSkills(skillPayload.skills);
@@ -102,7 +98,6 @@ export default function ChatPage(): JSX.Element {
       }
       setErr("");
     } catch (error: unknown) {
-      setRuntimeStatus("running");
       setModels({ models: [], active_model_id: null });
       setErr("");
     } finally {
@@ -206,9 +201,7 @@ export default function ChatPage(): JSX.Element {
     <AppShell
       activePath="/chat"
       title="Chat"
-      runtimeStatus={runtimeStatus}
       activeModelName={activeModel?.name}
-      runtimeServices={runtimeServices}
     >
       <div className="chat-layout">
         <section className="chat-stream">
@@ -218,7 +211,9 @@ export default function ChatPage(): JSX.Element {
               <p className="muted">{surface === "gui" ? "What can Calibra help you build today?" : "Command-style chat backed by the same local runtime."}</p>
             </div>
             <div className="button-group">
-              <Badge tone="ok">{runtimeStatus === "ok" ? "Local runtime healthy" : "Runtime starting"}</Badge>
+              <Badge tone={runtime.state === "healthy" ? "ok" : runtime.state === "offline" ? "bad" : "warn"}>
+                {runtime.state === "healthy" ? "Local runtime healthy" : runtime.state === "offline" ? "Local runtime offline" : "Local runtime degraded"}
+              </Badge>
               <Badge tone="purple">Graph memory {memory ? "active" : "loading"}</Badge>
               <Badge tone="blue">Skills {skills.length}</Badge>
               {CHAT_SURFACES.map((item) => {
@@ -242,7 +237,7 @@ export default function ChatPage(): JSX.Element {
             {surface === "terminal" ? (
               <div className="console">
                 <div><strong>calibra-terminal</strong> mode={mode} model={activeModel?.name ?? "none"}</div>
-                <div>- Runtime: {runtimeStatus || "unknown"}</div>
+                <div>- Runtime: {runtime.state}</div>
                 <div>- Memory: {nodeCount.toLocaleString()} nodes / {edgeCount.toLocaleString()} edges</div>
                 <br />
                 {terminalLines.length > 0

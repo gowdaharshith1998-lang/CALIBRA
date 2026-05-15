@@ -11,7 +11,8 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Textarea } from "@/components/ui/Textarea";
 import { GraphPreview, IconTile, ProgressBar } from "@/components/ui/Visuals";
-import { getHealth, getReadiness, installSkill, listSkills, teachSkill } from "@/lib/api";
+import { installSkill, listSkills, teachSkill } from "@/lib/api";
+import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { SkillPayload, SkillResponse } from "@/lib/types";
 
 type SkillReport = {
@@ -44,8 +45,6 @@ function toLabel(value: string): string {
 
 export default function SkillsPage(): JSX.Element {
   const [skills, setSkills] = useState<SkillResponse>({ skills: [] });
-  const [runtimeStatus, setRuntimeStatus] = useState("unknown");
-  const [runtimeServices, setRuntimeServices] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
   const [installName, setInstallName] = useState("");
   const [installTopic, setInstallTopic] = useState("");
@@ -110,23 +109,20 @@ export default function SkillsPage(): JSX.Element {
   const mostUsed = skillMetrics[0]?.name ?? "No skills loaded";
   const updatesLastSync = totalSkills > 0 ? `${Math.max(0, Math.min(99, totalSkills - 1))} loaded` : "0";
 
-  const disconnected = runtimeStatus === "offline" || runtimeStatus === "disconnected";
+  const runtime = useRuntimeStatus();
+  const disconnected = runtime.disconnected;
 
   async function refresh() {
     setLoading(true);
     try {
-      const [health, readiness, skillPayload] = await Promise.all([getHealth(), getReadiness(), listSkills()]);
-      setRuntimeStatus(readiness.status || health.status);
-      setRuntimeServices({ ...health.services, ...readiness.services });
+      const skillPayload = await listSkills();
       setSkills(skillPayload);
       setErr("");
       if (!selectedSkillId && skillPayload.skills.length > 0) {
         setSelectedSkillId(skillPayload.skills[0].id);
       }
     } catch (error: unknown) {
-      setRuntimeStatus("running");
       setSkills({ skills: [] });
-      setRuntimeServices({});
       setErr("Unable to load skill registry from runtime.");
     } finally {
       setLoading(false);
@@ -177,8 +173,6 @@ export default function SkillsPage(): JSX.Element {
     <AppShell
       activePath="/skills"
       title="Skills"
-      runtimeStatus={runtimeStatus}
-      runtimeServices={runtimeServices}
     >
       <SectionHeader
         title="Skills"
