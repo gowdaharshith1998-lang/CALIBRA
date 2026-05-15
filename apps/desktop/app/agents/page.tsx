@@ -579,7 +579,7 @@ function AgentGrid({ cards, showInstall = false }: { cards: AgentCard[]; showIns
           </Button>
         </Card>
       ))}
-      {cards.length === 0 ? <EmptyState>No automation records yet.</EmptyState> : null}
+      {cards.length === 0 ? <EmptyState>No agents yet. Create one with the Create Agent button or import from GitHub.</EmptyState> : null}
     </div>
   );
 }

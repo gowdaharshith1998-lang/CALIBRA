@@ -170,19 +170,19 @@ def _remember_turn(runtime: LocalApiRuntime, user_message: str, response_text: s
 
 
 def _tool_note(runtime: LocalApiRuntime, goal: str) -> str:
+    """Run the planner for a tools-enabled chat turn.
+
+    Chat turns are conversational, not intentional automation jobs, so the
+    planner output is NOT persisted into runtime.automation_jobs here.
+    Use /automation/run when the user wants a job record.
+    """
     try:
         report = runtime.life_runtime.auto(goal)
-        job = runtime.record_job(
-            goal=goal,
-            actions_taken=report.actions_taken,
-            unsafe_actions_blocked=report.unsafe_actions_blocked,
-            weights_mutated=report.weights_mutated,
-        )
     except Exception as exc:
         return f"Tool planning failed: {exc}"
 
-    actions = ", ".join(job["actions_taken"]) or "none"
-    blocked = ", ".join(job["unsafe_actions_blocked"]) or "none"
+    actions = ", ".join(report.actions_taken) or "none"
+    blocked = ", ".join(report.unsafe_actions_blocked) or "none"
     return f"Tool plan recorded: actions={actions}; blocked={blocked}"
 
 
