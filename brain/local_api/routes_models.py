@@ -8,6 +8,8 @@ from urllib.request import Request, urlopen
 
 from fastapi import APIRouter, Depends, HTTPException, status
 
+from brain.models.resources import get_runtime_resources
+
 from .deps import runtime_dep
 from .schemas import ModelActivateRequest, ModelPullRequest
 from .state import LocalApiRuntime
@@ -79,6 +81,20 @@ def _as_payload(manifest) -> dict:
         for key, value in enriched.items():
             metadata.setdefault(key, value)
 
+    try:
+        resources = get_runtime_resources(
+            manifest.model_id,
+            provider=manifest.provider,
+        )
+    except Exception:
+        resources = {
+            "ram_mb": None,
+            "vram_mb": None,
+            "cpu_percent": None,
+            "loaded": False,
+            "last_updated_utc": None,
+        }
+
     return {
         "id": manifest.id,
         "name": manifest.name,
@@ -93,6 +109,7 @@ def _as_payload(manifest) -> dict:
         "downloaded_at": manifest.downloaded_at.isoformat() if manifest.downloaded_at else None,
         "quantization": manifest.quantization,
         "metadata": metadata,
+        "resources": resources,
     }
 
 

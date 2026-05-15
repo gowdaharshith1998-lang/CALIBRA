@@ -4,6 +4,14 @@ export interface HealthStatus {
   services: Record<string, string>;
 }
 
+export interface ModelResources {
+  ram_mb: number | null;
+  vram_mb: number | null;
+  cpu_percent: number | null;
+  loaded: boolean;
+  last_updated_utc: string | null;
+}
+
 export interface ModelSummary {
   id: string;
   name: string;
@@ -17,6 +25,7 @@ export interface ModelSummary {
   capabilities: string[];
   downloaded_at: string | null;
   metadata: Record<string, unknown>;
+  resources?: ModelResources;
 }
 
 export interface ModelsPayload {

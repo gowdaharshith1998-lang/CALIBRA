@@ -87,6 +87,16 @@ function toText(value: unknown, fallback = "unknown"): string {
   return value === undefined || value === null || value === "" ? fallback : String(value);
 }
 
+function relativeFromNow(iso: string): string {
+  const ts = Date.parse(iso);
+  if (Number.isNaN(ts)) return "—";
+  const seconds = Math.max(0, Math.round((Date.now() - ts) / 1000));
+  if (seconds < 5) return "just now";
+  if (seconds < 60) return `${seconds}s ago`;
+  if (seconds < 3600) return `${Math.floor(seconds / 60)}m ago`;
+  return `${Math.floor(seconds / 3600)}h ago`;
+}
+
 const EM_DASH = "—";
 
 export default function ModelsPage(): JSX.Element {
@@ -148,6 +158,7 @@ export default function ModelsPage(): JSX.Element {
     const md = (activeModel.metadata ?? {}) as Record<string, unknown>;
     const quantization = toText(md.quantization, EM_DASH);
     const contextWindow = toText(md.context, EM_DASH);
+    const r = activeModel.resources;
     return {
       provider: activeModel.provider || EM_DASH,
       status: activeModel.status || EM_DASH,
@@ -156,6 +167,20 @@ export default function ModelsPage(): JSX.Element {
       contextWindow,
       source: activeModel.source || EM_DASH,
       localPath: activeModel.local_path || "Not configured",
+      ram: r && r.ram_mb !== null && r.ram_mb !== undefined
+        ? `${Math.round(r.ram_mb)} MB`
+        : r && r.loaded === false
+          ? "Not loaded"
+          : EM_DASH,
+      vram: r && r.vram_mb !== null && r.vram_mb !== undefined
+        ? `${Math.round(r.vram_mb)} MB`
+        : r && r.loaded === false
+          ? "Not loaded"
+          : EM_DASH,
+      cpu: r && r.cpu_percent !== null && r.cpu_percent !== undefined
+        ? `${r.cpu_percent.toFixed(1)}%`
+        : EM_DASH,
+      resourcesUpdatedAt: r?.last_updated_utc ?? null,
     };
   }, [activeModel]);
 
@@ -420,6 +445,18 @@ export default function ModelsPage(): JSX.Element {
               <div className="row" style={{ justifyContent: "space-between" }}><span>Quantization</span><span>{runtimeMemory?.quantization ?? "unknown"}</span></div>
               <div className="row" style={{ justifyContent: "space-between" }}><span>Context Window</span><span>{runtimeMemory?.contextWindow ?? "unknown"}</span></div>
               <div className="row" style={{ justifyContent: "space-between" }}><span>Local Path</span><span className="muted">{runtimeMemory?.localPath ?? "Not configured"}</span></div>
+            </div>
+            <div className="divider" />
+            <h3>Resources</h3>
+            <div className="stack">
+              <div className="row" style={{ justifyContent: "space-between" }}><span>RAM</span><span>{runtimeMemory?.ram ?? EM_DASH}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>VRAM</span><span>{runtimeMemory?.vram ?? EM_DASH}</span></div>
+              <div className="row" style={{ justifyContent: "space-between" }}><span>CPU</span><span>{runtimeMemory?.cpu ?? EM_DASH}</span></div>
+              {runtimeMemory?.resourcesUpdatedAt ? (
+                <p className="muted" style={{ margin: 0, fontSize: 12 }}>
+                  Updated {relativeFromNow(runtimeMemory.resourcesUpdatedAt)}
+                </p>
+              ) : null}
             </div>
             <div className="divider" />
             <h3>Capabilities</h3>
