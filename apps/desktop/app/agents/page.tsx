@@ -11,8 +11,8 @@ import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Tabs } from "@/components/ui/Tabs";
 import { DonutChart, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
-import { getAutomationJobs, runAutomation } from "@/lib/api";
-import type { AutomationJob } from "@/lib/types";
+import { detectAgentRepo, getAutomationJobs, runAutomation } from "@/lib/api";
+import type { AgentDetectResponse, AutomationJob } from "@/lib/types";
 
 const TABS = [
   { id: "overview", label: "Overview" },
@@ -287,6 +287,14 @@ function Library({ jobs, cards }: { jobs: AutomationJob[]; cards: AgentCard[] })
   );
 }
 
+const GITHUB_URL_RE = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+?(?:\.git)?\/?$/;
+
+function compatibilityTone(value: string): "ok" | "warn" | "bad" | "neutral" {
+  if (value === "compatible") return "ok";
+  if (value === "incompatible") return "bad";
+  return "neutral";
+}
+
 function ImportFlow({
   importUrl,
   setImportUrl,
@@ -294,6 +302,31 @@ function ImportFlow({
   importUrl: string;
   setImportUrl: (value: string) => void;
 }): JSX.Element {
+  const [detection, setDetection] = useState<AgentDetectResponse | null>(null);
+  const [scanning, setScanning] = useState(false);
+  const [scanError, setScanError] = useState("");
+
+  const validUrl = GITHUB_URL_RE.test(importUrl.trim());
+  const canContinue = Boolean(detection) && (detection?.confidence ?? 0) >= 0.4;
+
+  async function onScan() {
+    if (!validUrl) {
+      setScanError("Enter a valid https://github.com/owner/repo URL.");
+      return;
+    }
+    setScanning(true);
+    setScanError("");
+    setDetection(null);
+    try {
+      const result = await detectAgentRepo(importUrl.trim());
+      setDetection(result);
+    } catch (error: unknown) {
+      setScanError((error as Error).message ?? "Scan failed.");
+    } finally {
+      setScanning(false);
+    }
+  }
+
   return (
     <div className="content-with-rail">
       <section className="grid">
@@ -307,7 +340,7 @@ function ImportFlow({
             ].map((item, index) => (
               <div key={item} className={`surface-tile ${index === 0 ? "is-selected" : ""}`}>
                 <strong>{item}</strong>
-                <p>{index === 0 ? "Import from any GitHub repository" : "Detect compatible agent manifests"}</p>
+                <p>{index === 0 ? "Import from any GitHub repository" : "Coming soon"}</p>
               </div>
             ))}
           </div>
@@ -335,25 +368,92 @@ function ImportFlow({
                 onChange={(event) => setImportUrl(event.target.value)}
                 placeholder="https://github.com/owner/repo"
               />
-              <label>Authentication (optional)</label>
               <div className="row" style={{ gap: 10 }}>
-                <select disabled><option>GitHub.com (OAuth)</option><option>Token</option><option>None</option></select>
-                <Button type="button" tone="neutral" disabled>
-                  Disconnect
+                <Button
+                  type="button"
+                  onClick={() => void onScan()}
+                  disabled={!validUrl || scanning}
+                >
+                  {scanning ? "Scanning..." : "Scan"}
                 </Button>
+                {!validUrl && importUrl.length > 0 ? (
+                  <span className="muted" style={{ color: "var(--danger, #c1554a)" }}>
+                    Not a valid GitHub repo URL.
+                  </span>
+                ) : null}
               </div>
-              <label>Branch</label>
-              <select disabled><option>main</option><option>develop</option></select>
             </div>
           </Card>
         </div>
         <Card title="Detection">
-          <EmptyState>
-            Enter a repository URL above to scan it for an agent manifest.
-            No detection has run on this branch yet.
-          </EmptyState>
+          {scanError ? (
+            <EmptyState>
+              <span style={{ color: "var(--danger, #c1554a)" }}>{scanError}</span>
+            </EmptyState>
+          ) : null}
+          {scanning ? <EmptyState>Scanning {importUrl}...</EmptyState> : null}
+          {!detection && !scanning && !scanError ? (
+            <EmptyState>
+              Enter a repository URL above and click Scan. No detection has run yet.
+            </EmptyState>
+          ) : null}
+          {detection ? (
+            <div className="stack" style={{ gap: 12 }}>
+              <div className="grid cols-4" style={{ gap: 12 }}>
+                <div>
+                  <p className="muted" style={{ margin: 0 }}>Framework</p>
+                  <strong>{detection.framework}</strong>
+                </div>
+                <div>
+                  <p className="muted" style={{ margin: 0 }}>Agent Type</p>
+                  <strong>{detection.agent_type}</strong>
+                </div>
+                <div>
+                  <p className="muted" style={{ margin: 0 }}>Language</p>
+                  <strong>{detection.language}</strong>
+                </div>
+                <div>
+                  <p className="muted" style={{ margin: 0 }}>Confidence</p>
+                  <strong>{Math.round(detection.confidence * 100)}%</strong>
+                  <ProgressBar value={Math.round(detection.confidence * 100)} />
+                </div>
+              </div>
+              <div>
+                <p className="muted" style={{ margin: 0 }}>Evidence</p>
+                {detection.evidence.length === 0 ? (
+                  <p className="muted">No framework signals detected in scanned files.</p>
+                ) : (
+                  <ul style={{ margin: 0, paddingLeft: 20 }}>
+                    {detection.evidence.map((item, index) => (
+                      <li key={`${item.file}-${index}`}>
+                        <code>{item.file}</code>: <code>{item.match}</code>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
+              <div>
+                <p className="muted" style={{ margin: 0 }}>Compatibility</p>
+                <div className="grid cols-4" style={{ gap: 8, marginTop: 4 }}>
+                  {[
+                    ["Graph engine", detection.compatibility.graph_engine],
+                    ["Python runtime", detection.compatibility.python_runtime],
+                    ["Dependencies", detection.compatibility.dependencies],
+                    ["System requirements", detection.compatibility.system_requirements],
+                  ].map(([label, value]) => (
+                    <div key={label} className="row" style={{ justifyContent: "space-between" }}>
+                      <span>{label}</span>
+                      <Badge tone={compatibilityTone(value)}>{value}</Badge>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          ) : null}
           <div className="row" style={{ justifyContent: "flex-end", marginTop: 16 }}>
-            <Button type="button" disabled>Continue</Button>
+            <Button type="button" disabled={!canContinue}>
+              Continue
+            </Button>
           </div>
         </Card>
       </section>
@@ -364,11 +464,10 @@ function ImportFlow({
             "CrewAI",
             "AutoGen",
             "OpenAI Agents SDK",
-            "Custom/local",
-          ].map((item, index) => (
+            "LlamaIndex",
+          ].map((item) => (
             <div key={item} className="row" style={{ justifyContent: "space-between", marginBottom: 12 }}>
               <span>{item}</span>
-              {index === 0 ? <Badge tone="blue">Recommended</Badge> : null}
             </div>
           ))}
         </Card>

@@ -14,6 +14,7 @@ import type {
   SecurityStatus,
   SettingsPayload,
   SettingsResponse,
+  AgentDetectResponse,
   SkillMetricsResponse,
   SkillPayload,
   SkillResponse,
@@ -155,6 +156,13 @@ export function listSkills(): Promise<SkillResponse> {
 
 export function getSkillMetrics(): Promise<SkillMetricsResponse> {
   return requestJson<SkillMetricsResponse>("/skills/metrics");
+}
+
+export function detectAgentRepo(url: string): Promise<AgentDetectResponse> {
+  return requestJson<AgentDetectResponse>("/agents/detect", {
+    method: "POST",
+    body: JSON.stringify({ url }),
+  });
 }
 
 export function installSkill(payload: {

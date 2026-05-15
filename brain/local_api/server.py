@@ -38,12 +38,14 @@ def _include_api_routers(app: FastAPI) -> None:
     app.include_router(memory_router)
     app.include_router(memory_stream_router)
 
+    from .routes_agents import router as agents_router
     from .routes_automation import router as automation_router
     from .routes_security import router as security_router
     from .routes_learning import router as learning_router
     from .routes_settings import router as settings_router
     from .routes_skills import router as skill_router
 
+    app.include_router(agents_router)
     app.include_router(automation_router)
     app.include_router(security_router)
     app.include_router(learning_router)

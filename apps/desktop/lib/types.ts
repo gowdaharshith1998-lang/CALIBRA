@@ -183,6 +183,27 @@ export interface SkillMetricsResponse {
   summary: SkillMetricsSummary;
 }
 
+export interface AgentEvidence {
+  file: string;
+  match: string;
+}
+
+export interface AgentCompatibility {
+  graph_engine: "compatible" | "unknown" | "incompatible";
+  python_runtime: "compatible" | "unknown" | "incompatible";
+  dependencies: "compatible" | "unknown" | "incompatible";
+  system_requirements: "compatible" | "unknown" | "incompatible";
+}
+
+export interface AgentDetectResponse {
+  framework: string;
+  agent_type: string;
+  language: string;
+  confidence: number;
+  evidence: AgentEvidence[];
+  compatibility: AgentCompatibility;
+}
+
 export interface AutomationJob {
   job_id: string;
   goal: string;
