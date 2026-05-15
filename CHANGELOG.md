@@ -1,5 +1,25 @@
 # Changelog
 
+## v0.2.2
+
+Cleanup pass after v0.2.1 QA. Nothing in v0.2.1 is reverted; this is purely additive.
+
+- Cosmograph "Table already exists" console flood eliminated on the Memory page. The 10Hz heartbeat now skips pure attribute-only deltas (staleness/activation drift with no topology change) so the duckdb-backed `t_cosmograph_points` table is no longer rebuilt every tick. Constants and click callback also stabilised so `react.memo` can skip identity-only re-renders. Fix path was Option C (stable array identity); imperative ref API was not needed. Canvas still renders correctly.
+- Browser-based dev/QA tooling can now use the desktop frontend without HTTP-cache shadowing. The dual-mode shim routes (`/models`, `/skills`, `/settings`) now emit `Vary: Accept` and `Cache-Control: no-store, private`, so a `fetch(...)` with `Accept: application/json` no longer returns a cached HTML body. Tauri unaffected (custom protocol, no HTTP cache).
+- Three pre-existing test failures repaired:
+  - 2 `mcp` import failures (`test_feedback_mcp_tool_registered`, `test_build_server_registers_all_eight_tools`) now `pytest.importorskip("mcp", reason=...)` inside the test bodies, so the optional MCP runtime can be absent without breaking CI signal.
+  - `test_research_mission_returns_allowed_and_approval_decisions` (broken since commit 3a755ce when `scrape` entered the auto-allowed registry) updated in place to expect the current behaviour: research plans now produce three auto-allowed actions and zero approval requests. The approval path is exercised by `test_approval_request_created_for_high_risk_action`.
+
+### Test posture
+- Targeted backend suite: 141 passed (unchanged from v0.2.0/v0.2.1 baseline).
+- Full sweep: 950 passed / 0 failed / 4 skipped (was 949 passed / 3 failed / 2 skipped pre-v0.2.2).
+- Frontend typecheck and `next build` clean.
+
+### What's still out of scope
+- AgentDB integration for graph memory (v0.3 territory).
+- Real backend skill instrumentation for the Skills page metrics.
+- The 70-failing-in-bulk regression contamination from v0.2.0 was not bisected here either; it's separate from the 3 deterministic failures fixed in this release.
+
 ## v0.2.1
 
 Desktop UI is honest now. Every page Hg surfaced bugs on from the v0.1.3 screencast is fixed in place — nothing punted, no fake-data placeholders left behind.

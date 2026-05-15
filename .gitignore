@@ -57,3 +57,4 @@ apps/desktop-tauri/src-tauri/gen/
 build/
 dist/
 *.egg-info/
+.gstack/

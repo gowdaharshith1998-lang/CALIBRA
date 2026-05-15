@@ -14,6 +14,8 @@ Latest release: <https://github.com/gowdaharshith1998-lang/CALIBRA/releases/late
 
 The desktop app starts Ollama, pulls the small default model on first run, starts the local Calibra API, and opens the UI against `localhost`.
 
+v0.2.2 is a small cleanup pass after v0.2.1 QA: the Cosmograph console flood on the Memory page is gone, browser-based dev/QA can load the Models page without HTTP-cache shadowing, and three pre-existing test failures are repaired or cleanly skipped. Nothing in v0.2.1 is reverted.
+
 v0.2.1 fixes the desktop UI without touching the v0.2.0 backend math: Cosmograph memory graph renders, chat layout is conventional (input bottom, history above), runtime status comes from a single source, and every fake-data widget the v0.1.3 screencast surfaced has been replaced with real data or an honest empty state.
 
 v0.2.0 keeps the signed auto-update path introduced in v0.1.2 and adds the conservative "make it real" backend cut: BMR in production, real evaluators, proper EIG, conformal gating, and real quantum-memory math.
