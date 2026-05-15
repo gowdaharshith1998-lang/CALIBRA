@@ -36,7 +36,7 @@ body {
 }
 button, input, textarea, select { font: inherit; }
 a { color: inherit; text-decoration: none; }
-code, kbd, .console, .graph-label { font-family: "SFMono-Regular", Consolas, monospace; }
+code, kbd, .console { font-family: "SFMono-Regular", Consolas, monospace; }
 
 .app-shell { display: grid; grid-template-columns: 220px minmax(0, 1fr); min-height: 100vh; }
 .sidebar {
@@ -451,27 +451,12 @@ button.quick-card:hover { border-color: var(--line-strong); filter: brightness(1
 .spec-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; }
 .spec-row span, .mini-label { display: block; color: var(--muted); font-size: 12px; }
 
-.graph-preview { width: 100%; height: 178px; min-height: 0; }
-.graph-link { stroke: rgba(100, 150, 190, 0.28); stroke-width: 0.55; }
-.graph-node.blue { fill: var(--blue-soft); }
-.graph-node.purple { fill: var(--purple); }
-.graph-node.green { fill: var(--green); }
-.graph-node.orange { fill: var(--orange); }
-.graph-node.red { fill: var(--red); }
 .sparkline { width: 88px; height: 34px; background: transparent; }
 .sparkline.blue { color: var(--blue-soft); }
 .sparkline.purple { color: var(--purple); }
 .sparkline.green { color: var(--green); }
 .sparkline.orange { color: var(--orange); }
 
-.knowledge-graph {
-  position: relative;
-  min-height: 616px;
-  overflow: hidden;
-  border: 1px solid var(--line);
-  border-radius: var(--radius);
-  background: radial-gradient(ellipse at center, rgba(23, 132, 255, 0.09), transparent 58%), #000;
-}
 .living-graph {
   position: relative;
   height: min(68vh, 720px);
@@ -525,27 +510,6 @@ button.quick-card:hover { border-color: var(--line-strong); filter: brightness(1
 .memory-fallback button small, .memory-row-button span { color: var(--muted); }
 .live-graph-canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
 .graph-stats { position: absolute; left: 50%; bottom: 18px; transform: translateX(-50%); color: var(--muted); font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
-.knowledge-graph svg { width: 100%; height: 100%; min-height: 616px; }
-.brain-orbit { fill: none; stroke: rgba(84, 114, 150, 0.22); stroke-width: 0.35; stroke-dasharray: 2 2; }
-.brain-orbit.inner { opacity: 0.7; }
-.graph-core { fill: var(--blue-soft); stroke: rgba(32, 217, 255, 0.75); stroke-width: 1; }
-.bridge-line { stroke: rgba(244, 166, 42, 0.72); stroke-width: 0.45; }
-.graph-label {
-  position: absolute;
-  max-width: 180px;
-  color: var(--blue-soft);
-  font-size: 13px;
-  text-transform: uppercase;
-}
-.graph-label span { display: block; margin-top: 4px; color: #b1b6c2; text-transform: none; line-height: 1.45; }
-.graph-label.source { left: 9%; top: 17%; }
-.graph-label.orphans { left: 4%; top: 40%; }
-.graph-label.contradictions { left: 10%; bottom: 13%; color: var(--red); }
-.graph-label.bridge { left: 46%; bottom: 21%; color: var(--orange); }
-.graph-label.core { left: 48%; top: 9%; }
-.graph-label.hub { right: 12%; top: 16%; color: var(--purple); }
-.graph-label.traits { right: 5%; top: 46%; }
-.graph-label.chains { right: 5%; bottom: 24%; }
 
 .donut-wrap { display: flex; align-items: center; gap: 18px; }
 .donut { width: 128px; height: 128px; transform: rotate(-90deg); }
@@ -575,7 +539,5 @@ button.quick-card:hover { border-color: var(--line-strong); filter: brightness(1
   .metric-grid, .cols-2, .cols-3, .cols-4, .cols-5, .cols-6, .form-grid, .search-row, .spec-row { grid-template-columns: 1fr !important; }
   .model-hero { grid-template-columns: 1fr; }
   .composer-card { margin-top: 24px; }
-  .knowledge-graph { min-height: 420px; }
   .living-graph { min-height: 420px; height: 58vh; }
-  .knowledge-graph .graph-label { display: none; }
 }

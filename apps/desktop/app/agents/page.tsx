@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Tabs } from "@/components/ui/Tabs";
-import { DonutChart, GraphPreview, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
+import { DonutChart, IconTile, ProgressBar, Toggle } from "@/components/ui/Visuals";
 import { getAutomationJobs, runAutomation } from "@/lib/api";
 import type { AutomationJob } from "@/lib/types";
 
@@ -281,10 +281,6 @@ function Library({ jobs, cards }: { jobs: AutomationJob[]; cards: AgentCard[] })
               </div>
             ))
             : <EmptyState>No usage data yet.</EmptyState>}
-        </Card>
-        <Card title="Agent Ecosystem">
-          <GraphPreview title="Agent ecosystem" />
-          <p className="muted">{jobs.length} jobs - {frameworkRows.length} framework tags - 1 source</p>
         </Card>
       </aside>
     </div>
@@ -604,18 +600,6 @@ function AgentRail({ cards }: { cards: AgentCard[] }): JSX.Element {
 
   return (
     <aside className="grid">
-      <Card title="Agent Network" action="View full graph">
-        <GraphPreview title="Agent network" />
-        <div className="tag-list">
-          {[
-            "LangGraph",
-            "AutoGen",
-            "CrewAI",
-            "OpenAI Agents",
-            "GitHub",
-          ].map((item) => <Badge key={item} tone="blue">{item}</Badge>)}
-        </div>
-      </Card>
       <Card title="Framework Compatibility"><FrameworkBars cards={frameworkRows} /></Card>
       <Card title="Recent Executions">
         {cards.length > 0

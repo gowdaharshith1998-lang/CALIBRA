@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/Input";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
 import { Textarea } from "@/components/ui/Textarea";
-import { GraphPreview, IconTile } from "@/components/ui/Visuals";
+import { IconTile } from "@/components/ui/Visuals";
 import { installSkill, listSkills, teachSkill } from "@/lib/api";
 import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { SkillPayload, SkillResponse } from "@/lib/types";
@@ -233,16 +233,6 @@ export default function SkillsPage(): JSX.Element {
         </section>
 
         <aside className="grid">
-          <Card title="Skill Network" action="View full graph">
-            <GraphPreview title="Skill network" />
-            <div className="tag-list">
-              <Badge tone="blue">Core Skills</Badge>
-              <Badge tone="ok">Utilities</Badge>
-              <Badge tone="purple">Integrations</Badge>
-              <Badge tone="warn">Domain</Badge>
-            </div>
-          </Card>
-
           <Card title="Selected Skill">
             {selectedSkill ? (
               <div className="stack">

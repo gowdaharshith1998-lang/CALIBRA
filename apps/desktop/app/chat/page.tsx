@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Textarea } from "@/components/ui/Textarea";
-import { GraphPreview, IconTile } from "@/components/ui/Visuals";
+import { IconTile } from "@/components/ui/Visuals";
 import { getAutomationJobs, getMemorySummary, getModels, listSkills, rememberText, sendChat, sendSynth } from "@/lib/api";
 import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { ChatResponse, MemorySummary, ModelSummary, ModelsPayload, SkillPayload } from "@/lib/types";
@@ -356,10 +356,21 @@ export default function ChatPage(): JSX.Element {
 
         <aside className="grid">
           <Card title="Memory" action={<Badge tone="ok">Active</Badge>}>
-            <GraphPreview title="Memory context graph" />
-            <div className="grid cols-2">
-              <div><span className="mini-label">Nodes</span><strong>{nodeCount.toLocaleString()}</strong></div>
-              <div><span className="mini-label">Memories</span><strong>{edgeCount.toLocaleString()}</strong></div>
+            <div className="stack">
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <span className="mini-label">Nodes</span>
+                <strong>{nodeCount.toLocaleString()}</strong>
+              </div>
+              <div className="row" style={{ justifyContent: "space-between" }}>
+                <span className="mini-label">Memories</span>
+                <strong>{edgeCount.toLocaleString()}</strong>
+              </div>
+              {memory?.graph?.summary_generated_utc ? (
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <span className="mini-label">Last update</span>
+                  <span className="muted">{new Date(memory.graph.summary_generated_utc).toLocaleTimeString()}</span>
+                </div>
+              ) : null}
             </div>
             <Link href="/memory">
               <Button tone="neutral" type="button" style={{ width: "100%", marginTop: 12 }}>
