@@ -9,7 +9,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { Input } from "@/components/ui/Input";
 import { MetricCard } from "@/components/ui/MetricCard";
 import { SectionHeader } from "@/components/ui/SectionHeader";
-import { DonutChart, IconTile } from "@/components/ui/Visuals";
+import { IconTile } from "@/components/ui/Visuals";
+import { StatusDot } from "@/components/ui/StatusDot";
 import { getAutomationJobs, getSecurityStatus, scanSecurity } from "@/lib/api";
 import { useRuntimeStatus } from "@/components/runtime/RuntimeStatusContext";
 import type { AutomationJobsResponse, SecurityScanResponse, SecurityStatus } from "@/lib/types";
@@ -66,10 +67,13 @@ export default function SecurityPage(): JSX.Element {
   }
 
   const blockedActions = jobs.jobs.flatMap((job) => job.unsafe_actions_blocked);
-  const governanceScore = Math.max(
-    0,
-    100 - Math.min(100, Math.round((blockedActions.length + (status?.unsafe_action_blocks.length ?? 0)) * 4)),
-  );
+
+  const policyChecklist: { label: string; on: boolean }[] = [
+    { label: "Local-only mode", on: status?.local_only !== false },
+    { label: "Safe mode", on: status?.safe_mode_enabled !== false },
+    { label: "Raw parameter writes disabled", on: status?.raw_parameter_disabled !== false },
+    { label: "Training disabled", on: !status?.training_enabled },
+  ];
 
   return (
     <AppShell activePath="/security" title="Security">
@@ -129,9 +133,25 @@ export default function SecurityPage(): JSX.Element {
         </section>
 
           <aside className="grid">
-            <Card title="Governance Health" action={<Badge tone="ok">Active</Badge>}>
-              <DonutChart value={governanceScore} tone="green" label={`${governanceScore}%`} />
-              <p className="muted">Local policy checks are active across runtime, memory, and automation flows.</p>
+            <Card title="Policy posture">
+              <div className="stack">
+                {policyChecklist.map((entry) => (
+                  <div key={entry.label} className="row" style={{ justifyContent: "space-between" }}>
+                    <span>{entry.label}</span>
+                    <span className="runtime-state">
+                      <StatusDot state={entry.on ? "ok" : "bad"} />
+                      {entry.on ? "On" : "Off"}
+                    </span>
+                  </div>
+                ))}
+                <div className="row" style={{ justifyContent: "space-between" }}>
+                  <span>Recent blocks</span>
+                  <span className="runtime-state">
+                    <StatusDot state={blockedActions.length === 0 ? "ok" : "warn"} />
+                    {blockedActions.length}
+                  </span>
+                </div>
+              </div>
             </Card>
             <Card title="Recent Blocks">
               <div className="stack">
