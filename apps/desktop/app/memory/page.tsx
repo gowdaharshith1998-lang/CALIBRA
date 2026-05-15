@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useEffect, useMemo, useRef, useState } from "react";
+import { FormEvent, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Cosmograph } from "@cosmograph/react";
 import { Pause, Play, Radio, RefreshCw } from "lucide-react";
 import { AppShell } from "@/components/shell/AppShell";
@@ -20,6 +20,16 @@ const STATE_COLOR: Record<string, string> = {
   UNCERTAIN: "#f4a62a",
   UNKNOWN: "#8a94a6",
 };
+
+// Stable references for Cosmograph props. The React wrapper calls setConfig on
+// every render where the props object shallow-differs, and setConfig rebuilds
+// its duckdb-backed `t_cosmograph_points` table each time — which throws
+// "Table already exists" when called twice. Keeping these constants (and the
+// nodes/edges arrays) referentially stable lets react.memo skip the re-render.
+const POINT_SIZE_RANGE: [number, number] = [3, 18];
+const LINK_WIDTH_RANGE: [number, number] = [0.6, 10];
+const POINT_INCLUDE_COLUMNS = ["*"];
+const LINK_INCLUDE_COLUMNS = ["*"];
 
 function supportsGraphCanvas(): boolean {
   if (typeof document === "undefined") return false;
@@ -44,6 +54,33 @@ function applyEdgeDelta(current: LiveMemoryEdge[], incoming: LiveMemoryEdge[], r
   for (const edge of incoming) byId.set(edge.id, edge);
   for (const id of removed) byId.delete(id);
   return Array.from(byId.values());
+}
+
+// A delta only matters to Cosmograph if it changes topology. Pure attribute
+// drifts (staleness/activation tick) would force a setConfig and a duckdb
+// table rebuild, which floods the console with "Table already exists".
+function hasNodeTopologyChange(
+  current: LiveMemoryNode[],
+  incoming: LiveMemoryNode[],
+  removed: string[],
+): boolean {
+  if (removed.length > 0) return true;
+  if (incoming.length === 0) return false;
+  const currentIds = new Set(current.map((n) => n.id));
+  for (const item of incoming) if (!currentIds.has(item.id)) return true;
+  return false;
+}
+
+function hasEdgeTopologyChange(
+  current: LiveMemoryEdge[],
+  incoming: LiveMemoryEdge[],
+  removed: string[],
+): boolean {
+  if (removed.length > 0) return true;
+  if (incoming.length === 0) return false;
+  const currentIds = new Set(current.map((e) => e.id));
+  for (const item of incoming) if (!currentIds.has(item.id)) return true;
+  return false;
 }
 
 function nodeColor(node: LiveMemoryNode): string {
@@ -109,9 +146,19 @@ export default function MemoryPage(): JSX.Element {
         }
         if (payload.type === "delta") {
           const delta = payload.data ?? {};
-          setNodes((current) => applyNodeDelta(current, delta.nodes ?? [], delta.removed_node_ids ?? []));
-          setEdges((current) => applyEdgeDelta(current, delta.edges ?? [], delta.removed_edge_ids ?? []));
+          const incomingNodes: LiveMemoryNode[] = delta.nodes ?? [];
+          const removedNodeIds: string[] = delta.removed_node_ids ?? [];
+          const incomingEdges: LiveMemoryEdge[] = delta.edges ?? [];
+          const removedEdgeIds: string[] = delta.removed_edge_ids ?? [];
           setLastTick(Number(delta.tick ?? 0));
+          setNodes((current) => {
+            if (!hasNodeTopologyChange(current, incomingNodes, removedNodeIds)) return current;
+            return applyNodeDelta(current, incomingNodes, removedNodeIds);
+          });
+          setEdges((current) => {
+            if (!hasEdgeTopologyChange(current, incomingEdges, removedEdgeIds)) return current;
+            return applyEdgeDelta(current, incomingEdges, removedEdgeIds);
+          });
         }
       };
       socket.onclose = () => {
@@ -173,14 +220,21 @@ export default function MemoryPage(): JSX.Element {
     }
   }
 
-  async function selectNode(index: number | undefined) {
+  // Ref-tracked graphNodes so the click handler can stay referentially stable
+  // for react.memo while still resolving against the freshest data.
+  const graphNodesRef = useRef(graphNodes);
+  useEffect(() => {
+    graphNodesRef.current = graphNodes;
+  }, [graphNodes]);
+
+  const selectNode = useCallback(async (index: number | undefined) => {
     if (index === undefined) return;
-    const node = graphNodes[index];
+    const node = graphNodesRef.current[index];
     if (!node) return;
     setSelected(node);
     const detail = await getMemoryDetail(node.id);
     setSelected(detail);
-  }
+  }, []);
 
   const counts = nodes.reduce<Record<string, number>>((acc, node) => {
     acc[node.knowledge_state] = (acc[node.knowledge_state] ?? 0) + 1;
@@ -245,17 +299,17 @@ export default function MemoryPage(): JSX.Element {
                 simulationRepulsion={0.95}
                 simulationLinkDistance={42}
                 preservePointPositionsOnDataUpdate
-                pointSizeRange={[3, 18]}
-                linkWidthRange={[0.6, 10]}
-                pointIncludeColumns={["*"]}
-                linkIncludeColumns={["*"]}
+                pointSizeRange={POINT_SIZE_RANGE}
+                linkWidthRange={LINK_WIDTH_RANGE}
+                pointIncludeColumns={POINT_INCLUDE_COLUMNS}
+                linkIncludeColumns={LINK_INCLUDE_COLUMNS}
                 backgroundColor="#020305"
                 fitViewOnInit
                 renderHoveredPointRing
                 hoveredPointCursor="pointer"
                 selectPointOnClick="single"
                 focusPointOnClick
-                onPointClick={(index) => void selectNode(index)}
+                onPointClick={selectNode}
               />
             )}
           </div>
