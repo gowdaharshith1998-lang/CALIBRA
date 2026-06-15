@@ -42,7 +42,7 @@ Wheel path:
 
 ```bash
 uv build
-python -m pip install dist/calibra-0.2.0-py3-none-any.whl
+python -m pip install dist/calibra-0.3.0-py3-none-any.whl
 calibra
 ```
 

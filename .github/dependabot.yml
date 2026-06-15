@@ -1,0 +1,41 @@
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      github-actions:
+        patterns: ["*"]
+
+  - package-ecosystem: pip
+    directory: "/"
+    schedule:
+      interval: weekly
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: "/apps/desktop"
+    schedule:
+      interval: weekly
+    groups:
+      desktop-frontend:
+        patterns: ["*"]
+
+  - package-ecosystem: npm
+    directory: "/apps/desktop-tauri"
+    schedule:
+      interval: weekly
+    groups:
+      desktop-shell:
+        patterns: ["*"]
+
+  - package-ecosystem: cargo
+    directory: "/apps/desktop-tauri/src-tauri"
+    schedule:
+      interval: weekly
+    groups:
+      tauri:
+        patterns: ["*"]

@@ -1,1 +1,0 @@
-{"command": ["/usr/bin/python3", "-m", "brain.local_api.server", "--host", "127.0.0.1", "--port", "9865"], "host": "127.0.0.1", "pid": -1, "port": 9865, "status": "simulated"}

@@ -1,60 +1,61 @@
-# Runtime brain state — not committed
-brain_state.json
-*.brain.json
-
-# Python
+# ─── Python ───────────────────────────────────────────────────────────────
 __pycache__/
-*.pyc
-*.pyo
-venv/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
 .venv/
+venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
+.coverage
+.coverage.*
+htmlcov/
+coverage.xml
 
-# Editor
-.vscode/
-.idea/
-*.swp
-*~
-
-# OS
-.DS_Store
-Thumbs.db
-
-# Temp
-*.tmp
-__pycache__/
-*.pyc
-curiosity_demo_state.json
-
-# Ruflo runtime state (not committed)
-.claude-flow/data/
-.claude-flow/logs/
-.claude-flow/sessions/
-
-# Local state — not for version control
-.calibra/
-.claude-flow/
-.swarm/
-ruvector.db
-*.backup
-
-# Cursor — keep only the rules file
-.cursor/*
-!.cursor/rules
-LAUNCH_PHASE_*.txt
-LAUNCH_PHASE_*.txt
-*.pyc
-__pycache__/
-
-# Calibra desktop generated artifacts
-apps/desktop/node_modules/
-apps/desktop-tauri/node_modules/
+# ─── Node / desktop app ─────────────────────────────────────────────────────
+node_modules/
 apps/desktop/.next/
 apps/desktop/out/
 apps/desktop/.turbo/
 apps/desktop-tauri/src-tauri/target/
 apps/desktop-tauri/src-tauri/gen/
 .playwright-cli/
-build/
-dist/
-*.egg-info/
+
+# ─── Calibra runtime state (never committed) ────────────────────────────────
+brain_state.json
+*.brain.json
+curiosity_demo_state.json
+.calibra/
+.calibra_test_runtime/
+ruvector.db
+*.backup
+
+# ─── Agent / editor tooling (local, regenerable) ────────────────────────────
+.claude/agents/
+.claude/commands/
+.claude/helpers/
+.claude/skills/
+.claude/memory.db
+.claude/settings.local.json
+.claude-flow/
+.swarm/
 .gstack/
+LAUNCH_PHASE_*.txt
+.cursor/*
+!.cursor/rules
+
+# ─── Editors / IDEs ─────────────────────────────────────────────────────────
+.vscode/
+.idea/
+*.swp
+*~
+
+# ─── OS ─────────────────────────────────────────────────────────────────────
+.DS_Store
+Thumbs.db
+
+# ─── Temp ───────────────────────────────────────────────────────────────────
+*.tmp

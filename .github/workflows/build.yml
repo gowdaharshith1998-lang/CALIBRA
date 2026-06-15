@@ -6,7 +6,6 @@ on:
   workflow_dispatch:
 
 env:
-  CALIBRA_VERSION: "0.2.0"
   OLLAMA_VERSION: "v0.23.3"
 
 jobs:
@@ -75,8 +74,17 @@ jobs:
         shell: bash
         run: uv build
 
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VER=$(python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          echo "calibra_version=$VER" >> "$GITHUB_OUTPUT"
+
       - name: Build PyApp launcher
         shell: bash
+        env:
+          CALIBRA_VERSION: ${{ steps.version.outputs.calibra_version }}
         run: |
           git clone https://github.com/ofek/pyapp "$RUNNER_TEMP/pyapp"
           cp "dist/calibra-${CALIBRA_VERSION}-py3-none-any.whl" "$RUNNER_TEMP/pyapp/"
@@ -190,12 +198,19 @@ jobs:
           cp dist/*.whl release-assets/
           ls -lh release-assets
 
+      - name: Resolve version
+        id: version
+        shell: bash
+        run: |
+          VER=$(python -c "import tomllib, pathlib; print(tomllib.loads(pathlib.Path('pyproject.toml').read_text())['project']['version'])")
+          echo "calibra_version=$VER" >> "$GITHUB_OUTPUT"
+
       - name: Generate updater manifest
         shell: bash
         run: |
           python scripts/generate_updater_manifest.py \
             --assets-dir release-assets \
-            --version "${CALIBRA_VERSION}" \
+            --version "${{ steps.version.outputs.calibra_version }}" \
             --tag "${GITHUB_REF_NAME}"
 
       - uses: softprops/action-gh-release@v2
