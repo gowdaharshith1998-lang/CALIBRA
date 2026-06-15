@@ -6,20 +6,21 @@ across groups of beliefs, by prefix, by explicit list, or by hierarchical layer.
 """
 
 import math
+
 import pytest
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
-from brain.core.network import BeliefNetwork
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.calibration import (
-    KnowledgeState,
+    CONFIDENCE_CEILING,
+    CONFIDENCE_FLOOR,
     CalibrationResult,
+    KnowledgeState,
     NetworkCalibrationResult,
     calibrated_query_network,
-    CONFIDENCE_FLOOR,
-    CONFIDENCE_CEILING,
 )
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.network import BeliefNetwork
 
 
 def _net_with_gaussians():

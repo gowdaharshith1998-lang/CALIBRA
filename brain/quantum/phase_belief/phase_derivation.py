@@ -46,10 +46,9 @@ def derive_phase(time_s: float | int, context: str, *, salt: str = "calibra.phas
     if not math.isfinite(float(time_s)):
         raise ValueError("time_s must be finite")
 
-    msg = f"{salt}|{float(time_s):.9f}|{context}".encode("utf-8")
+    msg = f"{salt}|{float(time_s):.9f}|{context}".encode()
     digest = hashlib.sha256(msg).digest()
     u = _uint64_from_digest(digest)  # 0..2^64-1
     x01 = u / float(2**64 - 1)  # [0, 1]
     phi = (2.0 * math.pi * x01) - math.pi
     return wrap_phase(phi)
-

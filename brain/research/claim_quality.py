@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 BOILERPLATE_PHRASES = (
     "learn more",
     "click here",

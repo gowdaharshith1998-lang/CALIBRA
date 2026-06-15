@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
+from brain.replay.training_candidate import TrainingCandidate
+
 from .consensus import compute_consensus
 from .dataset_example import DatasetExample
-from .filters import reject_if_contains_poison, reject_if_low_confidence, reject_if_not_json_when_required
-from .teacher_task import TeacherTask
+from .filters import (
+    reject_if_contains_poison,
+    reject_if_low_confidence,
+    reject_if_not_json_when_required,
+)
 from .teacher_response import TeacherResponse
-from brain.replay.training_candidate import TrainingCandidate
+from .teacher_task import TeacherTask
 
 
 class DatasetBuilder:
@@ -22,7 +27,9 @@ class DatasetBuilder:
         if consensus.selected_response_id is None:
             return None
 
-        selected: TeacherResponse = next(response for response in responses if response.id == consensus.selected_response_id)
+        selected: TeacherResponse = next(
+            response for response in responses if response.id == consensus.selected_response_id
+        )
         example = DatasetExample(
             id=f"ds-{task.id}",
             example_type=task.task_type,

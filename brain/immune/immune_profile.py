@@ -3,11 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import get_args
 
 from .immune_state import ImmuneState
-
 
 _SEVERITY = {
     "trusted": 0,
@@ -24,8 +23,8 @@ _ALLOWED_STATES = set(get_args(ImmuneState))
 
 def _coerce_timestamp(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 def _dedupe(texts: tuple[str, ...]) -> tuple[str, ...]:
@@ -42,7 +41,7 @@ class ImmuneProfile:
     state: str
     risk_score: float
     reasons: tuple[str, ...]
-    reviewed_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    reviewed_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:

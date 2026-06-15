@@ -7,7 +7,6 @@ from fastapi import APIRouter, Depends
 from .deps import runtime_dep
 from .state import LocalApiRuntime
 
-
 router = APIRouter()
 
 

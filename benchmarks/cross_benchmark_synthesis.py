@@ -15,12 +15,10 @@ from __future__ import annotations
 
 import argparse
 import json
-import math
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
-
+from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -29,13 +27,15 @@ def _read_json(path: Path) -> dict[str, Any]:
     return json.loads(path.read_text())
 
 
-def _fmt_na(v: Optional[float], *, digits: int = 3) -> str:
+def _fmt_na(v: float | None, *, digits: int = 3) -> str:
     if v is None:
         return "N/A"
     return f"{v:.{digits}f}"
 
 
-def _fmt_ci(base: Optional[float], ci: Optional[tuple[float, float]], *, digits: int = 3, pct: bool = False) -> str:
+def _fmt_ci(
+    base: float | None, ci: tuple[float, float] | None, *, digits: int = 3, pct: bool = False
+) -> str:
     if base is None or ci is None:
         return "N/A"
     if pct:
@@ -45,7 +45,9 @@ def _fmt_ci(base: Optional[float], ci: Optional[tuple[float, float]], *, digits:
     return f"{base:.{digits}f} [{ci[0]:.{digits}f}, {ci[1]:.{digits}f}]"
 
 
-def _bootstrap_ci_mean(vals: list[float], *, n: int = 2000, seed: int = 42) -> Optional[tuple[float, float]]:
+def _bootstrap_ci_mean(
+    vals: list[float], *, n: int = 2000, seed: int = 42
+) -> tuple[float, float] | None:
     if not vals:
         return None
     import random
@@ -115,8 +117,12 @@ def _kalshi_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
         yb = [int(r["outcome"]) for r in jb.get("records", []) if not r.get("error")]
         pc = [float(r["probability_yes"]) for r in jc.get("records", []) if not r.get("error")]
         yc = [int(r["outcome"]) for r in jc.get("records", []) if not r.get("error")]
-        ece_b, lo_b, hi_b = bootstrap_metric_ci(pb, yb, lambda ps, ys: expected_calibration_error(ps, ys, n_bins=10), n=2000)
-        ece_c, lo_c, hi_c = bootstrap_metric_ci(pc, yc, lambda ps, ys: expected_calibration_error(ps, ys, n_bins=10), n=2000)
+        ece_b, lo_b, hi_b = bootstrap_metric_ci(
+            pb, yb, lambda ps, ys: expected_calibration_error(ps, ys, n_bins=10), n=2000
+        )
+        ece_c, lo_c, hi_c = bootstrap_metric_ci(
+            pc, yc, lambda ps, ys: expected_calibration_error(ps, ys, n_bins=10), n=2000
+        )
         delta = ece_c - ece_b  # lower is better; negative delta is win
         row = BenchmarkRow(
             name="KalshiBench ECE",
@@ -128,7 +134,9 @@ def _kalshi_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
         return row, meta
     except Exception as e:
         if not allow_partial:
-            raise RuntimeError(f"KalshiBench real results unavailable: {type(e).__name__}: {e}") from e
+            raise RuntimeError(
+                f"KalshiBench real results unavailable: {type(e).__name__}: {e}"
+            ) from e
         meta |= {"status": "partial", "error": f"{type(e).__name__}: {e}"}
         row = BenchmarkRow(name="KalshiBench ECE", calibra="N/A", baseline="N/A", delta="N/A")
         return row, meta
@@ -161,7 +169,9 @@ def _seek_row(*, allow_partial: bool) -> tuple[BenchmarkRow, dict[str, Any]]:
         return row, meta
     except Exception as e:
         if not allow_partial:
-            raise RuntimeError(f"SeekBench real results unavailable: {type(e).__name__}: {e}") from e
+            raise RuntimeError(
+                f"SeekBench real results unavailable: {type(e).__name__}: {e}"
+            ) from e
         meta |= {"status": "partial", "error": f"{type(e).__name__}: {e}"}
         row = BenchmarkRow(name="SeekBench score", calibra="N/A", baseline="N/A", delta="N/A")
         return row, meta
@@ -362,11 +372,15 @@ Outline stub:
     return md
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--date", type=str, default=None, help="Override date (YYYY-MM-DD)")
     ap.add_argument("--out", type=Path, default=None, help="Override output path")
-    ap.add_argument("--allow-partial", action="store_true", help="Write a partial report when upstream real results are missing")
+    ap.add_argument(
+        "--allow-partial",
+        action="store_true",
+        help="Write a partial report when upstream real results are missing",
+    )
     args = ap.parse_args(argv)
 
     date = args.date or time.strftime("%Y-%m-%d")

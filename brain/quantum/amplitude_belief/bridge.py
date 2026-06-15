@@ -9,12 +9,12 @@ from __future__ import annotations
 
 import hashlib
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping
 
 import numpy as np
 
-from brain.core.belief import Belief, EPSILON
+from brain.core.belief import EPSILON, Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
 
@@ -111,7 +111,7 @@ def classical_to_quantum(evidence) -> QuantumBelief:
     return from_probabilities({"other": 0.5, "fallback": 0.5})
 
 
-def quantum_to_classical(quantum_state: QuantumBelief) -> "QuantumToClassicalResult":
+def quantum_to_classical(quantum_state: QuantumBelief) -> QuantumToClassicalResult:
     probs = quantum_state.measure()
     confidence = float(max(probs.values(), default=0.0))
     if confidence < 0.0:
@@ -153,4 +153,3 @@ __all__ = [
     "belief_to_observable",
     "QuantumToClassicalResult",
 ]
-

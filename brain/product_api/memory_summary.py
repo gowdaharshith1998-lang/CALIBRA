@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
-
 
 _LIVE_NODE_LIMIT = 220
 _LIVE_EDGE_LIMIT = 520
@@ -14,7 +13,7 @@ _NODE_TEXT_PREVIEW_LENGTH = 170
 
 
 def _as_iso(ts: datetime | None) -> str | None:
-    return ts.astimezone(timezone.utc).isoformat() if ts else None
+    return ts.astimezone(UTC).isoformat() if ts else None
 
 
 def _preview(text: str, max_len: int = _NODE_TEXT_PREVIEW_LENGTH) -> str:
@@ -51,14 +50,18 @@ def _edge_snapshot(edge: GraphEdge) -> dict[str, object]:
 
 
 def _now_utc() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def build_memory_summary(graph: InMemoryGraphMemory) -> dict:
     nodes = graph.all_nodes()
     edges = graph.all_edges()
-    ordered_nodes = sorted(nodes, key=lambda item: (item.updated_at, item.confidence, item.trust), reverse=True)
-    ordered_edges = sorted(edges, key=lambda item: (abs(item.weight), item.confidence), reverse=True)
+    ordered_nodes = sorted(
+        nodes, key=lambda item: (item.updated_at, item.confidence, item.trust), reverse=True
+    )
+    ordered_edges = sorted(
+        edges, key=lambda item: (abs(item.weight), item.confidence), reverse=True
+    )
 
     sampled_nodes = ordered_nodes[:_LIVE_NODE_LIMIT]
     sampled_node_ids = {node.id for node in sampled_nodes}
@@ -68,7 +71,11 @@ def build_memory_summary(graph: InMemoryGraphMemory) -> dict:
         if item.source_id in sampled_node_ids and item.target_id in sampled_node_ids
     ]
     if not sampled_edges and sampled_node_ids:
-        sampled_edges = [item for item in ordered_edges if item.source_id in sampled_node_ids or item.target_id in sampled_node_ids]
+        sampled_edges = [
+            item
+            for item in ordered_edges
+            if item.source_id in sampled_node_ids or item.target_id in sampled_node_ids
+        ]
 
     node_type_counter = Counter(node.node_type for node in nodes)
 

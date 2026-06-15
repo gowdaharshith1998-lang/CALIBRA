@@ -40,7 +40,9 @@ def test_hf_provider_can_be_mocked(tmp_path: Path, monkeypatch) -> None:
     class _MockProvider:
         name = "hf"
 
-        def pull(self, model_id: str, *, manifest: LocalModelManifest, **_: object) -> LocalModelManifest:
+        def pull(
+            self, model_id: str, *, manifest: LocalModelManifest, **_: object
+        ) -> LocalModelManifest:
             calls.append(model_id)
             return manifest.set_downloaded("/tmp/mock.hf")
 
@@ -59,7 +61,9 @@ def test_ollama_provider_can_be_mocked(tmp_path: Path, monkeypatch) -> None:
     class _MockProvider:
         name = "ollama"
 
-        def pull(self, model_id: str, *, manifest: LocalModelManifest, **_: object) -> LocalModelManifest:
+        def pull(
+            self, model_id: str, *, manifest: LocalModelManifest, **_: object
+        ) -> LocalModelManifest:
             calls.append(model_id)
             return manifest.set_downloaded("/tmp/mock.ollama")
 

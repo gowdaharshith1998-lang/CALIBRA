@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
-
 _TASK_TYPES = {
     "skill_match",
     "context_compile",

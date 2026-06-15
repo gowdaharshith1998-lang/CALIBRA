@@ -14,6 +14,7 @@ Usage:
 """
 
 from __future__ import annotations
+
 import argparse
 import json
 import random
@@ -78,11 +79,13 @@ def sample_500(
                 extra_n = min(target - len(sampled_qs), len(remaining))
                 sampled_qs.extend(rng.sample(remaining, extra_n))
 
-        sampled_convs.append({
-            "conversation_id": conv["conversation_id"],
-            "turns": conv.get("turns", []),
-            "questions": sampled_qs,
-        })
+        sampled_convs.append(
+            {
+                "conversation_id": conv["conversation_id"],
+                "turns": conv.get("turns", []),
+                "questions": sampled_qs,
+            }
+        )
 
     return sampled_convs
 

@@ -16,9 +16,7 @@ class EvaluationResult:
 
 
 class EvolutionEvaluator:
-    def evaluate_skill_candidate(
-        self, candidate: EvolutionCandidate
-    ) -> EvaluationResult:
+    def evaluate_skill_candidate(self, candidate: EvolutionCandidate) -> EvaluationResult:
         payload = candidate.payload
         score = 0.0
         reasons: list[str] = []

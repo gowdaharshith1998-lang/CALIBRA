@@ -45,7 +45,11 @@ class GraphTraversal:
         edge_types: set[str] | None = None,
     ) -> TraversalResult:
         epsilon = 1e-9
-        start_ids = list(start_node_ids) if start_node_ids is not None else self._start_nodes(query, limit=limit)
+        start_ids = (
+            list(start_node_ids)
+            if start_node_ids is not None
+            else self._start_nodes(query, limit=limit)
+        )
 
         if not start_ids:
             return TraversalResult(
@@ -103,7 +107,9 @@ class GraphTraversal:
                 candidate = parent_bonus + (0.001 * next_depth)
                 old = scores.get(target.id, float("-inf"))
 
-                if candidate > old + epsilon and (next_depth < max_depth or target.id not in scores):
+                if candidate > old + epsilon and (
+                    next_depth < max_depth or target.id not in scores
+                ):
                     scores[target.id] = candidate
                     q.append((target.id, next_depth, candidate))
 
@@ -120,7 +126,9 @@ class GraphTraversal:
                 candidate = parent_bonus + (0.001 * next_depth)
                 old = scores.get(source.id, float("-inf"))
 
-                if candidate > old + epsilon and (next_depth < max_depth or source.id not in scores):
+                if candidate > old + epsilon and (
+                    next_depth < max_depth or source.id not in scores
+                ):
                     scores[source.id] = candidate
                     q.append((source.id, next_depth, candidate))
         ranked = sorted(scores.items(), key=lambda item: (item[1], item[0]), reverse=True)

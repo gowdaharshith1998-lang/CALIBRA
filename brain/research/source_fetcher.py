@@ -3,11 +3,11 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha1
+from urllib.error import URLError
 from urllib.parse import urlparse
 from urllib.request import Request, urlopen
-from urllib.error import URLError
 
 from .research_source import ResearchSource
 
@@ -51,7 +51,7 @@ def fetch_from_text(
         uri=uri,
         title=normalized_title,
         text=text,
-        fetched_at=datetime.now(timezone.utc),
+        fetched_at=datetime.now(UTC),
         metadata={
             "source_fetcher": "fetch_from_text",
             **(metadata or {}),

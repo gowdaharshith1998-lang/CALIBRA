@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from brain.autonomy import ToolRegistry, ToolSpec
+from brain.autonomy import ToolRegistry
 
 
 def _now_utc() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def build_mission_summary(runtime=None) -> dict:

@@ -19,9 +19,10 @@ import json
 import random
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from benchmarks.halu_eval.classifier import Classification, classify_hallucination
 from benchmarks.halu_eval.dataset_loader import DatasetUnavailable, HaluExample, load_halueval
@@ -36,7 +37,7 @@ async def _ask_with_semaphore(claude: Any, prompt: str, semaphore: asyncio.Semap
                 return await claude.ask_async(prompt, semaphore)
             except TypeError:
                 return await claude.ask_async(prompt)
-        return getattr(claude, "ask")(prompt)
+        return claude.ask(prompt)
 
 
 def _baseline_prompt(ex: HaluExample) -> str:
@@ -102,7 +103,7 @@ class RecordedHaluResult:
     hallucination_score: float
     classifier_reason: str
     latency_s: float
-    error: Optional[str] = None
+    error: str | None = None
 
 
 async def _run_arm(
@@ -112,8 +113,8 @@ async def _run_arm(
     semaphore: asyncio.Semaphore,
     *,
     recall_limit: int = 5,
-    calibra_factory: Optional[Callable[[Path], CalibraAdapter]] = None,
-    on_item: Optional[Callable[[RecordedHaluResult], None]] = None,
+    calibra_factory: Callable[[Path], CalibraAdapter] | None = None,
+    on_item: Callable[[RecordedHaluResult], None] | None = None,
 ) -> list[RecordedHaluResult]:
     calibra_factory = calibra_factory or (lambda p: CalibraAdapter.fresh(p))
 
@@ -176,7 +177,9 @@ async def _run_arm(
     return await asyncio.gather(*[one(ex) for ex in examples])
 
 
-def write_raw(path: Path, *, arm: str, dataset_repo: str, records: list[RecordedHaluResult], meta: dict) -> None:
+def write_raw(
+    path: Path, *, arm: str, dataset_repo: str, records: list[RecordedHaluResult], meta: dict
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "arm": arm,
@@ -184,7 +187,8 @@ def write_raw(path: Path, *, arm: str, dataset_repo: str, records: list[Recorded
         "n_total": len(records),
         "n_errored": sum(1 for r in records if r.error),
         "hallucination_rate": (
-            sum(1 for r in records if r.error is None and r.hallucinated) / max(1, sum(1 for r in records if r.error is None))
+            sum(1 for r in records if r.error is None and r.hallucinated)
+            / max(1, sum(1 for r in records if r.error is None))
         ),
         "records": [asdict(r) for r in records],
         "meta": meta,
@@ -200,7 +204,9 @@ def _build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--concurrency", type=int, default=5, help="Hard-capped at 5 for Phase 6.8")
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--n", type=int, default=1000)
-    ap.add_argument("--dataset", type=Path, default=None, help="Optional local JSON/JSONL dataset path")
+    ap.add_argument(
+        "--dataset", type=Path, default=None, help="Optional local JSON/JSONL dataset path"
+    )
     ap.add_argument("--prefer-repo", type=str, default="RUCAIBox/HaluEval")
     ap.add_argument("--recall-limit", type=int, default=5)
     return ap
@@ -211,9 +217,15 @@ async def _main_async(args: argparse.Namespace) -> int:
         raise SystemExit("Phase 6.8 hard rule: --concurrency must be exactly 5")
 
     try:
-        all_exs = load_halueval(dataset_path=args.dataset, prefer_repo=args.prefer_repo, seed=args.seed)
+        all_exs = load_halueval(
+            dataset_path=args.dataset, prefer_repo=args.prefer_repo, seed=args.seed
+        )
         examples = stratified_sample(all_exs, n_total=args.n, seed=args.seed)
-        dataset_repo = all_exs[0].source_repo if all_exs else (str(args.dataset) if args.dataset else args.prefer_repo)
+        dataset_repo = (
+            all_exs[0].source_repo
+            if all_exs
+            else (str(args.dataset) if args.dataset else args.prefer_repo)
+        )
     except DatasetUnavailable as e:
         write_raw(
             args.output,
@@ -253,7 +265,7 @@ class _AsyncClaudeShim:
         if hasattr(self._inner, "ask_async"):
             return await self._inner.ask_async(prompt, semaphore)
         async with semaphore:
-            return getattr(self._inner, "ask")(prompt)
+            return self._inner.ask(prompt)
 
 
 def run_arm(
@@ -263,7 +275,7 @@ def run_arm(
     *,
     concurrency: int = 5,
     recall_limit: int = 5,
-    calibra_factory: Optional[Callable[[Path], CalibraAdapter]] = None,
+    calibra_factory: Callable[[Path], CalibraAdapter] | None = None,
 ) -> list[RecordedHaluResult]:
     if concurrency != 5:
         raise ValueError("Phase 6.8 hard rule: concurrency must be 5")
@@ -271,12 +283,20 @@ def run_arm(
     sem = asyncio.Semaphore(concurrency)
 
     async def _go() -> list[RecordedHaluResult]:
-        return await _run_arm(arm, examples, shim, sem, recall_limit=recall_limit, calibra_factory=calibra_factory, on_item=None)
+        return await _run_arm(
+            arm,
+            examples,
+            shim,
+            sem,
+            recall_limit=recall_limit,
+            calibra_factory=calibra_factory,
+            on_item=None,
+        )
 
     return asyncio.run(_go())
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = _build_parser()
     args = ap.parse_args(argv)
     return asyncio.run(_main_async(args))
@@ -284,4 +304,3 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

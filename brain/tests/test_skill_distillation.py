@@ -4,9 +4,9 @@ from __future__ import annotations
 
 from brain.skill_distillation import (
     SkillRegistry,
+    TeacherTrace,
     generate_skill,
     refine_skill,
-    TeacherTrace,
 )
 from brain.skill_distillation.skill_evaluator import evaluate_student_with_skill
 
@@ -67,7 +67,9 @@ def test_failed_skill_eval_adds_refinement_note(monkeypatch):
         return "weak answer"
 
     # Monkeypatching avoids any external teacher model calls and keeps output stable.
-    monkeypatch.setattr("brain.skill_distillation.student_runner.StudentRunner.run", _fixed_with_skill)
+    monkeypatch.setattr(
+        "brain.skill_distillation.student_runner.StudentRunner.run", _fixed_with_skill
+    )
 
     trace = TeacherTrace(
         id="trace-33",

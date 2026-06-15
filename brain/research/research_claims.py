@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import timezone
+from datetime import UTC
 
 from brain.ingestion import SourceDocument
 from brain.ingestion.source_document import SourceType
@@ -40,7 +40,7 @@ def research_source_to_document(source: ResearchSource) -> SourceDocument:
         id=source.id,
         source_type=source_type,
         text=source.text,
-        created_at=source.fetched_at.astimezone(timezone.utc),
+        created_at=source.fetched_at.astimezone(UTC),
         metadata={
             "research_source_id": source.id,
             "uri": source.uri,

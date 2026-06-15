@@ -1,7 +1,7 @@
 """Dream report type."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -28,7 +28,7 @@ class DreamReport:
         object.__setattr__(self, "contradictions", contradictions)
         object.__setattr__(self, "consolidated_skills", consolidated_skills)
         object.__setattr__(self, "recommendations", recommendations)
-        ts = datetime.now(timezone.utc) if generated_at is None else generated_at
+        ts = datetime.now(UTC) if generated_at is None else generated_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", ts)

@@ -12,14 +12,13 @@ Categorical (string), and OpenCategorical (string) values.
 """
 
 from __future__ import annotations
+
 from abc import ABC, abstractmethod
 from dataclasses import dataclass
-from typing import Optional, Union
-
 
 # Allowed object types — mirrors the value types accepted by Calibra's
 # belief.update() methods.
-ObjectValue = Union[str, int, float]
+ObjectValue = str | int | float
 
 
 @dataclass(slots=True)
@@ -41,7 +40,7 @@ class Triple:
     predicate: str
     object: ObjectValue
     confidence: float
-    source_text: Optional[str] = None
+    source_text: str | None = None
 
     def __post_init__(self):
         if not self.subject:
@@ -51,9 +50,7 @@ class Triple:
         if self.object is None or self.object == "":
             raise ValueError("Triple.object must be non-empty")
         if not (0.0 <= self.confidence <= 1.0):
-            raise ValueError(
-                f"Triple.confidence must be in [0, 1], got {self.confidence}"
-            )
+            raise ValueError(f"Triple.confidence must be in [0, 1], got {self.confidence}")
 
 
 class ExtractionError(RuntimeError):
@@ -63,6 +60,7 @@ class ExtractionError(RuntimeError):
     NOT raise — they return [] and log to ~/.calibra/extraction_errors.log
     so the drainer can move past the queue item.
     """
+
     pass
 
 
@@ -78,8 +76,6 @@ class Extractor(ABC):
         """
         ...
 
-    def extract_with_threshold(
-        self, text: str, min_confidence: float = 0.6
-    ) -> list[Triple]:
+    def extract_with_threshold(self, text: str, min_confidence: float = 0.6) -> list[Triple]:
         """Extract and filter by confidence."""
         return [t for t in self.extract(text) if t.confidence >= min_confidence]

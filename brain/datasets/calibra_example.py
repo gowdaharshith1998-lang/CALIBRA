@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal, get_args
 
 from brain.replay import TrainingCandidate
 from brain.teachers import DatasetExample
-
 
 CalibraExampleType = Literal[
     "belief_extraction",
@@ -26,8 +25,8 @@ _ALLOWED_TYPES = set(get_args(CalibraExampleType))
 
 def _utc(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 @dataclass
@@ -38,7 +37,7 @@ class CalibraDatasetExample:
     target_text: str
     quality_score: float
     source_ids: tuple[str, ...] = ()
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -56,7 +55,7 @@ class CalibraDatasetExample:
         self.created_at = _utc(self.created_at)
 
     @classmethod
-    def from_teacher_example(cls, example: DatasetExample) -> "CalibraDatasetExample":
+    def from_teacher_example(cls, example: DatasetExample) -> CalibraDatasetExample:
         return cls(
             id=example.id,
             example_type=example.example_type,
@@ -68,9 +67,7 @@ class CalibraDatasetExample:
         )
 
     @classmethod
-    def from_training_candidate(
-        cls, candidate: TrainingCandidate
-    ) -> "CalibraDatasetExample":
+    def from_training_candidate(cls, candidate: TrainingCandidate) -> CalibraDatasetExample:
         return cls(
             id=candidate.id,
             example_type=candidate.candidate_type,

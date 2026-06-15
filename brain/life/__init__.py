@@ -1,6 +1,7 @@
 """Life runtime backend package for phase 31."""
 
-from .cli import main, run as cli_run
+from .cli import main
+from .cli import run as cli_run
 from .runtime import (
     AnswerResult,
     IngestResult,

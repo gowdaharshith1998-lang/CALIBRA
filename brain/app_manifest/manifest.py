@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
+
 from .system_requirements import SystemRequirements
 
 
@@ -19,7 +20,9 @@ class AppManifest:
     raw_parameter_disabled: bool = True
 
 
-def build_default_manifest(*, vault_path: str | None = None, data_dir: str | None = None) -> AppManifest:
+def build_default_manifest(
+    *, vault_path: str | None = None, data_dir: str | None = None
+) -> AppManifest:
     base = Path.home() / ".calibra" / "app"
     return AppManifest(
         name="calibra-backend",

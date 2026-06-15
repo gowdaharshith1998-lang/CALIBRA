@@ -42,7 +42,9 @@ def test_conversation_creates_evidence_and_claim_nodes():
         assert node.node_type == "belief"
         assert result.document_id in node.source_ids
 
-        derived = [edge for edge in graph.outgoing_edges(claim_id) if edge.edge_type == "derived_from"]
+        derived = [
+            edge for edge in graph.outgoing_edges(claim_id) if edge.edge_type == "derived_from"
+        ]
         assert any(edge.target_id == result.evidence_node_id for edge in derived)
 
 
@@ -56,7 +58,9 @@ def test_terminal_log_ingestion_extracts_passed_facts():
 
     assert result.skipped_reason is None
     assert result.claim_node_ids
-    assert any("passed" in graph.get_node(claim_id).text.lower() for claim_id in result.claim_node_ids)
+    assert any(
+        "passed" in graph.get_node(claim_id).text.lower() for claim_id in result.claim_node_ids
+    )
 
     search = graph.find_by_text("passed", limit=5)
     assert search

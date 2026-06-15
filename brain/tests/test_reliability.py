@@ -6,14 +6,14 @@ confirm() / contradict() methods, network wrappers, and BMR merge
 behavior. Persistence round-trip too.
 """
 
-import pytest
 import pathlib
+
+import pytest
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.network import BeliefNetwork
-
+from brain.core.open_categorical import OpenCategoricalBelief
 
 # ============================================================
 # Default values
@@ -70,7 +70,7 @@ def test_reliability_formula_after_mixed_outcomes():
         b.confirm()
     for _ in range(2):
         b.contradict()
-    assert b.reliability() == pytest.approx(6/9)
+    assert b.reliability() == pytest.approx(6 / 9)
 
 
 def test_reliability_high_after_many_confirms():
@@ -96,7 +96,7 @@ def test_categorical_confirm_contradict_work():
     b.contradict()
     assert b.n_confirmed == 2
     assert b.n_contradicted == 1
-    assert b.reliability() == pytest.approx(3/5)
+    assert b.reliability() == pytest.approx(3 / 5)
 
 
 def test_open_categorical_confirm_contradict_work():
@@ -105,7 +105,7 @@ def test_open_categorical_confirm_contradict_work():
     b.contradict()
     assert b.n_confirmed == 1
     assert b.n_contradicted == 1
-    assert b.reliability() == pytest.approx(2/4)
+    assert b.reliability() == pytest.approx(2 / 4)
 
 
 # ============================================================
@@ -146,6 +146,7 @@ def test_network_contradict_unknown_belief_raises():
 
 def test_reliability_gate_multiplies_confidence_by_reliability():
     from brain.core.calibration import _apply_reliability_gate
+
     b = Belief(name="x", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0)
     # Default reliability = 0.5
     effective = _apply_reliability_gate(b, raw_confidence=0.8)
@@ -154,6 +155,7 @@ def test_reliability_gate_multiplies_confidence_by_reliability():
 
 def test_reliability_gate_high_reliability_preserves_confidence():
     from brain.core.calibration import _apply_reliability_gate
+
     b = Belief(name="x", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0)
     for _ in range(100):
         b.confirm()
@@ -164,6 +166,7 @@ def test_reliability_gate_high_reliability_preserves_confidence():
 
 def test_reliability_gate_low_reliability_drops_confidence():
     from brain.core.calibration import _apply_reliability_gate
+
     b = Belief(name="x", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0)
     for _ in range(20):
         b.contradict()
@@ -178,7 +181,7 @@ def test_reliability_gate_low_reliability_drops_confidence():
 
 
 def test_persistence_round_trips_reliability_counters(tmp_path):
-    from brain.memory.persistence import save, load
+    from brain.memory.persistence import load, save
 
     net = BeliefNetwork()
     b = Belief(name="age", mu=30.0, kappa=1.0, nu=1.0, sigma_sq=1.0)
@@ -194,7 +197,7 @@ def test_persistence_round_trips_reliability_counters(tmp_path):
 
     assert loaded.beliefs["age"].n_confirmed == 7
     assert loaded.beliefs["age"].n_contradicted == 3
-    assert loaded.beliefs["age"].reliability() == pytest.approx(8/12)
+    assert loaded.beliefs["age"].reliability() == pytest.approx(8 / 12)
 
 
 def test_persistence_old_format_loads_with_zero_counters(tmp_path):
@@ -205,6 +208,7 @@ def test_persistence_old_format_loads_with_zero_counters(tmp_path):
     'name' field) and a LIST of edge dicts.
     """
     import json
+
     fake_v3 = {
         "version": 3,
         "saved_at": 0.0,
@@ -233,6 +237,7 @@ def test_persistence_old_format_loads_with_zero_counters(tmp_path):
     path.write_text(json.dumps(fake_v3))
 
     from brain.memory.persistence import load
+
     net = load(path)
     b = net.beliefs["old_belief"]
     assert b.n_confirmed == 0
@@ -242,6 +247,7 @@ def test_persistence_old_format_loads_with_zero_counters(tmp_path):
 
 def test_persistence_format_version_is_four():
     from brain.memory.persistence import FORMAT_VERSION
+
     assert FORMAT_VERSION == 4
 
 
@@ -253,10 +259,8 @@ def test_persistence_format_version_is_four():
 def test_bmr_nig_merge_sums_reliability_counters():
     from brain.core.bmr import _merge_nig
 
-    a = Belief(name="a", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0,
-               n_confirmed=3, n_contradicted=1)
-    b = Belief(name="b", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0,
-               n_confirmed=2, n_contradicted=4)
+    a = Belief(name="a", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0, n_confirmed=3, n_contradicted=1)
+    b = Belief(name="b", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0, n_confirmed=2, n_contradicted=4)
     merged = _merge_nig(a, b, merged_name="m")
     assert merged.n_confirmed == 5
     assert merged.n_contradicted == 5
@@ -265,10 +269,8 @@ def test_bmr_nig_merge_sums_reliability_counters():
 def test_bmr_categorical_merge_sums_reliability_counters():
     from brain.core.bmr import _merge_categorical
 
-    a = CategoricalBelief(name="a", alphas={"x": 1.0},
-                          n_confirmed=10, n_contradicted=2)
-    b = CategoricalBelief(name="b", alphas={"x": 1.0},
-                          n_confirmed=5, n_contradicted=3)
+    a = CategoricalBelief(name="a", alphas={"x": 1.0}, n_confirmed=10, n_contradicted=2)
+    b = CategoricalBelief(name="b", alphas={"x": 1.0}, n_confirmed=5, n_contradicted=3)
     merged = _merge_categorical(a, b, merged_name="m")
     assert merged.n_confirmed == 15
     assert merged.n_contradicted == 5

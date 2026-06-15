@@ -32,11 +32,13 @@ def _execute_job(kind: str) -> str:
 
 def run_jobs(jobs: tuple[JobSpec, ...] | None = None) -> tuple[LearningReceipt, ...]:
     chosen = tuple(
-        sorted(jobs if jobs is not None else default_jobs(), key=lambda item: (item.kind, item.order))
+        sorted(
+            jobs if jobs is not None else default_jobs(), key=lambda item: (item.kind, item.order)
+        )
     )
     receipts: list[LearningReceipt] = []
 
-    for index, job in enumerate(chosen, start=1):
+    for _index, job in enumerate(chosen, start=1):
         if not job.enabled:
             continue
         receipts.append(

@@ -11,4 +11,3 @@ def run_quality(runtime: LifeRuntime):
 
 def run_status(runtime: LifeRuntime):
     return runtime.status()
-

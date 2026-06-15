@@ -28,16 +28,15 @@ uses confidence directly (correct), not F.
 """
 
 from __future__ import annotations
+
 import math
 import random
-from typing import Optional, Union
 
-from brain.core.belief import Belief, EPSILON
+from brain.core.belief import EPSILON, Belief
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
-from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
-
+from brain.core.network import BeliefNetwork
+from brain.core.open_categorical import OpenCategoricalBelief
 
 # Scaling factor for complexity vs accuracy in the F = C - A decomposition.
 # 1.0 = textbook. Lower = penalize over-commitment less. Higher = more.
@@ -47,17 +46,17 @@ COMPLEXITY_WEIGHT = 1.0
 def belief_commitment_score(belief) -> float:
     """
     Compute free energy contribution of a single belief.
-    
+
     For a Gaussian belief:
       complexity ≈ 0.5 * log(tau / 2π)   [precision-driven]
       accuracy ≈ tau / (tau + 1)          [confidence as fit proxy]
       F = COMPLEXITY_WEIGHT * complexity - accuracy
-    
+
     For a CategoricalBelief:
       complexity ≈ entropy reduction from uniform
       accuracy ≈ confidence
       F = COMPLEXITY_WEIGHT * complexity - accuracy
-    
+
     Returns 0.0 for an uninformative (never-updated) belief — no commitment,
     no fit, free energy contribution is zero.
     """
@@ -67,7 +66,7 @@ def belief_commitment_score(belief) -> float:
         complexity = 0.5 * math.log(belief.tau / (2 * math.pi))
         accuracy = belief.tau / (belief.tau + 1.0)
         return COMPLEXITY_WEIGHT * complexity - accuracy
-    
+
     elif isinstance(belief, CategoricalBelief):
         if not belief.alphas or belief.n_updates == 0:
             return 0.0
@@ -82,18 +81,18 @@ def belief_commitment_score(belief) -> float:
             complexity = max_entropy - belief.entropy()
         accuracy = belief.confidence()
         return COMPLEXITY_WEIGHT * complexity - accuracy
-    
+
     else:
         raise TypeError(f"Unknown belief type: {type(belief).__name__}")
 
 
-def total_commitment_score(network: Union[BeliefNetwork, HierarchicalNetwork]) -> float:
+def total_commitment_score(network: BeliefNetwork | HierarchicalNetwork) -> float:
     """
     Compute total free energy summed across all beliefs in the network.
-    
+
     Lower = brain is in better state (well-fit, appropriately committed).
     Higher = brain has surprises or over-commitments that need resolving.
-    
+
     Works on both BeliefNetwork and HierarchicalNetwork.
     """
     if isinstance(network, HierarchicalNetwork):
@@ -102,13 +101,11 @@ def total_commitment_score(network: Union[BeliefNetwork, HierarchicalNetwork]) -
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     return sum(belief_commitment_score(b) for b in net.beliefs.values())
 
 
-def commitment_score_breakdown(
-    network: Union[BeliefNetwork, HierarchicalNetwork]
-) -> dict[str, float]:
+def commitment_score_breakdown(network: BeliefNetwork | HierarchicalNetwork) -> dict[str, float]:
     """
     Return per-belief free energy contributions.
     Useful for debugging — see which beliefs are contributing what.
@@ -119,19 +116,19 @@ def commitment_score_breakdown(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     return {name: belief_commitment_score(b) for name, b in net.beliefs.items()}
 
 
 def most_uncertain_beliefs(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     k: int = 5,
     threshold: float = 0.5,
 ) -> list[tuple[str, float]]:
     """
     Return the top-k most uncertain beliefs (lowest confidence).
     Filters to beliefs below confidence threshold.
-    
+
     This is a foundational query for the curiosity engine in Week 3-4 —
     "what should the brain ask about?"
     """
@@ -141,22 +138,19 @@ def most_uncertain_beliefs(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     candidates = [
-        (name, b.confidence())
-        for name, b in net.beliefs.items()
-        if b.confidence() < threshold
+        (name, b.confidence()) for name, b in net.beliefs.items() if b.confidence() < threshold
     ]
     candidates.sort(key=lambda x: x[1])  # ascending confidence (least confident first)
     return candidates[:k]
 
 
-
 # ─────────────────────────────────────────────────────────────────
 # Proper variational free energy (Week 3-4 fix — Stage 4 of free-energy fix)
-# 
+#
 # F = KL(posterior || prior) - mean_log_likelihood
-# 
+#
 # Lower F = better. F goes negative when accuracy outweighs complexity
 # (evidence well-supports the belief, no over-commitment). F goes positive
 # when belief moved far from prior without being supported by evidence.
@@ -169,105 +163,97 @@ def most_uncertain_beliefs(
 def _digamma(x: float) -> float:
     """
     Numerical approximation of the digamma function ψ(x) = d/dx log Γ(x).
-    
+
     Used in Dirichlet KL divergence. Stdlib doesn't include digamma.
     Uses the recurrence ψ(x+1) = ψ(x) + 1/x to push x into the asymptotic
     range, then applies the asymptotic series.
-    
+
     Accurate to ~10 decimal places for x > 0.
     """
     if x <= 0:
         # Digamma has poles at non-positive integers; we never call it there
         # in practice (Dirichlet alphas are floored at ALPHA_FLOOR > 0).
         raise ValueError(f"_digamma requires x > 0, got {x}")
-    
+
     result = 0.0
     # Push x up to at least 6 using the recurrence
     while x < 6.0:
         result -= 1.0 / x
         x += 1.0
-    
+
     # Asymptotic expansion for large x
     inv = 1.0 / x
     inv2 = inv * inv
     result += math.log(x) - 0.5 * inv
-    result -= inv2 * (1.0/12.0 - inv2 * (1.0/120.0 - inv2 * 1.0/252.0))
+    result -= inv2 * (1.0 / 12.0 - inv2 * (1.0 / 120.0 - inv2 * 1.0 / 252.0))
     return result
 
 
 def _kl_gaussian(mu_q: float, tau_q: float, mu_p: float, tau_p: float) -> float:
     """
     KL divergence between two Gaussians: KL(N(mu_q, tau_q) || N(mu_p, tau_p)).
-    
+
     tau is precision (1/variance). Closed form:
       KL = 0.5 * [tau_p*(mu_q - mu_p)^2 + tau_p/tau_q - 1 - log(tau_p/tau_q)]
-    
+
     Returns 0.0 when both distributions are uninformative (tau <= EPSILON).
     """
     if tau_q <= EPSILON or tau_p <= EPSILON:
         # Uninformative — KL is undefined / zero by convention
         return 0.0
-    
+
     ratio = tau_p / tau_q
-    return 0.5 * (
-        tau_p * (mu_q - mu_p) ** 2
-        + ratio
-        - 1.0
-        - math.log(ratio)
-    )
+    return 0.5 * (tau_p * (mu_q - mu_p) ** 2 + ratio - 1.0 - math.log(ratio))
 
 
 def _kl_dirichlet(alphas_q: dict, alphas_p: dict) -> float:
     """
     KL divergence between two Dirichlets: KL(Dir(alphas_q) || Dir(alphas_p)).
-    
+
     Closed form (sums over the union of categories):
       KL = log Γ(Σα_q) - Σ log Γ(α_q,i)
          - log Γ(Σα_p) + Σ log Γ(α_p,i)
          + Σ (α_q,i - α_p,i) * (ψ(α_q,i) - ψ(Σα_q))
-    
+
     For categories present in only one distribution, we treat the missing
     side as having alpha = ALPHA_FLOOR (matches CategoricalBelief behavior).
     """
     from brain.core.categorical_belief import ALPHA_FLOOR
-    
+
     if not alphas_q or not alphas_p:
         return 0.0
-    
+
     # Union of categories — both distributions need entries for each
     all_cats = set(alphas_q) | set(alphas_p)
-    
+
     a_q = {c: alphas_q.get(c, ALPHA_FLOOR) for c in all_cats}
     a_p = {c: alphas_p.get(c, ALPHA_FLOOR) for c in all_cats}
-    
+
     sum_q = sum(a_q.values())
     sum_p = sum(a_p.values())
-    
+
     # log Γ(Σα_q) - Σ log Γ(α_q,i)
     term1 = math.lgamma(sum_q) - sum(math.lgamma(a) for a in a_q.values())
     # -log Γ(Σα_p) + Σ log Γ(α_p,i)
     term2 = -math.lgamma(sum_p) + sum(math.lgamma(a) for a in a_p.values())
     # Σ (α_q,i - α_p,i) * (ψ(α_q,i) - ψ(Σα_q))
     psi_sum_q = _digamma(sum_q)
-    term3 = sum(
-        (a_q[c] - a_p[c]) * (_digamma(a_q[c]) - psi_sum_q)
-        for c in all_cats
-    )
-    
+    term3 = sum((a_q[c] - a_p[c]) * (_digamma(a_q[c]) - psi_sum_q) for c in all_cats)
+
     return term1 + term2 + term3
 
 
 def belief_free_energy_proper(belief) -> float:
     """
     Compute textbook variational free energy of a single belief.
-    
+
     F = KL(posterior || prior) - mean_log_likelihood
-    
+
     Lower F = better. F = 0 when belief hasn't moved from prior and has no
     evidence (uninformative state). F < 0 when evidence well-supports the
     current state. F > 0 when belief moved far from prior without sufficient
     evidence.
-    
+
     Requires Stages 1-2 fields: prior_mu/prior_tau (Belief),
     prior_alphas (CategoricalBelief), log_likelihood_sum (both).
     """
@@ -275,19 +261,16 @@ def belief_free_energy_proper(belief) -> float:
         # Uninformative (never updated) — F = 0
         if belief.tau <= EPSILON or belief.n_updates == 0:
             return 0.0
-        
-        complexity = _kl_gaussian(
-            belief.mu, belief.tau,
-            belief.prior_mu, belief.prior_tau
-        )
+
+        complexity = _kl_gaussian(belief.mu, belief.tau, belief.prior_mu, belief.prior_tau)
         # Mean log-likelihood of evidence under current state
         accuracy = belief.log_likelihood_sum / belief.n_updates
         return COMPLEXITY_WEIGHT * complexity - accuracy
-    
+
     elif isinstance(belief, CategoricalBelief):
         if not belief.alphas or belief.n_updates == 0:
             return 0.0
-        
+
         complexity = _kl_dirichlet(belief.alphas, belief.prior_alphas)
         accuracy = belief.log_likelihood_sum / belief.n_updates
         return COMPLEXITY_WEIGHT * complexity - accuracy
@@ -296,27 +279,22 @@ def belief_free_energy_proper(belief) -> float:
         if not getattr(belief, "canonicals", None) or belief.n_updates == 0:
             return 0.0
 
-        alphas_q = {
-            str(c["canonical_text"]): float(c["count"])
-            for c in belief.canonicals
-        }
+        alphas_q = {str(c["canonical_text"]): float(c["count"]) for c in belief.canonicals}
         # Symmetric Dirichlet prior over the currently-active canonical set.
         alpha0 = 1.0
-        alphas_p = {k: alpha0 for k in alphas_q.keys()}
+        alphas_p = dict.fromkeys(alphas_q.keys(), alpha0)
         complexity = _kl_dirichlet(alphas_q, alphas_p)
         accuracy = belief.log_likelihood_sum / belief.n_updates
         return COMPLEXITY_WEIGHT * complexity - accuracy
-    
+
     else:
         raise TypeError(f"Unknown belief type: {type(belief).__name__}")
 
 
-def total_free_energy_proper(
-    network: Union[BeliefNetwork, HierarchicalNetwork]
-) -> float:
+def total_free_energy_proper(network: BeliefNetwork | HierarchicalNetwork) -> float:
     """
     Total textbook variational free energy across the network.
-    
+
     Lower = better. This is the quantity active inference minimizes.
     """
     if isinstance(network, HierarchicalNetwork):
@@ -325,13 +303,11 @@ def total_free_energy_proper(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     return sum(belief_free_energy_proper(b) for b in net.beliefs.values())
 
 
-def free_energy_breakdown_proper(
-    network: Union[BeliefNetwork, HierarchicalNetwork]
-) -> dict[str, float]:
+def free_energy_breakdown_proper(network: BeliefNetwork | HierarchicalNetwork) -> dict[str, float]:
     """Per-belief textbook free energy contributions."""
     if isinstance(network, HierarchicalNetwork):
         net = network.network
@@ -339,7 +315,7 @@ def free_energy_breakdown_proper(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     return {name: belief_free_energy_proper(b) for name, b in net.beliefs.items()}
 
 
@@ -361,7 +337,6 @@ free_energy_breakdown = commitment_score_breakdown
 
 from dataclasses import dataclass
 
-
 # ============================================================
 # Phase 4b.0 — Joint log-likelihood for network-level scoring (BMR)
 # ============================================================
@@ -373,7 +348,7 @@ from dataclasses import dataclass
 # network's predictive distributions -- DOES compose, and is the signal
 # BMR uses to distinguish redundant merges from incoherent merges.
 #
-# See LAB_NOTEBOOK.md (May 1, 2026 entry) for the diagnosis.
+# See docs/research/LAB_NOTEBOOK.md (May 1, 2026 entry) for the diagnosis.
 
 # Probability floor for unknown observations under joint scoring.
 _EPSILON_PROB = 1e-6
@@ -561,8 +536,10 @@ def joint_free_energy(
                 else:
                     posterior_tau = max(belief.tau, 1e-12)
                 complexity += _kl_gaussian(
-                    belief.mu, posterior_tau,
-                    belief.prior_mu, belief.prior_tau,
+                    belief.mu,
+                    posterior_tau,
+                    belief.prior_mu,
+                    belief.prior_tau,
                 )
         elif isinstance(belief, CategoricalBelief):
             if belief.alphas and belief.prior_alphas:
@@ -584,29 +561,30 @@ def joint_free_energy(
 class Observation:
     """
     A single piece of evidence in a joint observation event.
-    
+
     For Gaussian beliefs: value is float, weight is precision.
     For categorical beliefs: value is str (category), weight is evidence weight.
     """
+
     belief_name: str
     value: object  # float or str depending on belief type
     weight: float = 1.0
 
 
 def joint_observation(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     observations: list[Observation],
     propagate: bool = True,
 ) -> dict[str, float]:
     """
     Apply multiple simultaneous evidence updates as one atomic event.
-    
+
     All direct updates run first (no propagation). Then propagation runs
     once for each observation, after all direct updates are applied. This
     avoids the case where intermediate propagation distorts later updates.
-    
+
     Returns dict {belief_name: surprise} for everything that got updated.
-    
+
     Raises:
       KeyError: if any observation references an unknown belief
       TypeError: for unsupported network types
@@ -617,19 +595,16 @@ def joint_observation(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     # Validate all references first — fail loudly before doing anything
     for obs in observations:
         if obs.belief_name not in net.beliefs:
-            raise KeyError(
-                f"Observation references unknown belief: {obs.belief_name!r}"
-            )
+            raise KeyError(f"Observation references unknown belief: {obs.belief_name!r}")
         if obs.weight < 0:
             raise ValueError(
-                f"Observation weight must be >= 0, got {obs.weight} "
-                f"for {obs.belief_name!r}"
+                f"Observation weight must be >= 0, got {obs.weight} for {obs.belief_name!r}"
             )
-    
+
     # Phase 1: apply all direct updates without propagation
     surprises = {}
     for obs in observations:
@@ -640,7 +615,7 @@ def joint_observation(
             propagate=False,
         )
         surprises.update(s)
-    
+
     # Phase 2: now run propagation, once per observation
     if propagate:
         for obs in observations:
@@ -649,28 +624,22 @@ def joint_observation(
             # Wait — that won't work because update() always applies the
             # evidence. We need a different approach: manually walk the
             # neighbors of each updated belief.
-            belief = net.beliefs[obs.belief_name]
-            for neighbor_name, edge_weight in net.edges.get(
-                obs.belief_name, {}
-            ).items():
+            for neighbor_name, edge_weight in net.edges.get(obs.belief_name, {}).items():
                 from brain.core.network import EDGE_FLOOR, PROPAGATION_FACTOR
+
                 if edge_weight < EDGE_FLOOR:
                     continue
                 neighbor = net.beliefs[neighbor_name]
-                propagated_strength = (
-                    obs.weight * edge_weight * PROPAGATION_FACTOR
-                )
+                propagated_strength = obs.weight * edge_weight * PROPAGATION_FACTOR
                 # Type-aware propagation, same rule as BeliefNetwork.update()
                 try:
-                    if (isinstance(neighbor, Belief)
-                            and isinstance(obs.value, (int, float))):
+                    if isinstance(neighbor, Belief) and isinstance(obs.value, (int, float)):
                         s = neighbor.update(
                             evidence_value=float(obs.value),
                             evidence_precision=propagated_strength,
                         )
                         surprises[neighbor_name] = s
-                    elif (isinstance(neighbor, CategoricalBelief)
-                            and isinstance(obs.value, str)):
+                    elif isinstance(neighbor, CategoricalBelief) and isinstance(obs.value, str):
                         s = neighbor.update(
                             category=obs.value,
                             evidence_weight=propagated_strength,
@@ -678,28 +647,28 @@ def joint_observation(
                         surprises[neighbor_name] = s
                 except Exception:
                     pass
-        
+
         net.n_propagations += 1
-    
+
     return surprises
 
 
 def predict_observation(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     belief_name: str,
 ) -> dict:
     """
     Generate a prediction of what we'd expect to observe for a belief.
-    
+
     This is the GENERATIVE direction of active inference.
-    
+
     For Gaussian belief, returns:
         {"type": "gaussian", "mu": float, "sigma": float, "confidence": float}
-    
+
     For categorical belief, returns:
         {"type": "categorical", "distribution": {cat: prob, ...},
          "best": (cat, prob), "confidence": float}
-    
+
     For an uninformative belief, the prediction is maximally uncertain:
         - Gaussian: sigma = inf
         - Categorical: empty distribution
@@ -710,12 +679,12 @@ def predict_observation(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     if belief_name not in net.beliefs:
         raise KeyError(f"Unknown belief: {belief_name!r}")
-    
+
     belief = net.beliefs[belief_name]
-    
+
     if isinstance(belief, Belief):
         mu, sigma = belief.predict()
         return {
@@ -724,7 +693,7 @@ def predict_observation(
             "sigma": sigma,
             "confidence": belief.confidence(),
         }
-    
+
     elif isinstance(belief, CategoricalBelief):
         distribution = belief.probabilities()
         best_cat, best_prob = belief.predict()
@@ -734,19 +703,19 @@ def predict_observation(
             "best": (best_cat, best_prob),
             "confidence": belief.confidence(),
         }
-    
+
     else:
         raise TypeError(f"Unknown belief type: {type(belief).__name__}")
 
 
 def predict_all(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     only_uncertain: bool = False,
     threshold: float = 0.5,
 ) -> dict[str, dict]:
     """
     Generate predictions for every belief in the network.
-    
+
     If only_uncertain=True, returns only beliefs below confidence threshold —
     i.e., the things the brain is least sure about. Useful for the
     curiosity engine.
@@ -757,7 +726,7 @@ def predict_all(
         net = network
     else:
         raise TypeError(f"Unknown network type: {type(network).__name__}")
-    
+
     predictions = {}
     for name, belief in net.beliefs.items():
         if only_uncertain and belief.confidence() >= threshold:

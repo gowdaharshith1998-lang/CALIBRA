@@ -18,13 +18,12 @@ Returns a metadata dict; caller can inspect convergence behaviour.
 """
 
 from __future__ import annotations
+
 import math
-from typing import Tuple
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
-
 
 # Top-K candidates to consider in the initial loop. Expanded with 2-hop
 # neighbors of the current top candidate on subsequent loops if no
@@ -39,7 +38,9 @@ def _surprise_under(belief, value) -> float:
     try:
         if isinstance(belief, Belief) and isinstance(value, (int, float)):
             return float(belief.surprise(float(value)))
-        if isinstance(belief, (CategoricalBelief, OpenCategoricalBelief)) and isinstance(value, str):
+        if isinstance(belief, (CategoricalBelief, OpenCategoricalBelief)) and isinstance(
+            value, str
+        ):
             return float(belief.surprise(value))
     except Exception:
         return float("inf")
@@ -89,7 +90,7 @@ def _fallback_result(network, hint: str, value, n_loops: int) -> dict:
 
 def refined_observe(
     network,
-    observation: Tuple[str, object],
+    observation: tuple[str, object],
     max_loops: int = 5,
     convergence_threshold: float = 0.01,
 ) -> dict:

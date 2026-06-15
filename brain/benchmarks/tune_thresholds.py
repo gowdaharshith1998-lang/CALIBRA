@@ -25,16 +25,17 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
-from brain.core import calibration as cal
 from brain.benchmarks.run_calibration_benchmark import (
-    build_network, run_query, ERROR_WEIGHTS, score_result,
+    build_network,
+    run_query,
+    score_result,
 )
-
+from brain.core import calibration as cal
 
 # Grid search space — reasonable values around the current defaults.
 GRID = {
-    "CONFIDENCE_FLOOR":       [0.20, 0.25, 0.30, 0.35, 0.40],
-    "CONFIDENCE_CEILING":     [0.70, 0.75, 0.80, 0.85, 0.90],
+    "CONFIDENCE_FLOOR": [0.20, 0.25, 0.30, 0.35, 0.40],
+    "CONFIDENCE_CEILING": [0.70, 0.75, 0.80, 0.85, 0.90],
     "HIGH_SURPRISE_THRESHOLD": [2.0, 2.5, 3.0, 3.5, 4.0],
     "LOW_PROBABILITY_THRESHOLD": [0.10, 0.15, 0.20, 0.25, 0.30],
 }
@@ -65,10 +66,8 @@ def evaluate_thresholds(cases, floor, ceiling, surprise, low_prob):
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("--top", type=int, default=5,
-                        help="Show top-N best configurations")
-    parser.add_argument("--fixture",
-                        default=str(Path(__file__).parent / "calibration_v1.json"))
+    parser.add_argument("--top", type=int, default=5, help="Show top-N best configurations")
+    parser.add_argument("--fixture", default=str(Path(__file__).parent / "calibration_v1.json"))
     args = parser.parse_args()
 
     with open(args.fixture) as f:
@@ -89,16 +88,19 @@ def main():
 
     results = []
     for i, combo in enumerate(combos):
-        params = dict(zip(keys, combo))
-        n_correct, n_total, penalty = evaluate_thresholds(cases, **{
-            "floor": params["CONFIDENCE_FLOOR"],
-            "ceiling": params["CONFIDENCE_CEILING"],
-            "surprise": params["HIGH_SURPRISE_THRESHOLD"],
-            "low_prob": params["LOW_PROBABILITY_THRESHOLD"],
-        })
+        params = dict(zip(keys, combo, strict=False))
+        n_correct, n_total, penalty = evaluate_thresholds(
+            cases,
+            **{
+                "floor": params["CONFIDENCE_FLOOR"],
+                "ceiling": params["CONFIDENCE_CEILING"],
+                "surprise": params["HIGH_SURPRISE_THRESHOLD"],
+                "low_prob": params["LOW_PROBABILITY_THRESHOLD"],
+            },
+        )
         results.append((penalty, -n_correct, i, params, n_correct, n_total))
         if (i + 1) % 100 == 0:
-            print(f"  {i+1}/{len(combos)} evaluated...")
+            print(f"  {i + 1}/{len(combos)} evaluated...")
 
     # Restore originals
     for k, v in originals.items():
@@ -111,10 +113,14 @@ def main():
     print("=" * 70)
     print(f"Top {args.top} configurations:")
     print("=" * 70)
-    for rank, (penalty, neg_correct, _idx, params, correct, total) in enumerate(results[:args.top]):
+    for _rank, (penalty, neg_correct, _idx, params, _correct, total) in enumerate(
+        results[: args.top]
+    ):
         n_correct = -neg_correct
         accuracy = n_correct / total
-        print(f"\n#{i+1}  accuracy={n_correct}/{total} ({accuracy:.1%})  weighted_error={penalty}")
+        print(
+            f"\n#{i + 1}  accuracy={n_correct}/{total} ({accuracy:.1%})  weighted_error={penalty}"
+        )
         for k, v in params.items():
             default = originals[k]
             marker = "" if v == default else "  ←"

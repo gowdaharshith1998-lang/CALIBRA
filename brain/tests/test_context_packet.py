@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from brain.context import ContextFact, ContextPacket, GraphContextBuilder
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
@@ -69,7 +69,7 @@ def test_graph_context_builder_includes_facts():
 
 def test_context_builder_flags_low_trust_and_stale_nodes():
     graph = InMemoryGraphMemory()
-    old = datetime.now(timezone.utc) - timedelta(seconds=default_expiry_seconds("live") + 10)
+    old = datetime.now(UTC) - timedelta(seconds=default_expiry_seconds("live") + 10)
     graph.add_node(
         GraphNode(
             id="old",

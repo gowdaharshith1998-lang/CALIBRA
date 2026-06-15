@@ -37,10 +37,9 @@ Notes:
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import Optional
-import re
 
+import re
+from dataclasses import dataclass
 
 DEFAULT_ENCODER = "sentence-transformers/all-MiniLM-L6-v2"
 
@@ -48,10 +47,11 @@ DEFAULT_ENCODER = "sentence-transformers/all-MiniLM-L6-v2"
 @dataclass
 class BeliefMatch:
     """One result from BeliefRetriever.find()."""
-    name: str            # belief name in the network
-    score: float         # cosine similarity, [-1, 1] but typically [0, 1]
-    description: str     # human-readable description used for matching
-    layer: Optional[str] # 'memory' or 'concept' or None
+
+    name: str  # belief name in the network
+    score: float  # cosine similarity, [-1, 1] but typically [0, 1]
+    description: str  # human-readable description used for matching
+    layer: str | None  # 'memory' or 'concept' or None
 
     def __repr__(self) -> str:
         return f"BeliefMatch(name={self.name!r}, score={self.score:.3f})"
@@ -85,7 +85,7 @@ class BeliefRetriever:
     def __init__(
         self,
         network,
-        descriptions: Optional[dict[str, str]] = None,
+        descriptions: dict[str, str] | None = None,
         encoder_name: str = DEFAULT_ENCODER,
     ):
         self.network = network
@@ -94,7 +94,7 @@ class BeliefRetriever:
         self._encoder = None
         self._belief_names: list[str] = []
         self._belief_descriptions: list[str] = []
-        self._belief_layers: list[Optional[str]] = []
+        self._belief_layers: list[str | None] = []
         self._embeddings = None  # numpy array, shape (n_beliefs, 384)
 
     def _load_encoder(self) -> None:

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.graph_memory import GraphNode
 from brain.reality.freshness import is_expired
@@ -19,7 +19,7 @@ def evaluate_staleness(
     *,
     now: datetime | None = None,
 ) -> ImmuneProfile:
-    observed = node.updated_at if node.updated_at.tzinfo else node.updated_at.replace(tzinfo=timezone.utc)
+    observed = node.updated_at if node.updated_at.tzinfo else node.updated_at.replace(tzinfo=UTC)
     freshness = node.freshness
     trust = float(node.trust)
 

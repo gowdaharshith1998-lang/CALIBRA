@@ -4,19 +4,20 @@ from __future__ import annotations
 
 from collections import Counter
 from dataclasses import dataclass
+
 import numpy as np
 
 from brain.graph_memory import InMemoryGraphMemory
 from brain.immune import is_quarantined
 from brain.research.claim_quality import is_boilerplate, is_too_short
 
-from .interference import compute_interference
 from .amplitude import (
     MemoryAmplitude,
     born_rule_probability,
     compute_amplitude,
     score_from_components,
 )
+from .interference import compute_interference
 
 
 @dataclass
@@ -55,8 +56,7 @@ def traverse_memory(graph: InMemoryGraphMemory, query: str) -> tuple[MemoryAmpli
     duplicate_penalty = {text: max(0.0, (count - 1) * 0.05) for text, count in duplicates.items()}
 
     profile_map = {
-        item.node_id: item
-        for item in compute_interference(graph, tuple(node.id for node in nodes))
+        item.node_id: item for item in compute_interference(graph, tuple(node.id for node in nodes))
     }
     amplitudes: list[MemoryAmplitude] = []
 
@@ -77,7 +77,9 @@ def traverse_memory(graph: InMemoryGraphMemory, query: str) -> tuple[MemoryAmpli
 
         profile = profile_map.get(node.id)
         agreement = float(getattr(profile, "agreement_boost", 0.0)) if profile is not None else 0.0
-        contradiction = float(getattr(profile, "contradiction_penalty", 0.0)) if profile is not None else 0.0
+        contradiction = (
+            float(getattr(profile, "contradiction_penalty", 0.0)) if profile is not None else 0.0
+        )
 
         weak_penalty = 0.0
         if is_too_short(node.text) or is_boilerplate(node.text):
@@ -126,7 +128,9 @@ def traverse_memory(graph: InMemoryGraphMemory, query: str) -> tuple[MemoryAmpli
     return tuple(sorted(amplitudes, key=lambda item: (item.score, item.snippet), reverse=True))
 
 
-def quantum_walk(graph_adjacency: np.ndarray, n_steps: int = 5, *, start_index: int = 0) -> np.ndarray:
+def quantum_walk(
+    graph_adjacency: np.ndarray, n_steps: int = 5, *, start_index: int = 0
+) -> np.ndarray:
     """Continuous-time quantum walk from a basis-state initial condition."""
     adjacency = np.asarray(graph_adjacency, dtype=float)
     if adjacency.ndim != 2 or adjacency.shape[0] != adjacency.shape[1]:
@@ -149,6 +153,7 @@ def quantum_walk(graph_adjacency: np.ndarray, n_steps: int = 5, *, start_index: 
 
     try:
         from scipy.linalg import expm
+
         U = expm(-1j * adjacency * float(n_steps))
     except Exception:
         values, vectors = np.linalg.eig(adjacency.astype(np.complex128))

@@ -7,7 +7,6 @@ from typing import Protocol
 
 from .edge import GraphEdge
 
-
 TAU_FAST = 60.0
 TAU_SLOW = 86_400.0
 DEFAULT_ALPHA = 0.3

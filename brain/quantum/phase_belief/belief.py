@@ -13,8 +13,8 @@ Citations (plain text):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
+from dataclasses import dataclass
 from typing import Any
 
 
@@ -58,7 +58,7 @@ class PhaseEncodedBelief:
             raise ValueError("phase must equal arg(amplitude) wrapped to [-pi, pi]")
 
     @classmethod
-    def from_polar(cls, reliability: float, phase: float) -> "PhaseEncodedBelief":
+    def from_polar(cls, reliability: float, phase: float) -> PhaseEncodedBelief:
         """
         Create an amplitude from polar parameters.
 
@@ -90,4 +90,3 @@ class PhaseEncodedBelief:
 
 
 wrap_phase = _wrap_phase
-

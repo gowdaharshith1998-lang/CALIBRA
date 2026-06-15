@@ -15,4 +15,3 @@ def run_context(runtime: LifeRuntime, query: str):
 
 def run_synthesis(runtime: LifeRuntime, query: str) -> SynthesisResult:
     return runtime.synth(query)
-

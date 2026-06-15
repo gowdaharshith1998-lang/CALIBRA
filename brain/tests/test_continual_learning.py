@@ -1,9 +1,9 @@
 import pytest
 
-from brain.continual.online_beta import BetaPosterior, update, update_many
 from brain.continual.feedback import record_outcome
-from brain.core.network import BeliefNetwork
+from brain.continual.online_beta import BetaPosterior, update, update_many
 from brain.core.belief import Belief
+from brain.core.network import BeliefNetwork
 
 
 def test_beta_update_confirmed_increments_alpha():
@@ -67,4 +67,3 @@ def test_continual_module_imports_cleanly():
     import brain.continual as continual
 
     assert continual.BetaPosterior is BetaPosterior
-

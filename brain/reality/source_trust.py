@@ -4,7 +4,6 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-
 _TRUST_BY_SOURCE = {
     "official_api": 0.95,
     "official_site": 0.90,

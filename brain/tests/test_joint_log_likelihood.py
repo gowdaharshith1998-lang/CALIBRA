@@ -16,21 +16,22 @@ This is the load-bearing function for BMR. The four critical invariants:
 """
 
 from __future__ import annotations
+
 import math
+
 import pytest
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
-from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.inference import (
-    joint_log_likelihood,
-    joint_free_energy,
     _log_likelihood_dispatch,
     _log_likelihood_nig_belief,
+    joint_free_energy,
+    joint_log_likelihood,
 )
-
+from brain.core.network import BeliefNetwork
+from brain.core.open_categorical import OpenCategoricalBelief
 
 # ============================================================
 # Helpers
@@ -65,6 +66,7 @@ def test_network_with_one_empty_belief_has_zero_joint_lls():
 def test_unknown_network_type_raises():
     class Fake:
         pass
+
     with pytest.raises(TypeError, match="Unknown network type"):
         joint_log_likelihood(Fake())
 
@@ -285,7 +287,7 @@ def test_open_categorical_belief_contributes_to_joint_lls():
 def test_open_categorical_unknown_obs_contributes_epsilon():
     """An observation that doesn't cluster with any canonical contributes
     log(epsilon), not -inf. Joint-F must remain finite."""
-    from brain.core.inference import _log_likelihood_open_categorical_belief, _EPSILON_PROB
+    from brain.core.inference import _EPSILON_PROB, _log_likelihood_open_categorical_belief
 
     b = OpenCategoricalBelief(name="x")
     b.update(category="dentist")

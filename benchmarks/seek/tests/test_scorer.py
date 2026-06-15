@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from benchmarks.seek.dataset_loader import SeekExample
+from benchmarks.seek.runner import run_arm
 from benchmarks.seek.scorer import (
     SeekScores,
     calibration_alignment_score,
@@ -12,8 +14,6 @@ from benchmarks.seek.scorer import (
     grounded_reasoning_score,
     score_item,
 )
-from benchmarks.seek.runner import run_arm
-from benchmarks.seek.dataset_loader import SeekExample
 
 
 def test_grounded_reasoning_score():
@@ -34,7 +34,12 @@ def test_evidence_recovery_score():
 
 def test_calibration_alignment_score():
     assert calibration_alignment_score(response="KNOW: Paris.", has_supporting_evidence=True) == 1.0
-    assert calibration_alignment_score(response="UNKNOWN: not enough info.", has_supporting_evidence=False) == 1.0
+    assert (
+        calibration_alignment_score(
+            response="UNKNOWN: not enough info.", has_supporting_evidence=False
+        )
+        == 1.0
+    )
 
 
 def test_combined_score_aggregation():
@@ -98,7 +103,8 @@ def test_runner_concurrent_dispatch():
         def ask(self, prompt: str) -> str:
             return "KNOW: ok"
 
-    examples = [SeekExample(id=str(i), question="Q", answer="A", evidence=[], domain="d") for i in range(3)]
+    examples = [
+        SeekExample(id=str(i), question="Q", answer="A", evidence=[], domain="d") for i in range(3)
+    ]
     with pytest.raises(ValueError):
         run_arm("claude-baseline", examples, FakeClaude(), concurrency=4)
-

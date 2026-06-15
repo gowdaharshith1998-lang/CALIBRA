@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 from typing import Any
 
-from brain.affect.registry import AffectRegistry, AffectTag
+from brain.affect.registry import AffectRegistry
 
 
 def save_registry(registry: AffectRegistry, path: str | Path) -> None:

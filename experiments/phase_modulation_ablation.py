@@ -15,14 +15,13 @@ from __future__ import annotations
 import json
 import math
 from pathlib import Path
-
 from statistics import mean
 
 from brain.benchmarks import run_calibration_benchmark as calib_runner
-from brain.curiosity.eig import compute as compute_eig
-from brain.curiosity.interference_reasoner import Hypothesis, InterferenceModulation, modulated_eig
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
+from brain.curiosity.eig import compute as compute_eig
+from brain.curiosity.interference_reasoner import Hypothesis, InterferenceModulation, modulated_eig
 from brain.quantum.phase_belief.belief import PhaseEncodedBelief
 from brain.quantum.phase_belief.phase_derivation import derive_phase
 
@@ -46,7 +45,7 @@ def _pearson(xs: list[float], ys: list[float]) -> float | None:
         return None
     mx = mean(xs)
     my = mean(ys)
-    num = sum((a - mx) * (b - my) for a, b in zip(xs, ys))
+    num = sum((a - mx) * (b - my) for a, b in zip(xs, ys, strict=False))
     den_x = math.sqrt(sum((a - mx) ** 2 for a in xs))
     den_y = math.sqrt(sum((b - my) ** 2 for b in ys))
     if den_x == 0.0 or den_y == 0.0:
@@ -112,14 +111,22 @@ def evaluate_config(cases: list[dict], modulation: InterferenceModulation) -> di
             continue
 
         belief = net.beliefs[belief_name]
-        eig_result = compute_eig(question=str(case.get("description", case["id"])), belief=belief, n_samples=12)
+        eig_result = compute_eig(
+            question=str(case.get("description", case["id"])), belief=belief, n_samples=12
+        )
         base_eig = float(eig_result.value)
 
         hypotheses = _open_category_hypotheses(case["id"], belief)
         if hypotheses is None:
             continue
         h_a, h_b = hypotheses
-        modulated, _meta = modulated_eig(h_a, h_b, question=str(case.get("description", case["id"])), base_eig=base_eig, modulation=modulation)
+        modulated, _meta = modulated_eig(
+            h_a,
+            h_b,
+            question=str(case.get("description", case["id"])),
+            base_eig=base_eig,
+            modulation=modulation,
+        )
         xs.append(base_eig)
         ys.append(modulated)
 

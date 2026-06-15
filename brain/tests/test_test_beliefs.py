@@ -8,9 +8,10 @@ calibrated_query.
 """
 
 from __future__ import annotations
+
 import pytest
 
-from brain.core.calibration import calibrated_query, KnowledgeState
+from brain.core.calibration import KnowledgeState, calibrated_query
 from brain.llm.test_beliefs import build_test_network
 
 

@@ -10,13 +10,12 @@ from __future__ import annotations
 import sqlite3
 import sys
 import time
+from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from threading import Lock
-from typing import Iterator
-
 
 _DEFAULT_DB_PATH = Path.home() / ".calibra" / "calibra.sqlite"
 _LOCK = Lock()
@@ -41,9 +40,7 @@ def _ensure_schema(conn: sqlite3.Connection) -> None:
         )
         """
     )
-    conn.execute(
-        "CREATE INDEX IF NOT EXISTS idx_skill_inv_skill ON skill_invocations(skill_id)"
-    )
+    conn.execute("CREATE INDEX IF NOT EXISTS idx_skill_inv_skill ON skill_invocations(skill_id)")
     conn.execute(
         "CREATE INDEX IF NOT EXISTS idx_skill_inv_time ON skill_invocations(invoked_at_utc DESC)"
     )
@@ -111,7 +108,7 @@ class SkillInvocationRecorder:
         skill_id: str,
         *,
         trigger_text: str | None = None,
-    ) -> Iterator["_InvocationContext"]:
+    ) -> Iterator[_InvocationContext]:
         """Context manager: time the block, record outcome.
 
         Default outcome is ``success``. If the block raises, outcome becomes
@@ -120,7 +117,7 @@ class SkillInvocationRecorder:
         """
         ctx = _InvocationContext()
         start = time.perf_counter()
-        invoked_at = datetime.now(timezone.utc).isoformat()
+        invoked_at = datetime.now(UTC).isoformat()
         try:
             yield ctx
         except Exception as exc:

@@ -10,7 +10,6 @@ from .deps import runtime_dep
 from .schemas import SettingsPayload
 from .state import LocalApiRuntime
 
-
 router = APIRouter(prefix="/settings", tags=["settings"])
 
 
@@ -20,7 +19,9 @@ def get_settings(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
 
 
 @router.post("")
-def update_settings(payload: SettingsPayload, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def update_settings(
+    payload: SettingsPayload, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     if payload.vault_path is not None:
         runtime.settings.vault_path = payload.vault_path
     if payload.model_cache_path is not None:

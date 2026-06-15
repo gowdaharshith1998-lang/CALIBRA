@@ -4,10 +4,8 @@ from __future__ import annotations
 
 from .base import OrganHealth
 
-
 _HF_LOAD_ERROR = (
-    "Hugging Face dependencies are missing. Install them with:\n"
-    "  pip install torch transformers"
+    "Hugging Face dependencies are missing. Install them with:\n  pip install torch transformers"
 )
 
 
@@ -44,7 +42,7 @@ class HuggingFaceTextOrgan:
     def _require_transformers(self):
         try:
             import torch  # noqa: F401
-            from transformers import AutoTokenizer, AutoModelForCausalLM
+            from transformers import AutoModelForCausalLM, AutoTokenizer
         except ImportError as exc:
             raise RuntimeError(_HF_LOAD_ERROR) from exc
         return AutoTokenizer, AutoModelForCausalLM

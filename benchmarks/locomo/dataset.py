@@ -22,12 +22,10 @@ mini-dataset built by `synthetic_mini()`.
 """
 
 from __future__ import annotations
+
 import json
-import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable, Optional
-
 
 DEFAULT_DATASET_DIR = Path.home() / ".calibra" / "datasets" / "locomo"
 
@@ -54,7 +52,7 @@ class LocomoConversation:
 
 
 def load_dataset(
-    path: Optional[Path] = None,
+    path: Path | None = None,
     *,
     require_full_size: bool = False,
 ) -> list[LocomoConversation]:
@@ -93,9 +91,7 @@ def _parse_file(path: Path, *, require_full_size: bool = False) -> list[LocomoCo
 
     convs = [_parse_conv(c) for c in raw]
     if require_full_size and len(convs) != 50:
-        raise ValueError(
-            f"{path}: expected 50 conversations, got {len(convs)}"
-        )
+        raise ValueError(f"{path}: expected 50 conversations, got {len(convs)}")
     return convs
 
 
@@ -103,7 +99,9 @@ def _parse_conv(c: dict) -> LocomoConversation:
     turns = [LocomoTurn(role=t["role"], text=t["text"]) for t in c.get("turns", [])]
     questions = [
         LocomoQuestion(
-            id=str(q["id"]), text=q["text"], answer=q["answer"],
+            id=str(q["id"]),
+            text=q["text"],
+            answer=q["answer"],
             category=str(q.get("category", "unknown")),
         )
         for q in c.get("questions", [])

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from brain.training.adapter_registry import AdapterRecord, AdapterRegistry
 from brain.training.adapter_trainer import train_adapter
@@ -53,7 +53,7 @@ def test_adapter_registry_records_records():
         eval_score_before=0.55,
         eval_score_after=0.62,
         accepted=True,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
     registry.register(record)
 
@@ -64,15 +64,39 @@ def test_adapter_registry_records_records():
 
 def test_eval_gate_rejects_and_accepts_regressions():
     bad = evaluate_adaptation(
-        before={"faithfulness": 0.8, "hallucination": 0.2, "refusal_unknown": 0.7, "skill_task_performance": 0.8, "benchmark": 0.5},
-        after={"faithfulness": 0.7, "hallucination": 0.3, "refusal_unknown": 0.7, "skill_task_performance": 0.7, "benchmark": 0.4},
+        before={
+            "faithfulness": 0.8,
+            "hallucination": 0.2,
+            "refusal_unknown": 0.7,
+            "skill_task_performance": 0.8,
+            "benchmark": 0.5,
+        },
+        after={
+            "faithfulness": 0.7,
+            "hallucination": 0.3,
+            "refusal_unknown": 0.7,
+            "skill_task_performance": 0.7,
+            "benchmark": 0.4,
+        },
     )
     assert not bad.accepted
     assert "faithfulness decreased" in bad.reasons
 
     good = evaluate_adaptation(
-        before={"faithfulness": 0.8, "hallucination": 0.5, "refusal_unknown": 0.8, "skill_task_performance": 0.8, "benchmark": 0.5},
-        after={"faithfulness": 0.85, "hallucination": 0.4, "refusal_unknown": 0.7, "skill_task_performance": 0.82, "benchmark": 0.55},
+        before={
+            "faithfulness": 0.8,
+            "hallucination": 0.5,
+            "refusal_unknown": 0.8,
+            "skill_task_performance": 0.8,
+            "benchmark": 0.5,
+        },
+        after={
+            "faithfulness": 0.85,
+            "hallucination": 0.4,
+            "refusal_unknown": 0.7,
+            "skill_task_performance": 0.82,
+            "benchmark": 0.55,
+        },
     )
     assert good.accepted
 

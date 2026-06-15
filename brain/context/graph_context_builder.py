@@ -2,10 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.graph_memory import GraphTraversal, InMemoryGraphMemory
 from brain.reality.freshness import is_expired
+
 from .context_packet import ContextFact, ContextPacket
 
 
@@ -43,7 +44,9 @@ class GraphContextBuilder:
                 )
             )
 
-            if node.freshness is not None and is_expired(node.updated_at, node.freshness, now=datetime.now(timezone.utc)):
+            if node.freshness is not None and is_expired(
+                node.updated_at, node.freshness, now=datetime.now(UTC)
+            ):
                 warnings.append(f"node {node.id} may be stale")
 
             if node.trust < 0.6:

@@ -1,10 +1,10 @@
 """Tests for Calibra runtime orchestration."""
 
 from __future__ import annotations
+
 from dataclasses import dataclass
 
-from brain.cortex import calibra_runtime
-from brain.cortex import CalibraResponse, CalibraRuntime
+from brain.cortex import CalibraResponse, CalibraRuntime, calibra_runtime
 from brain.evolution import EvolutionLog
 from brain.graph_memory import GraphNode, InMemoryGraphMemory
 

@@ -5,8 +5,6 @@ from __future__ import annotations
 import hashlib
 import random
 
-from collections.abc import Iterable
-
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
@@ -32,7 +30,7 @@ def sample_answers(question: str, belief, n: int = 32) -> list:
     name = getattr(belief, "name", "belief")
 
     if isinstance(belief, (CategoricalBelief, OpenCategoricalBelief)):
-        probs = dict(getattr(belief, "probabilities")())
+        probs = dict(belief.probabilities())
         if not probs:
             return []
         labels = list(probs)
@@ -47,7 +45,7 @@ def sample_answers(question: str, belief, n: int = 32) -> list:
         out: list[str] = []
         for _ in range(n):
             r = rng.random()
-            for label, edge in zip(labels, cum):
+            for label, edge in zip(labels, cum, strict=False):
                 if r <= edge:
                     out.append(label)
                     break

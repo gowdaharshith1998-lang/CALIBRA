@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from .health import HealthReport
 from brain.life import LifeRuntime
 from brain.models import LocalModelManager
 from brain.product_api.memory_summary import build_memory_summary
 from brain.product_api.model_summary import build_model_summary
+
+from .health import HealthReport
 
 
 def _runtime_snapshot(vault_path: str | None = None) -> tuple[dict, str]:
@@ -29,7 +30,10 @@ def _runtime_snapshot(vault_path: str | None = None) -> tuple[dict, str]:
             "evidence_count": status.evidence_count,
             "active_model_id": status.active_model_id,
             "tool_count": status.tool_count,
-            "tool_allowance": {"auto_allowed": status.auto_allowed, "requires_approval": status.requires_approval},
+            "tool_allowance": {
+                "auto_allowed": status.auto_allowed,
+                "requires_approval": status.requires_approval,
+            },
             "generated_at_utc": status.generated_at.isoformat(),
             "checks": tuple(checks),
         },
@@ -37,7 +41,9 @@ def _runtime_snapshot(vault_path: str | None = None) -> tuple[dict, str]:
     )
 
 
-def _model_snapshot(model_manager: LocalModelManager | None = None) -> tuple[dict, str, tuple[str, ...]]:
+def _model_snapshot(
+    model_manager: LocalModelManager | None = None,
+) -> tuple[dict, str, tuple[str, ...]]:
     manager = model_manager or LocalModelManager()
     models = manager.healthcheck()
     checks: list[str] = ["model_manager"]

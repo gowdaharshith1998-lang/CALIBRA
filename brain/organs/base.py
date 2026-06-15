@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Protocol, Literal
-
+from typing import Literal, Protocol
 
 OrganCapability = Literal[
     "generate",
@@ -35,16 +34,13 @@ class NeuralOrgan(Protocol):
     model_id: str
     capabilities: set[str]
 
-    def healthcheck(self) -> OrganHealth:
-        ...
+    def healthcheck(self) -> OrganHealth: ...
 
-    def generate(self, prompt: str, *, max_new_tokens: int = 128) -> str:
-        ...
+    def generate(self, prompt: str, *, max_new_tokens: int = 128) -> str: ...
 
     def chat(
         self,
         messages: list[dict[str, str]],
         *,
         max_new_tokens: int = 128,
-    ) -> str:
-        ...
+    ) -> str: ...

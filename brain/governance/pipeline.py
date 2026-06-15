@@ -6,17 +6,18 @@ vetoes. Hedged ACCEPTs propagate the lowest-confidence hedge of the run
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import TYPE_CHECKING, Optional
 
-from brain.governance.filters import (
-    Mode,
-    FilterResult,
-    evidence_filter,
-    logical_filter,
-    intent_filter,
-)
+from dataclasses import dataclass
+from typing import TYPE_CHECKING
+
 from brain.extraction.base import Triple
+from brain.governance.filters import (
+    FilterResult,
+    Mode,
+    evidence_filter,
+    intent_filter,
+    logical_filter,
+)
 
 if TYPE_CHECKING:
     from brain.core.hierarchy import HierarchicalNetwork
@@ -35,18 +36,19 @@ class GovernanceResult:
             from the vetoing filter.
         filter: name of the filter that vetoed (None on accept).
     """
+
     accept: bool
-    hedged_confidence: Optional[float] = None
+    hedged_confidence: float | None = None
     reason: str = ""
-    filter: Optional[str] = None
+    filter: str | None = None
 
 
 def apply_governance(
     triple: Triple,
     source_text: str,
-    net: "HierarchicalNetwork",
+    net: HierarchicalNetwork,
     mode: Mode,
-    conversation_history: Optional[str] = None,
+    conversation_history: str | None = None,
 ) -> GovernanceResult:
     """Run the three filters in order. First REJECT vetoes.
 
@@ -59,23 +61,17 @@ def apply_governance(
     ev = evidence_filter(triple, source_text, mode)
     stages.append(("evidence", ev))
     if not ev.accept:
-        return GovernanceResult(
-            accept=False, reason=ev.reason, filter="evidence"
-        )
+        return GovernanceResult(accept=False, reason=ev.reason, filter="evidence")
 
     lg = logical_filter(triple, net, mode)
     stages.append(("logical", lg))
     if not lg.accept:
-        return GovernanceResult(
-            accept=False, reason=lg.reason, filter="logical"
-        )
+        return GovernanceResult(accept=False, reason=lg.reason, filter="logical")
 
     it = intent_filter(triple, source_text, conversation_history, mode)
     stages.append(("intent", it))
     if not it.accept:
-        return GovernanceResult(
-            accept=False, reason=it.reason, filter="intent"
-        )
+        return GovernanceResult(accept=False, reason=it.reason, filter="intent")
 
     hedges = [s.hedged_confidence for _, s in stages if s.hedged_confidence is not None]
     hedged = min(hedges) if hedges else None

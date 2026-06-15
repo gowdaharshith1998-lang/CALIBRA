@@ -2,22 +2,22 @@
 
 from __future__ import annotations
 
-from collections import Counter
-from datetime import datetime, timezone
 import json
+from collections import Counter
+from datetime import UTC, datetime
 
 from brain.autonomy import PlanOnlyMissionRuntime
 from brain.graph_memory import InMemoryGraphMemory
 from brain.immune import evaluate_poison_text, is_quarantined
 from brain.models import LocalModelManager
 
-from .mission_summary import build_mission_summary
 from .memory_summary import build_memory_summary
+from .mission_summary import build_mission_summary
 from .model_summary import build_model_summary
 
 
 def _now_utc() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _build_immune_summary(graph: InMemoryGraphMemory) -> dict:

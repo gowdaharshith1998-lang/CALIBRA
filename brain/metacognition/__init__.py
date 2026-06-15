@@ -7,8 +7,8 @@ from brain.metacognition.meta_belief import (
     PredictionOutcome,
 )
 from brain.metacognition.meta_query import MetaCalibrationResult, meta_query, record_outcome
-from brain.metacognition.reflective import ReflectiveResult, reflective_query
 from brain.metacognition.meta_store import MetaStore
+from brain.metacognition.reflective import ReflectiveResult, reflective_query
 
 __all__ = [
     "CalibrationState",

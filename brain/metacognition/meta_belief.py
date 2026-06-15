@@ -3,7 +3,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-
 CalibrationState = Literal["KNOW", "UNCERTAIN", "UNKNOWN"]
 PredictionOutcome = Literal["confirmed", "contradicted", "pending"]
 

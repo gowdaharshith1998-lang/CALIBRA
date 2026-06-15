@@ -20,11 +20,10 @@ Citations (plain text):
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass
-from typing import Iterable, Sequence
 
 import numpy as np
-
 
 TTCore = np.ndarray
 
@@ -138,9 +137,7 @@ def tt_reconstruct(cores: Sequence[TTCore]) -> np.ndarray:
         else:
             assert r_prev is not None
             if r_i != r_prev:
-                raise ValueError(
-                    f"rank mismatch between core {i-1} and {i}: {r_prev} != {r_i}"
-                )
+                raise ValueError(f"rank mismatch between core {i - 1} and {i}: {r_prev} != {r_i}")
         r_prev = r_ip1
 
     if r_prev != 1:
@@ -183,4 +180,3 @@ def tt_marginal(cores: Sequence[TTCore], axes_kept: Iterable[int]) -> MarginalRe
     axes_sum = tuple(a for a in range(dense.ndim) if a not in set(axes_kept_t))
     out = dense.sum(axis=axes_sum)
     return MarginalResult(axes_kept=axes_kept_t, tensor=np.asarray(out, dtype=float))
-

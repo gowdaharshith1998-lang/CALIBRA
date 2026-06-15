@@ -1,10 +1,11 @@
 """Calibra MCP config — paths, scope rules, extraction settings."""
 
 from __future__ import annotations
-from dataclasses import dataclass
-from pathlib import Path
+
 import os
 import tempfile
+from dataclasses import dataclass
+from pathlib import Path
 
 
 @dataclass
@@ -22,6 +23,7 @@ class CalibraConfig:
         llm_min_confidence: drop async LLM triples below this confidence.
         load_error_log: where to log load failures.
     """
+
     global_dir: Path
     project_dir: Path
     autosave_observations: int = 10

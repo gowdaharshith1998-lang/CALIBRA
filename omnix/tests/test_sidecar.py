@@ -22,13 +22,11 @@ from brain.mcp.config import CalibraConfig
 from brain.mcp.extraction_queue import ExtractionQueue
 from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools
-
 from omnix.sidecar import (
     AugmentedPrompt,
     _format_injection_block,
     recall_and_augment,
 )
-
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
@@ -47,7 +45,9 @@ def _build_tools(tmp_path: Path) -> CalibraTools:
     return CalibraTools(store=store, queue=queue, regex_extractor=RegexExtractor())
 
 
-def _seed_belief(tools: CalibraTools, hint: str, value, scope: str = "project", times: int = 3) -> None:
+def _seed_belief(
+    tools: CalibraTools, hint: str, value, scope: str = "project", times: int = 3
+) -> None:
     """Observe a hint/value enough times that confidence rises above 0.3."""
     for _ in range(times):
         tools.observe(hint=hint, value=value, scope=scope)

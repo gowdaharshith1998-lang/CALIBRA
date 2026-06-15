@@ -8,16 +8,18 @@ arm can be plugged in later via the `judge` callback.
 """
 
 from __future__ import annotations
+
 import re
 import string
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import TYPE_CHECKING, Callable, Optional
+from typing import TYPE_CHECKING
 
 if TYPE_CHECKING:
     from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
 
 
-_PUNCT = re.compile(r"[%s]" % re.escape(string.punctuation))
+_PUNCT = re.compile(rf"[{re.escape(string.punctuation)}]")
 _WS = re.compile(r"\s+")
 
 
@@ -63,10 +65,10 @@ def token_f1(pred: str, gold: str) -> float:
 
 @dataclass
 class Score:
-    em: float       # 1.0 if exact match else 0.0
+    em: float  # 1.0 if exact match else 0.0
     contains: float
     f1: float
-    j: float        # combined "judge" score in [0,1]
+    j: float  # combined "judge" score in [0,1]
     pred: str
     gold: str
 
@@ -75,7 +77,7 @@ def score_answer(
     pred: str,
     gold: str,
     *,
-    judge: Optional[Callable[[str, str], float]] = None,
+    judge: Callable[[str, str], float] | None = None,
 ) -> Score:
     """Score a single (prediction, ground truth) pair.
 
@@ -100,7 +102,7 @@ class LLMJudgeScorer:
     vs token-overlap F1 alone.
     """
 
-    def __init__(self, adapter: "ClaudeCodeAdapter"):
+    def __init__(self, adapter: ClaudeCodeAdapter):
         self.adapter = adapter
 
     def judge(self, pred: str, gold: str) -> float:
@@ -108,7 +110,7 @@ class LLMJudgeScorer:
         prompt = (
             "You are grading a QA benchmark. The reference answer is the ground truth.\n"
             'Reply with a single character only: "1" if the prediction is correct or '
-            'substantively equivalent to the reference (including paraphrase), '
+            "substantively equivalent to the reference (including paraphrase), "
             'otherwise "0".\n\n'
             f"Reference: {gold}\n"
             f"Prediction: {pred}\n"
@@ -127,7 +129,7 @@ def score_with_optional_llm_judge(
     pred: str,
     gold: str,
     *,
-    llm_judge: Optional[LLMJudgeScorer] = None,
+    llm_judge: LLMJudgeScorer | None = None,
 ) -> Score:
     """Token / substring scoring first; optional LLM judge upgrades ``j``."""
     s = score_answer(pred, gold)
@@ -159,6 +161,7 @@ def bootstrap_ci(
 ) -> tuple[float, float]:
     """Non-parametric bootstrap CI for the mean. Returns (lower, upper)."""
     import random
+
     rng = random.Random(seed)
     k = len(values)
     if k == 0:
@@ -186,11 +189,12 @@ def paired_bootstrap_ci(
     Returns (mean_delta, lower, upper).
     """
     import random
+
     rng = random.Random(seed)
     k = len(a)
     if k == 0:
         return (0.0, 0.0, 0.0)
-    deltas = [x - y for x, y in zip(a, b)]
+    deltas = [x - y for x, y in zip(a, b, strict=False)]
     mean_delta = sum(deltas) / k
     boot_deltas: list[float] = []
     for _ in range(n):

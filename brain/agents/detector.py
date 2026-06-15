@@ -10,12 +10,10 @@ manifest sniffing alone.
 from __future__ import annotations
 
 import re
-from dataclasses import asdict, dataclass, field
-from typing import Iterable, Sequence
-from urllib.parse import urlparse
+from collections.abc import Iterable, Sequence
+from dataclasses import asdict, dataclass
 
 import httpx
-
 
 _GITHUB_URL_RE = re.compile(r"^https://github\.com/([\w.-]+)/([\w.-]+?)(?:\.git)?/?$")
 
@@ -162,9 +160,7 @@ def _agent_type(text_bundle: str) -> str:
     return "Unknown"
 
 
-def _fetch_text(
-    client: httpx.Client, owner: str, repo: str, branch: str, path: str
-) -> str | None:
+def _fetch_text(client: httpx.Client, owner: str, repo: str, branch: str, path: str) -> str | None:
     try:
         response = client.get(_raw_url(owner, repo, branch, path))
     except (httpx.HTTPError, httpx.TimeoutException):
@@ -174,9 +170,7 @@ def _fetch_text(
     return response.text
 
 
-def _list_top_level_python(
-    client: httpx.Client, owner: str, repo: str, branch: str
-) -> list[str]:
+def _list_top_level_python(client: httpx.Client, owner: str, repo: str, branch: str) -> list[str]:
     try:
         response = client.get(_api_contents_url(owner, repo, branch))
     except (httpx.HTTPError, httpx.TimeoutException):
@@ -203,9 +197,7 @@ def _list_top_level_python(
     return files
 
 
-def _all_top_level_filenames(
-    client: httpx.Client, owner: str, repo: str, branch: str
-) -> list[str]:
+def _all_top_level_filenames(client: httpx.Client, owner: str, repo: str, branch: str) -> list[str]:
     try:
         response = client.get(_api_contents_url(owner, repo, branch))
     except (httpx.HTTPError, httpx.TimeoutException):
@@ -363,7 +355,11 @@ def _compatibility_for(framework: str, language: str, chunks: Sequence[str]) -> 
         compat["graph_engine"] = "compatible"
     if language == "Python":
         compat["python_runtime"] = "compatible"
-    if "requirements" in " ".join(chunks).lower() or "[project.dependencies]" in bundle or "dependencies" in bundle:
+    if (
+        "requirements" in " ".join(chunks).lower()
+        or "[project.dependencies]" in bundle
+        or "dependencies" in bundle
+    ):
         if "torch>=2" in bundle or "tensorflow>=2" in bundle:
             compat["dependencies"] = "unknown"
         else:

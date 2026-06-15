@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal, get_args
 
-
 TeacherTaskType = Literal[
     "belief_extraction",
     "tool_routing",

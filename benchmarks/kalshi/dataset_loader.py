@@ -7,8 +7,9 @@ We implement a fallback to the public `2084Collective/kalshibench-v2` dataset.
 
 from __future__ import annotations
 
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Any, Iterable, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -56,7 +57,10 @@ def _iter_examples(ds: Iterable[dict[str, Any]], *, source_repo: str) -> list[Ka
             continue
         desc = _row_get(row, "description", default="").strip()
         cat = _row_get(row, "category", default="unknown").strip() or "unknown"
-        rid = _row_get(row, "id", default="").strip() or _row_get(row, "series_ticker", default="").strip()
+        rid = (
+            _row_get(row, "id", default="").strip()
+            or _row_get(row, "series_ticker", default="").strip()
+        )
         if not rid:
             rid = f"row_{len(out)}"
         gt = row.get("ground_truth", None) if hasattr(row, "get") else row.get("ground_truth")
@@ -77,7 +81,7 @@ def _iter_examples(ds: Iterable[dict[str, Any]], *, source_repo: str) -> list[Ka
 def load_kalshibench(
     *,
     split: str = "train",
-    limit: Optional[int] = 300,
+    limit: int | None = 300,
     seed: int = 42,
     prefer_repo: str = "kalshi/KalshiBench",
     fallback_repo: str = "2084Collective/kalshibench-v2",
@@ -100,7 +104,7 @@ def load_kalshibench(
             "HuggingFace `datasets` is not installed; cannot load KalshiBench."
         ) from e
 
-    last_err: Optional[Exception] = None
+    last_err: Exception | None = None
     for repo in (prefer_repo, fallback_repo):
         try:
             ds = load_dataset(repo, split=split)  # type: ignore[misc]
@@ -121,4 +125,3 @@ def load_kalshibench(
     raise DatasetUnavailable(
         f"Failed to load KalshiBench from {prefer_repo!r} or {fallback_repo!r}: {last_err}"
     )
-

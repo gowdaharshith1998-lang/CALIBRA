@@ -23,10 +23,10 @@ def _resolve_belief_container(network: Any) -> dict[str, Any]:
     - net.beliefs : dict[str, Belief]
     - net.network.beliefs : dict[str, Belief]   (wrappers used by MCP tools)
     """
-    if hasattr(network, "beliefs") and isinstance(getattr(network, "beliefs"), dict):
+    if hasattr(network, "beliefs") and isinstance(network.beliefs, dict):
         return network.beliefs
     inner = getattr(network, "network", None)
-    if inner is not None and hasattr(inner, "beliefs") and isinstance(getattr(inner, "beliefs"), dict):
+    if inner is not None and hasattr(inner, "beliefs") and isinstance(inner.beliefs, dict):
         return inner.beliefs
     raise TypeError("network does not expose a beliefs dict at .beliefs or .network.beliefs")
 
@@ -46,4 +46,3 @@ def record_outcome(network: Any, belief_id: str, *, confirmed: bool) -> None:
         belief.confirm()
     else:
         belief.contradict()
-

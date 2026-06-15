@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import math
-from dataclasses import dataclass
 from copy import deepcopy
+from dataclasses import dataclass
 
 from brain.core.belief import Belief
 from brain.curiosity.answer_sampler import sample_answers
@@ -13,6 +13,7 @@ from brain.curiosity.answer_sampler import sample_answers
 @dataclass(frozen=True)
 class EIGResult:
     """Structured expected-information-gain result."""
+
     value: float
     prior_entropy: float
     expected_posterior_entropy: float
@@ -65,7 +66,7 @@ def eig_for_uncertain_any(belief: object) -> tuple[float, str]:
 def _belief_entropy(belief: object) -> float:
     """Return Shannon / Gaussian posterior entropy for supported belief types."""
     if hasattr(belief, "entropy"):
-        value = getattr(belief, "entropy")()
+        value = belief.entropy()
         try:
             fval = float(value)
             if math.isfinite(fval):

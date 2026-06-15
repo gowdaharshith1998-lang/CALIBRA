@@ -30,7 +30,7 @@ class ToolRegistry:
         self._tools: dict[str, ToolSpec] = {}
 
     @classmethod
-    def with_defaults(cls) -> "ToolRegistry":
+    def with_defaults(cls) -> ToolRegistry:
         registry = cls()
         for tool in (
             ToolSpec("memory_search", ("search_memory",), "low", True, False),

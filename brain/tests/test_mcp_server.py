@@ -10,12 +10,12 @@ from pathlib import Path
 
 import pytest
 
-from brain.mcp.config import default_config, CalibraConfig
-from brain.mcp.persistence import BrainStore
-from brain.mcp.extraction_queue import ExtractionQueue
-from brain.mcp.tools import CalibraTools, make_default_tools
 from brain.extraction.regex import RegexExtractor
 from brain.mcp import hooks as hookmod
+from brain.mcp.config import CalibraConfig, default_config
+from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore
+from brain.mcp.tools import CalibraTools, make_default_tools
 
 
 def _cfg(tmp_path: Path) -> CalibraConfig:
@@ -48,16 +48,25 @@ def test_make_default_tools_returns_wired_calibra_tools(tmp_path):
 
 
 def test_build_server_registers_all_eight_tools(tmp_path, monkeypatch):
-    pytest.importorskip("mcp", reason="MCP runtime is optional; install 'mcp' package to enable this test")
+    pytest.importorskip(
+        "mcp", reason="MCP runtime is optional; install 'mcp' package to enable this test"
+    )
     monkeypatch.setenv("CALIBRA_GLOBAL_DIR", str(tmp_path / "g"))
     monkeypatch.setenv("MCP_PROJECT_DIR", str(tmp_path / "proj"))
     # Phase 5.1b: don't spawn a real `claude -p` drainer during tests.
     monkeypatch.setenv("CALIBRA_DRAIN_DISABLED", "1")
     from brain.mcp.server import build_server
+
     app, tools = build_server()
     expected = {
-        "observe", "observe_text", "observe_global",
-        "query", "recall", "status", "list_beliefs", "forget",
+        "observe",
+        "observe_text",
+        "observe_global",
+        "query",
+        "recall",
+        "status",
+        "list_beliefs",
+        "forget",
     }
     # FastMCP exposes its tool registry via _tool_manager
     registered = set(app._tool_manager._tools.keys())

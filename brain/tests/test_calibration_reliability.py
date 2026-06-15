@@ -14,17 +14,16 @@ crosses CONFIDENCE_CEILING and CONFIDENCE_FLOOR.
 import pytest
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
-from brain.core.network import BeliefNetwork
 from brain.core.calibration import (
-    KnowledgeState,
-    calibrated_query,
-    _apply_reliability_gate,
-    CONFIDENCE_FLOOR,
     CONFIDENCE_CEILING,
+    CONFIDENCE_FLOOR,
+    KnowledgeState,
+    _apply_reliability_gate,
+    calibrated_query,
 )
-
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.network import BeliefNetwork
+from brain.core.open_categorical import OpenCategoricalBelief
 
 # ============================================================
 # Fixture helpers

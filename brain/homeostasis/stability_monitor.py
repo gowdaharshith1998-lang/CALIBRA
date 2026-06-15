@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from brain.graph_memory import InMemoryGraphMemory
@@ -44,7 +44,7 @@ class StabilityMonitor:
 
         return HomeostasisReport(
             id=f"homeostasis-{uuid4().hex[:12]}",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             signals=signals,
             recommended_actions=tuple(sorted(actions)),
         )

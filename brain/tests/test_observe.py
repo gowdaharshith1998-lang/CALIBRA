@@ -14,23 +14,24 @@ Covers:
 """
 
 from __future__ import annotations
+
 import pytest
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.observe import (
+    GovernanceVerdict,
+    ObservationAction,
+    ObservationCandidate,
     observe,
     route,
-    ObservationCandidate,
-    ObservationAction,
-    GovernanceVerdict,
 )
-
 
 # ============================================================
 # Empty network behavior
 # ============================================================
+
 
 def test_observe_on_empty_network_spawns_isolated():
     network = HierarchicalNetwork()
@@ -61,6 +62,7 @@ def test_first_observation_creates_categorical_for_string():
     belief = network.network.beliefs["favorite_color"]
     # Phase 4a.2 (Z): spawned string-valued beliefs are now OpenCategoricalBelief
     from brain.core.open_categorical import OpenCategoricalBelief
+
     assert isinstance(belief, OpenCategoricalBelief)
     top, _ = belief.predict()
     assert top == "blue"
@@ -70,6 +72,7 @@ def test_first_observation_creates_categorical_for_string():
 # ============================================================
 # Routing: UPDATE_EXISTING
 # ============================================================
+
 
 def test_semantically_identical_observation_updates_existing():
     network = HierarchicalNetwork()
@@ -92,6 +95,7 @@ def test_semantically_identical_observation_updates_existing():
 # Routing: SPAWN_ISOLATED for unrelated observations
 # ============================================================
 
+
 def test_unrelated_observation_spawns_isolated():
     network = HierarchicalNetwork()
     network.observe(hint="user_age", value=30)
@@ -107,6 +111,7 @@ def test_unrelated_observation_spawns_isolated():
 # Type inference and mismatches
 # ============================================================
 
+
 def test_numeric_value_to_categorical_belief_raises():
     network = HierarchicalNetwork()
     # Manually add a categorical belief
@@ -117,10 +122,13 @@ def test_numeric_value_to_categorical_belief_raises():
     # We force the match path by using the exact name.
     candidate = ObservationCandidate(hint="favorite_color", value=42)
     from brain.core.observe import (
-        RoutingDecision,
         ObservationAction as Action,
+    )
+    from brain.core.observe import (
+        RoutingDecision,
         apply_update,
     )
+
     decision = RoutingDecision(
         action=Action.UPDATE_EXISTING,
         target_belief_name="favorite_color",
@@ -138,10 +146,13 @@ def test_string_value_to_gaussian_belief_raises():
 
     candidate = ObservationCandidate(hint="user_age", value="thirty")
     from brain.core.observe import (
-        RoutingDecision,
         ObservationAction as Action,
+    )
+    from brain.core.observe import (
+        RoutingDecision,
         apply_update,
     )
+
     decision = RoutingDecision(
         action=Action.UPDATE_EXISTING,
         target_belief_name="user_age",
@@ -163,6 +174,7 @@ def test_bool_value_rejected():
 # Name collision handling
 # ============================================================
 
+
 def test_unrelated_observation_with_same_hint_gets_disambiguated():
     """Two SPAWN_ISOLATED with the same hint: second gets _2 suffix.
 
@@ -177,11 +189,14 @@ def test_unrelated_observation_with_same_hint_gets_disambiguated():
     network.add_memory(Belief(name="score", mu=10.0, tau=1.0))
 
     from brain.core.observe import (
-        RoutingDecision,
         ObservationAction as Action,
-        apply_update,
-        _unique_name,
     )
+    from brain.core.observe import (
+        RoutingDecision,
+        _unique_name,
+        apply_update,
+    )
+
     # Spawn another belief with the same hint
     candidate = ObservationCandidate(hint="score", value=100)
     decision = RoutingDecision(
@@ -201,6 +216,7 @@ def test_unrelated_observation_with_same_hint_gets_disambiguated():
 # Governance stub
 # ============================================================
 
+
 def test_governance_always_accepts_in_4a():
     network = HierarchicalNetwork()
     result = network.observe(hint="user_age", value=30)
@@ -210,6 +226,7 @@ def test_governance_always_accepts_in_4a():
 # ============================================================
 # Cost constraint: no LLM calls
 # ============================================================
+
 
 def test_observe_does_not_call_phi4(monkeypatch):
     """observe() must NOT invoke any LLM. This test fails loudly if it does.
@@ -228,6 +245,7 @@ def test_observe_does_not_call_phi4(monkeypatch):
         )
 
     import transformers
+
     monkeypatch.setattr(
         transformers.AutoModelForCausalLM,
         "from_pretrained",
@@ -243,6 +261,7 @@ def test_observe_does_not_call_phi4(monkeypatch):
 # ============================================================
 # Success criterion from DESIGN_4a.md section 6
 # ============================================================
+
 
 def test_observe_grows_network_from_observations():
     """The success criterion for 4a.
@@ -268,7 +287,7 @@ def test_observe_grows_network_from_observations():
     # If routing chose UPDATE_EXISTING, mu drifted toward 31; n_updates >= 2
     # If routing chose SPAWN_RELATED, n_updates stays 1 — we accept either,
     # but log so a human can see what happened.
-    print(f"\nuser_age after 'how old is user' observation:")
+    print("\nuser_age after 'how old is user' observation:")
     print(f"  n_updates={user_age_belief.n_updates}")
     print(f"  mu={user_age_belief.mu:.3f}")
 
@@ -286,10 +305,13 @@ def test_relation_link_when_moderately_similar():
     network.add_memory(Belief(name="user_age", mu=30.0, tau=1.0))
 
     from brain.core.observe import (
-        RoutingDecision,
         ObservationAction as Action,
+    )
+    from brain.core.observe import (
+        RoutingDecision,
         apply_update,
     )
+
     candidate = ObservationCandidate(hint="user_height", value=180)
     decision = RoutingDecision(
         action=Action.SPAWN_RELATED,
@@ -310,6 +332,7 @@ def test_relation_link_when_moderately_similar():
 # ============================================================
 # Result data is what callers expect
 # ============================================================
+
 
 def test_observation_result_has_all_fields_populated():
     network = HierarchicalNetwork()

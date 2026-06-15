@@ -4,8 +4,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
-from brain.desktop_runtime import ServiceConfig, status, stop, serve
-from brain.desktop_runtime import startup
+from brain.desktop_runtime import ServiceConfig, serve, startup, status, stop
 
 
 def test_status_reports_stopped_when_no_state(tmp_path: Path) -> None:

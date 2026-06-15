@@ -23,7 +23,9 @@ def _node(node_id: str, text: str, *, confidence: float = 0.5, trust: float = 0.
     )
 
 
-def _edge(edge_id: str, source: str, target: str, edge_type: str, *, weight: float = 1.0) -> GraphEdge:
+def _edge(
+    edge_id: str, source: str, target: str, edge_type: str, *, weight: float = 1.0
+) -> GraphEdge:
     return GraphEdge(
         id=edge_id,
         source_id=source,
@@ -58,6 +60,7 @@ def test_graph_neighbors():
     assert neigh == {"a2"}
     neigh = {node.id for node in g.neighbors("a2")}
     assert neigh == {"a1", "b1"}
+
 
 def test_find_by_text_ranking():
     g = _sample_graph()

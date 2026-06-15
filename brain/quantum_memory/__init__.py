@@ -1,12 +1,12 @@
 """Quantum memory modules."""
 
-from .state import MemoryState, NodeState
 from .amplitude import MemoryAmplitude
 from .collapse import CollapsedContext, LegacyAmplitude, collapse, collapse_nodes
-from .interference import InterferenceProfile, interfere, compute_interference
-from .phase import evolve_phase
-from .traversal import QuantumTraversalResult, build_ring_adjacency, quantum_walk, traverse_memory
 from .context_selector import select_collapsed_context
+from .interference import InterferenceProfile, compute_interference, interfere
+from .phase import evolve_phase
+from .state import MemoryState, NodeState
+from .traversal import QuantumTraversalResult, build_ring_adjacency, quantum_walk, traverse_memory
 
 __all__ = [
     "MemoryState",

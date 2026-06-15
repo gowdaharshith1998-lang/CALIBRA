@@ -2,21 +2,20 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from brain.context import GraphContextBuilder
-from brain.evolution import EvolutionLog
+from brain.evolution import EvolutionLog, LearningEvent
 from brain.graph_memory import InMemoryGraphMemory
 from brain.immune import evaluate_poison_text, evaluate_staleness
 from brain.replay import MemoryReplay, ReplayScanner, SkillReplay, TrainingCandidate
 from brain.research import ingest_github_readme_text
-from brain.storage import MemoryPolicy
 from brain.skills import SkillCompiler, SkillExecutor, write_skill_to_graph
+from brain.storage import MemoryPolicy
 from brain.teachers import DatasetBuilder, TeacherTask
 from brain.teachers.teacher import TeacherModel
 from brain.teachers.teacher_council import TeacherCouncil
 from brain.teachers.teacher_response import TeacherResponse
-from brain.evolution import LearningEvent
 
 
 def test_breakthrough_wave_end_to_end():
@@ -51,7 +50,7 @@ def test_breakthrough_wave_end_to_end():
         LearningEvent(
             id="run1",
             event_type="model_output_verified",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             summary="Run fixed",
             output_text="Local generation ok. status: ok. tests passed.",
             metadata={"confidence": 0.94},
@@ -71,7 +70,8 @@ def test_breakthrough_wave_end_to_end():
     training_candidates = [
         evt.metadata["candidate"]
         for evt in replay_events
-        if evt.replay_type == "training_candidate" and isinstance(evt.metadata.get("candidate"), TrainingCandidate)
+        if evt.replay_type == "training_candidate"
+        and isinstance(evt.metadata.get("candidate"), TrainingCandidate)
     ]
     assert len(training_candidates) == 1
     candidate = training_candidates[0]

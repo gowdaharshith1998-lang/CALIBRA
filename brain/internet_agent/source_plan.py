@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 from collections.abc import Callable
-from typing import Any
+from dataclasses import dataclass
 
 from brain.research import ResearchSource
 from brain.research.source_fetcher import fetch_from_text, fetch_url

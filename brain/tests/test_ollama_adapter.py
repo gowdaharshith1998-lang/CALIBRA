@@ -78,4 +78,3 @@ def test_ollama_adapter_registered_in_extraction_init():
     from brain.extraction import OllamaExtractor as PublicOllama
 
     assert PublicOllama is OllamaExtractor
-

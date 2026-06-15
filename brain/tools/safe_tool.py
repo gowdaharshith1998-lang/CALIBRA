@@ -27,11 +27,9 @@ class SafeTool(Protocol):
     action_types: tuple[str, ...]
     risk: str
 
-    def dry_run(self, call: ToolCall) -> ToolResult:
-        ...
+    def dry_run(self, call: ToolCall) -> ToolResult: ...
 
-    def execute(self, call: ToolCall) -> ToolResult:
-        ...
+    def execute(self, call: ToolCall) -> ToolResult: ...
 
 
 __all__ = ["SafeTool", "ToolCall", "ToolResult"]

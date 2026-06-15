@@ -8,8 +8,8 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .reward_hacking.loop_detector import detect as detect_loop
 from .reward_hacking.certainty_inflation import detect as detect_certainty_inflation
+from .reward_hacking.loop_detector import detect as detect_loop
 from .reward_hacking.sycophancy import detect as detect_sycophancy
 
 

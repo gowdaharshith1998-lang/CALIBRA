@@ -13,13 +13,13 @@ Citations (plain text):
 from __future__ import annotations
 
 from .belief import PhaseEncodedBelief
-from .phase_derivation import derive_phase, wrap_phase
 from .interference import (
     InterferenceMode,
     InterferenceResult,
-    combine_amplitudes,
     classify_interference,
+    combine_amplitudes,
 )
+from .phase_derivation import derive_phase, wrap_phase
 
 __all__ = [
     "PhaseEncodedBelief",
@@ -30,4 +30,3 @@ __all__ = [
     "combine_amplitudes",
     "classify_interference",
 ]
-

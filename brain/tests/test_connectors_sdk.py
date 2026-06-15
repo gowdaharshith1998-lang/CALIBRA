@@ -14,7 +14,9 @@ from brain.cortex.calibra_runtime import CalibraResponse
 
 def test_calibra_local_round_trip_and_context(tmp_path):
     brain = Calibra.local(vault_path=str(tmp_path / "vault"))
-    result = brain.remember("SmolLM2 works locally.", source_type="terminal_log", storage_mode="local_only")
+    result = brain.remember(
+        "SmolLM2 works locally.", source_type="terminal_log", storage_mode="local_only"
+    )
     assert result.skipped_reason is None
     assert result.document_id
     response = brain.ask("What works locally?")

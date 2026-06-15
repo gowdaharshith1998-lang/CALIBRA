@@ -1,7 +1,7 @@
 """Route report object."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -28,7 +28,7 @@ class RouteReport:
         object.__setattr__(self, "model_id", model_id)
         object.__setattr__(self, "verifier_used", verifier_used)
         object.__setattr__(self, "active_model_id", active_model_id or "")
-        ts = datetime.now(timezone.utc) if generated_at is None else generated_at
+        ts = datetime.now(UTC) if generated_at is None else generated_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", ts)

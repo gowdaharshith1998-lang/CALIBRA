@@ -7,4 +7,3 @@ from .runtime import LifeRuntime
 
 def run_auto(runtime: LifeRuntime, goal: str):
     return runtime.auto(goal)
-

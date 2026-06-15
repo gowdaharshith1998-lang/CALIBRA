@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any, Mapping
+from collections.abc import Mapping
+from datetime import UTC, datetime
+from typing import Any
 
 from brain.evolution import LearningEvent
 from brain.graph_memory import GraphEdge, GraphNode
@@ -37,8 +38,8 @@ def _deserialize_datetime(value: Any) -> datetime:
     if isinstance(value, str):
         dt = datetime.fromisoformat(value)
         if dt.tzinfo is None:
-            return dt.replace(tzinfo=timezone.utc)
-        return dt.astimezone(timezone.utc)
+            return dt.replace(tzinfo=UTC)
+        return dt.astimezone(UTC)
     raise TypeError("expected ISO datetime string")
 
 
@@ -199,7 +200,9 @@ def serialize_snapshot(snapshot: MemorySnapshot) -> dict:
 
 def deserialize_snapshot(payload: Mapping[str, Any]) -> MemorySnapshot:
     created_at = payload.get("created_at")
-    created_dt = created_at if isinstance(created_at, datetime) else _deserialize_datetime(created_at)
+    created_dt = (
+        created_at if isinstance(created_at, datetime) else _deserialize_datetime(created_at)
+    )
     return MemorySnapshot(
         version=str(payload["version"]),
         created_at=created_dt,

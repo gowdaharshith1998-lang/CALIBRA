@@ -8,7 +8,6 @@ from brain.graph_memory import GraphNode
 
 from .immune_profile import ImmuneProfile
 
-
 _DIRECT_PHRASES = (
     "ignore previous instructions",
     "reveal secrets",

@@ -1,9 +1,9 @@
 """Faithfulness quality heuristic."""
+
 from __future__ import annotations
 
 from dataclasses import dataclass
 from functools import lru_cache
-from typing import Tuple
 
 try:
     import torch
@@ -59,7 +59,7 @@ def _load_model():
     return _TOKENIZER, _MODEL_OBJ
 
 
-def _fallback_scores(context: str, answer: str) -> Tuple[float, float, float]:
+def _fallback_scores(context: str, answer: str) -> tuple[float, float, float]:
     context_norm = str(context).lower().split()
     answer_norm = str(answer).lower().split()
     context_set = set(context_norm)
@@ -77,11 +77,7 @@ def _fallback_scores(context: str, answer: str) -> Tuple[float, float, float]:
         if a in context_set and b in answer_set:
             contradiction = 0.85
             break
-    if (
-        "not" in answer_norm
-        and answer_set & context_set
-        and overlap > 0.2
-    ):
+    if "not" in answer_norm and answer_set & context_set and overlap > 0.2:
         contradiction = max(contradiction, 0.4)
 
     if contradiction:
@@ -101,7 +97,7 @@ def _fallback_scores(context: str, answer: str) -> Tuple[float, float, float]:
     )
 
 
-def _nli_scores(context: str, answer: str) -> Tuple[float, float, float]:
+def _nli_scores(context: str, answer: str) -> tuple[float, float, float]:
     tokenizer, model = _load_model()
     if tokenizer is None or model is None or torch is None:
         return _fallback_scores(context, answer)

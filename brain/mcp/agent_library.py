@@ -15,13 +15,12 @@ Output shape per agent:
 """
 
 from __future__ import annotations
+
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Iterable
 
 from brain.mcp.tools import CalibraTools
-
 
 _FRONTMATTER_RE = re.compile(r"^---\s*\n(.*?)\n---\s*\n", re.DOTALL)
 _LIST_ITEM_RE = re.compile(r"^\s*-\s+(.+?)\s*$")
@@ -30,9 +29,10 @@ _LIST_ITEM_RE = re.compile(r"^\s*-\s+(.+?)\s*$")
 @dataclass
 class AgentInfo:
     """Parsed view of one agent .md file."""
+
     name: str
-    category: str        # subdirectory under .claude/agents/
-    description: str     # one-line specialty (from frontmatter `description`)
+    category: str  # subdirectory under .claude/agents/
+    description: str  # one-line specialty (from frontmatter `description`)
     capabilities: list[str]
     use_cases: list[str]
     related: list[str]
@@ -60,7 +60,7 @@ def parse_agent_file(path: Path, agents_root: Path) -> AgentInfo | None:
     related: list[str] = []
 
     m = _FRONTMATTER_RE.match(text)
-    body = text[m.end():] if m else text
+    body = text[m.end() :] if m else text
     if m:
         fm = m.group(1)
         description = _extract_scalar(fm, "description") or ""
@@ -223,10 +223,10 @@ def ingest_agent_library(
         if info.description:
             _add(f"{info.name}_specialty", info.description[:200])
         for i, uc in enumerate(info.use_cases[:3]):
-            key = f"{info.name}_used_for" if i == 0 else f"{info.name}_used_for_{i+1}"
+            key = f"{info.name}_used_for" if i == 0 else f"{info.name}_used_for_{i + 1}"
             _add(key, uc[:200])
         for i, rel in enumerate(info.related[:3]):
-            key = f"{info.name}_related_to" if i == 0 else f"{info.name}_related_to_{i+1}"
+            key = f"{info.name}_related_to" if i == 0 else f"{info.name}_related_to_{i + 1}"
             _add(key, rel[:80])
         tools.store.mark_observed(_global_scope())
 
@@ -240,6 +240,7 @@ def ingest_agent_library(
 
 def _global_scope():
     from brain.mcp.persistence import Scope
+
     return Scope.GLOBAL
 
 
@@ -262,18 +263,19 @@ def recall_agent(
         # Belief names look like "<agent>_<predicate>[_n]" — split on first "_"
         # but agent names themselves contain "-" rather than "_", so this is safe.
         agent = belief.split("_", 1)[0]
-        slot = by_agent.setdefault(agent, {
-            "agent": agent,
-            "score": 0.0,
-            "matched_beliefs": [],
-            "specialty": None,
-            "category": None,
-            "related": [],
-        })
-        slot["score"] += float(r["similarity"])
-        slot["matched_beliefs"].append(
-            {"belief": belief, "similarity": r["similarity"]}
+        slot = by_agent.setdefault(
+            agent,
+            {
+                "agent": agent,
+                "score": 0.0,
+                "matched_beliefs": [],
+                "specialty": None,
+                "category": None,
+                "related": [],
+            },
         )
+        slot["score"] += float(r["similarity"])
+        slot["matched_beliefs"].append({"belief": belief, "similarity": r["similarity"]})
 
     # Pull metadata for the top agents from the brain directly.
     g = tools.store.global_brain.network.beliefs

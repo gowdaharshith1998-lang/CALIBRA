@@ -46,17 +46,16 @@ Usage:
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Optional
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
 from brain.core.calibration import (
-    calibrated_query,
     CalibrationResult,
     KnowledgeState,
+    calibrated_query,
 )
-
+from brain.core.categorical_belief import CategoricalBelief
 
 DEFAULT_THRESHOLD = 0.40
 DEFAULT_REFUSAL = "I don't have reliable information about that."
@@ -65,12 +64,13 @@ DEFAULT_REFUSAL = "I don't have reliable information about that."
 @dataclass
 class GatedGenerationResult:
     """Outcome of one GatedGenerator.answer() call."""
+
     state: str
     response: str
-    belief_used: Optional[str]
-    belief_score: Optional[float]
-    calibration: Optional[CalibrationResult]
-    llm_response: Optional[object]
+    belief_used: str | None
+    belief_score: float | None
+    calibration: CalibrationResult | None
+    llm_response: object | None
     refused: bool
 
     def __repr__(self) -> str:
@@ -128,7 +128,9 @@ class GatedGenerator:
 
         if top.score < self.threshold:
             return self._refuse(
-                None, top.score, None,
+                None,
+                top.score,
+                None,
                 f"top match {top.name!r} scored {top.score:.3f} < threshold",
             )
 

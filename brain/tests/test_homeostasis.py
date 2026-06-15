@@ -1,6 +1,6 @@
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
 from brain.homeostasis import (
@@ -42,7 +42,7 @@ def test_stale_and_quarantined_nodes_raise_memory_metabolism():
             "n1",
             "belief",
             "stale fact",
-            updated_at=datetime.now(timezone.utc) - timedelta(days=45),
+            updated_at=datetime.now(UTC) - timedelta(days=45),
             freshness="P7D",
         )
     )

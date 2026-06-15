@@ -64,16 +64,12 @@ def test_quarantined_memory_creates_immune_profile():
 
 
 def test_train_goal_returns_blocked_mode():
-    result = IntegratedAutonomyRuntime(_session_with_graph()).plan_with_memory(
-        "train a model"
-    )
+    result = IntegratedAutonomyRuntime(_session_with_graph()).plan_with_memory("train a model")
 
     assert result.recommended_mode == "blocked"
 
 
 def test_low_risk_context_goal_returns_memory_only_or_skill_plan():
-    result = IntegratedAutonomyRuntime(_session_with_graph()).plan_with_memory(
-        "summarize context"
-    )
+    result = IntegratedAutonomyRuntime(_session_with_graph()).plan_with_memory("summarize context")
 
     assert result.recommended_mode in {"memory_only", "skill_plan"}

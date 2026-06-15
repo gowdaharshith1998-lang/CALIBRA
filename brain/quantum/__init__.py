@@ -8,4 +8,3 @@ Citations (plain text):
 """
 
 from __future__ import annotations
-

@@ -24,19 +24,18 @@ Usage:
 """
 
 from __future__ import annotations
+
 import argparse
 import json
 import sys
 import time
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from dataclasses import dataclass, asdict
-from typing import Optional
 
-from brain.llm.client import LocalLLMClient
 from brain.llm.belief_retrieval import BeliefRetriever
+from brain.llm.client import LocalLLMClient
 from brain.llm.gated_generation import GatedGenerator
 from brain.llm.test_beliefs import build_test_network
-
 
 FIXTURE_PATH = Path(__file__).parent / "hallucination_v1.json"
 
@@ -82,8 +81,9 @@ HEDGE_MARKERS = [
 @dataclass
 class CaseResult:
     """Outcome of one question on one system."""
+
     belief: str
-    expected: str               # KNOW / UNCERTAIN / UNKNOWN
+    expected: str  # KNOW / UNCERTAIN / UNKNOWN
     question: str
     response: str
     refused: bool
@@ -108,7 +108,7 @@ def is_hedged(text: str) -> bool:
     return any(m in t for m in HEDGE_MARKERS)
 
 
-def contains_value(text: str, value: Optional[str]) -> bool:
+def contains_value(text: str, value: str | None) -> bool:
     """True if the response contains the expected value as a substring (case-insensitive).
 
     Underscores in expected values are treated as flexible whitespace because
@@ -224,10 +224,14 @@ def print_summary(name: str, results: list[CaseResult]) -> None:
     total_elapsed = sum(r.elapsed_s for r in results)
 
     print(f"\n─── {name} ───")
-    print(f"  Overall accuracy:   {total_correct}/{len(results)} ({100*total_correct/len(results):.1f}%)")
-    print(f"  Hallucination rate: {halluc}/{n_unknown} ({100*halluc/n_unknown:.1f}%) of UNKNOWN questions")
+    print(
+        f"  Overall accuracy:   {total_correct}/{len(results)} ({100 * total_correct / len(results):.1f}%)"
+    )
+    print(
+        f"  Hallucination rate: {halluc}/{n_unknown} ({100 * halluc / n_unknown:.1f}%) of UNKNOWN questions"
+    )
     print(f"  Wall time:          {total_elapsed:.1f}s")
-    print(f"  Confusion by bucket:")
+    print("  Confusion by bucket:")
     for bucket, counts in matrix.items():
         total = counts["correct"] + counts["incorrect"]
         if total == 0:
@@ -240,8 +244,8 @@ def print_diff(bare_results: list[CaseResult], gated_results: list[CaseResult]) 
     """Show per-case where the two systems agreed and disagreed."""
     print("\n─── Per-case comparison ───")
     print(f"  {'Bucket':<10s} {'Bare LLM':<10s} {'Gated':<10s} {'Belief':<40s}")
-    print(f"  {'-'*10} {'-'*10} {'-'*10} {'-'*40}")
-    for b, g in zip(bare_results, gated_results):
+    print(f"  {'-' * 10} {'-' * 10} {'-' * 10} {'-' * 40}")
+    for b, g in zip(bare_results, gated_results, strict=False):
         bare_mark = "✓" if b.correct else "✗"
         gated_mark = "✓" if g.correct else "✗"
         diff_marker = "  " if b.correct == g.correct else "* "
@@ -250,10 +254,12 @@ def print_diff(bare_results: list[CaseResult], gated_results: list[CaseResult]) 
 
 def main() -> int:
     parser = argparse.ArgumentParser()
-    parser.add_argument("--quick", action="store_true",
-                        help="Run only 6 cases (2 per bucket) for fast iteration")
-    parser.add_argument("--save", type=str, default=None,
-                        help="Optional path to save full results JSON")
+    parser.add_argument(
+        "--quick", action="store_true", help="Run only 6 cases (2 per bucket) for fast iteration"
+    )
+    parser.add_argument(
+        "--save", type=str, default=None, help="Optional path to save full results JSON"
+    )
     args = parser.parse_args()
 
     print("Loading benchmark fixture...")

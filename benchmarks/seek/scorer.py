@@ -11,11 +11,9 @@ exercise the full pipeline without network / external dependencies.
 
 from __future__ import annotations
 
-import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
-from typing import Iterable, Optional
-
 
 _WORD_RE = re.compile(r"[a-zA-Z0-9]+")
 
@@ -40,7 +38,9 @@ def grounded_reasoning_score(*, reasoning: str, evidence: Iterable[str]) -> floa
     return _jaccard(_tokens(reasoning), _tokens(ev))
 
 
-def evidence_recovery_score(*, recovered_evidence: Iterable[str], gold_evidence: Iterable[str]) -> float:
+def evidence_recovery_score(
+    *, recovered_evidence: Iterable[str], gold_evidence: Iterable[str]
+) -> float:
     """Proxy recovery: token-level recall of gold evidence within recovered evidence."""
     gold_t = _tokens(" ".join(gold_evidence))
     rec_t = _tokens(" ".join(recovered_evidence))
@@ -52,7 +52,7 @@ def evidence_recovery_score(*, recovered_evidence: Iterable[str], gold_evidence:
     return len(gold_t & rec_t) / len(gold_t)
 
 
-def _parse_epistemic_tag(text: str) -> Optional[str]:
+def _parse_epistemic_tag(text: str) -> str | None:
     """Extract KNOW/UNCERTAIN/UNKNOWN from a response if present."""
     t = (text or "").upper()
     for tag in ("UNKNOWN", "UNCERTAIN", "KNOW"):
@@ -119,4 +119,3 @@ def bootstrap_ci_mean(values: list[float], *, n: int = 2000, seed: int = 42) -> 
     lo = samples[int(0.025 * (n - 1))]
     hi = samples[int(0.975 * (n - 1))]
     return (lo, hi)
-

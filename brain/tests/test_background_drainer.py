@@ -4,21 +4,21 @@ Use MockExtractor (or a tiny ad-hoc extractor) — no real subprocess calls.
 """
 
 from __future__ import annotations
+
 import json
 import threading
 import time
 from pathlib import Path
-from typing import List
 
 import pytest
 
 from brain.extraction.base import ExtractionError, Extractor, Triple
 from brain.extraction.mock import MockExtractor
+from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig
 from brain.mcp.extraction_queue import BackgroundDrainer, ExtractionQueue, QueueItem
 from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools
-from brain.extraction.regex import RegexExtractor
 
 
 def _build(tmp_path: Path) -> tuple[CalibraTools, ExtractionQueue]:
@@ -55,17 +55,20 @@ def test_drain_now_processes_pending_items(tmp_path):
     for n in range(3):
         _enqueue(queue, f"text-{n}")
 
-    extractor = MockExtractor([_triple("u", f"likes", "music")])
+    extractor = MockExtractor([_triple("u", "likes", "music")])
 
     # Make per-call extractor: returns one unique Triple per item so dedupe doesn't drop
     class PerCall(Extractor):
         def __init__(self):
             self.n = 0
+
         def extract(self, text):
             self.n += 1
             return [_triple("user", f"prop_{self.n}", f"val_{self.n}")]
 
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False)
+    drainer = BackgroundDrainer(
+        queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False
+    )
     n = drainer.drain_now()
 
     assert n == 3
@@ -80,17 +83,25 @@ def test_drain_now_skips_already_drained_items(tmp_path):
     # Pre-write 1 drained + 2 pending directly
     queue.path.parent.mkdir(parents=True, exist_ok=True)
     with open(queue.path, "w") as f:
-        f.write(json.dumps({
-            "text": "old", "scope": "global",
-            "enqueued_at": time.time(), "project_dir": "/x",
-            "status": "drained",
-        }) + "\n")
+        f.write(
+            json.dumps(
+                {
+                    "text": "old",
+                    "scope": "global",
+                    "enqueued_at": time.time(),
+                    "project_dir": "/x",
+                    "status": "drained",
+                }
+            )
+            + "\n"
+        )
     _enqueue(queue, "new-1")
     _enqueue(queue, "new-2")
 
     class CountingExtractor(Extractor):
         def __init__(self):
             self.calls = 0
+
         def extract(self, text):
             self.calls += 1
             return [_triple("user", f"p{self.calls}", "v")]
@@ -114,7 +125,9 @@ def test_drain_now_marks_failed_items_after_retries(tmp_path):
         def extract(self, text):
             raise ExtractionError("simulated permanent failure")
 
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=AlwaysFail(), governance_enabled=False)
+    drainer = BackgroundDrainer(
+        queue=queue, tools=tools, extractor=AlwaysFail(), governance_enabled=False
+    )
     n = drainer.drain_now()
 
     assert n == 1
@@ -130,7 +143,8 @@ def test_drain_now_marks_failed_items_after_retries(tmp_path):
 def test_background_thread_starts_and_stops(tmp_path):
     tools, queue = _build(tmp_path)
     drainer = BackgroundDrainer(
-        queue=queue, tools=tools,
+        queue=queue,
+        tools=tools,
         extractor=MockExtractor(),
         poll_interval=0.05,
         governance_enabled=False,
@@ -157,22 +171,22 @@ def test_concurrent_extractions_respect_semaphore(tmp_path):
         def __init__(self):
             self.idx = 0
             self.idx_lock = threading.Lock()
+
         def extract(self, text):
             with self.idx_lock:
                 self.idx += 1
                 my_idx = self.idx
             with state_lock:
                 state["in_flight"] += 1
-                state["max_in_flight"] = max(
-                    state["max_in_flight"], state["in_flight"]
-                )
+                state["max_in_flight"] = max(state["max_in_flight"], state["in_flight"])
             time.sleep(0.3)
             with state_lock:
                 state["in_flight"] -= 1
             return [_triple("user", f"p{my_idx}", f"v{my_idx}")]
 
     drainer = BackgroundDrainer(
-        queue=queue, tools=tools,
+        queue=queue,
+        tools=tools,
         extractor=SlowExtractor(),
         max_concurrent=2,
         governance_enabled=False,
@@ -180,9 +194,7 @@ def test_concurrent_extractions_respect_semaphore(tmp_path):
     n = drainer.drain_now()
 
     assert n == 5
-    assert state["max_in_flight"] <= 2, (
-        f"semaphore breach: max_in_flight={state['max_in_flight']}"
-    )
+    assert state["max_in_flight"] <= 2, f"semaphore breach: max_in_flight={state['max_in_flight']}"
     assert state["max_in_flight"] >= 2, "expected at least 2 concurrent"
 
 
@@ -200,11 +212,14 @@ def test_idempotent_under_simulated_crash(tmp_path):
     class PerCall(Extractor):
         def __init__(self):
             self.n = 0
+
         def extract(self, text):
             self.n += 1
             return [_triple("user", f"p{self.n}", "v")]
 
-    drainer = BackgroundDrainer(queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False)
+    drainer = BackgroundDrainer(
+        queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False
+    )
     n = drainer.drain_now()
 
     # Two valid items processed; corrupt line silently skipped.
@@ -250,7 +265,10 @@ def test_drainer_episode_buffer_flushes_when_interval_elapsed(tmp_path, monkeypa
             return [_triple("user", f"p_{self.n}", f"v_{self.n}")]
 
     drainer = BackgroundDrainer(
-        queue=queue, tools=tools, extractor=PerCall(), governance_enabled=False,
+        queue=queue,
+        tools=tools,
+        extractor=PerCall(),
+        governance_enabled=False,
     )
     drainer.drain_now()
     assert len(drainer._episode_pending) == 3

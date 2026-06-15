@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha1
 
 from brain.graph_memory import InMemoryGraphMemory
@@ -26,7 +26,7 @@ def ingest_terminal_log(
         id=f"terminal_log-{sha1(text.encode('utf-8')).hexdigest()[:12]}",
         source_type="terminal_log",
         text=text,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         metadata={
             "ingest_source": "local_terminal_log",
             "source": "terminal_log_ingestor",

@@ -6,15 +6,15 @@ from brain.curiosity.eig import (
     compute,
     eig_clarify_categorical,
 )
-from brain.curiosity.store import CuriosityStore
-from brain.curiosity.scanner import maybe_scan_curiosity
 from brain.curiosity.interference_reasoner import (
     Hypothesis,
     InterferenceReasoningResult,
     detect_contention,
-    modulated_eig,
     interference_reason,
+    modulated_eig,
 )
+from brain.curiosity.scanner import maybe_scan_curiosity
+from brain.curiosity.store import CuriosityStore
 
 __all__ = [
     "CuriosityStore",

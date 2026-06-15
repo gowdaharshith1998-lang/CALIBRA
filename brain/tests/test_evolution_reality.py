@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from brain.evolution import EvolutionLog, LearningEvent
-from brain.reality import default_expiry_seconds, is_expired, SourceTrust, trust_for_source_type, TruthPacket
+from brain.reality import (
+    SourceTrust,
+    TruthPacket,
+    default_expiry_seconds,
+    is_expired,
+    trust_for_source_type,
+)
 
 
 def test_evolution_log_append_list_get():
@@ -13,13 +19,13 @@ def test_evolution_log_append_list_get():
     e1 = LearningEvent(
         id="e1",
         event_type="query_answered",
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         summary="one",
     )
     e2 = LearningEvent(
         id="e2",
         event_type="belief_observed",
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         summary="two",
     )
     log.append(e1)
@@ -30,8 +36,8 @@ def test_evolution_log_append_list_get():
 
 
 def test_freshness_expiry():
-    observed = datetime.now(timezone.utc) - timedelta(seconds=120)
-    assert is_expired(observed, "live", now=datetime.now(timezone.utc))
+    observed = datetime.now(UTC) - timedelta(seconds=120)
+    assert is_expired(observed, "live", now=datetime.now(UTC))
     assert not is_expired(observed, "streaming", now=observed + timedelta(seconds=2))
 
 
@@ -45,7 +51,7 @@ def test_truth_packet_to_graph_node():
     packet = TruthPacket(
         claim="water is wet",
         source_id="obs1",
-        observed_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        observed_at=datetime(2026, 1, 1, tzinfo=UTC),
         freshness="static",
         confidence=0.91,
         trust=0.88,
@@ -65,4 +71,4 @@ def test_learning_event_normalizes_naive_created_at_to_utc():
         summary="naive timestamp test",
     )
     assert event.created_at.tzinfo is not None
-    assert event.created_at.tzinfo == timezone.utc
+    assert event.created_at.tzinfo == UTC

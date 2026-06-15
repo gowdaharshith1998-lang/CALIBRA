@@ -6,10 +6,10 @@ from fastapi import APIRouter, Depends
 
 from brain.heartbeat.runtime import node_snapshot
 from brain.product_api import build_memory_summary
+
 from .deps import runtime_dep
 from .schemas import MemoryIngestFileRequest, MemoryIngestTextRequest, MemoryRememberRequest
 from .state import LocalApiRuntime
-
 
 router = APIRouter(prefix="/memory", tags=["memory"])
 
@@ -19,7 +19,9 @@ def memory_summary(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     graph_summary = build_memory_summary(runtime.life_runtime.graph)
     status = runtime.life_runtime.status()
     return {
-        "model_status": status._asdict() if hasattr(status, "_asdict") else {
+        "model_status": status._asdict()
+        if hasattr(status, "_asdict")
+        else {
             "node_count": status.node_count,
             "edge_count": status.edge_count,
             "belief_count": status.belief_count,
@@ -34,7 +36,9 @@ def memory_summary(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
 
 
 @router.post("/remember")
-def remember(payload: MemoryRememberRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def remember(
+    payload: MemoryRememberRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     result = runtime.life_runtime.remember(payload.text)
     return {
         "document_id": result.document_id,
@@ -56,7 +60,9 @@ def memory_detail(memory_id: str, runtime: LocalApiRuntime = Depends(runtime_dep
 
 
 @router.post("/ingest-text")
-def ingest_text(payload: MemoryIngestTextRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def ingest_text(
+    payload: MemoryIngestTextRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     result = runtime.life_runtime.ingest_text(payload.title, payload.text)
     return {
         "document_id": result.document_id,
@@ -68,7 +74,9 @@ def ingest_text(payload: MemoryIngestTextRequest, runtime: LocalApiRuntime = Dep
 
 
 @router.post("/ingest-file")
-def ingest_file(payload: MemoryIngestFileRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def ingest_file(
+    payload: MemoryIngestFileRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     result = runtime.life_runtime.ingest_file(payload.path)
     return {
         "source_id": result.source_id,

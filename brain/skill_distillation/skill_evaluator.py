@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .skill_file import SkillFile
 
@@ -85,5 +85,5 @@ def evaluate_student_with_skill(
         improvement=improvement,
         failure_reasons=tuple(failure_reasons),
         suggested_refinements=tuple(suggestions),
-        generated_at=datetime.now(timezone.utc),
+        generated_at=datetime.now(UTC),
     )

@@ -65,7 +65,7 @@ def compute_consensus(responses: list[TeacherResponse]) -> ConsensusResult:
     if agreement:
         reasons: tuple[str, ...] = ()
     else:
-        normalized = tuple(sorted(set(_normalize(response.output_text) for response in responses)))
+        normalized = tuple(sorted({_normalize(response.output_text) for response in responses}))
         reason_set.update({f"no shared output; unique outputs={normalized}"})
         reasons = tuple(reason_set)
 

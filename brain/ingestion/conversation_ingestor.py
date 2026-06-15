@@ -2,8 +2,9 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from hashlib import sha1
-from datetime import datetime, timezone
+
 from brain.graph_memory import InMemoryGraphMemory
 from brain.storage import MemoryPolicy
 
@@ -39,7 +40,7 @@ def ingest_conversation(
         id=f"conversation-{digest}",
         source_type="conversation",
         text=text,
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         metadata={
             "message_count": len([m for m in messages if isinstance(m, dict) and m.get("content")]),
             "source": "conversation_ingestor",

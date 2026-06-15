@@ -28,4 +28,3 @@ class OllamaProvider:
                 encoding="utf-8",
             )
         return manifest.set_downloaded(str(local_path))
-

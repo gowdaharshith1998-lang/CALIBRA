@@ -4,11 +4,11 @@ import pytest
 
 from brain.affect.registry import AffectRegistry
 from brain.core.network import BeliefNetwork
+from brain.strategy.cost import estimate_cost
 from brain.strategy.goal import Goal
 from brain.strategy.goal_stack import GoalStack
-from brain.strategy.strategy_query import Recommendation, strategy_query
-from brain.strategy.cost import estimate_cost
 from brain.strategy.path_health import path_dying
+from brain.strategy.strategy_query import Recommendation, strategy_query
 from brain.strategy.tractability import predict_tractability
 
 

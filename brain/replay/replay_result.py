@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .replay_event import ReplayEvent
 
@@ -18,7 +18,6 @@ class ReplayResult:
 
     def __post_init__(self) -> None:
         if self.created_at.tzinfo is None:
-            self.created_at = self.created_at.replace(tzinfo=timezone.utc)
+            self.created_at = self.created_at.replace(tzinfo=UTC)
         else:
-            self.created_at = self.created_at.astimezone(timezone.utc)
-
+            self.created_at = self.created_at.astimezone(UTC)

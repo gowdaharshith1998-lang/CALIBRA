@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass
@@ -13,7 +13,7 @@ class TeacherResponse:
     task_id: str
     output_text: str
     confidence: float
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -28,6 +28,6 @@ class TeacherResponse:
         if not (0.0 <= self.confidence <= 1.0):
             raise ValueError("TeacherResponse.confidence must be in [0, 1]")
         if self.created_at.tzinfo is None:
-            self.created_at = self.created_at.replace(tzinfo=timezone.utc)
+            self.created_at = self.created_at.replace(tzinfo=UTC)
         else:
-            self.created_at = self.created_at.astimezone(timezone.utc)
+            self.created_at = self.created_at.astimezone(UTC)

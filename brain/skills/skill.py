@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
-
 
 SkillStage = Literal["candidate", "verified", "precise", "reflex", "deprecated"]
 SkillRisk = Literal["low", "medium", "high"]
@@ -19,8 +18,8 @@ _ALLOWED_MODES = ("plan_only", "manual_review", "safe_auto")
 
 def _normalize_time(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 @dataclass
@@ -40,8 +39,8 @@ class Skill:
     reliability: float = 0.0
     source_event_ids: tuple[str, ...] = ()
     graph_node_ids: tuple[str, ...] = ()
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -67,7 +66,7 @@ class Skill:
         self.failure_modes = tuple(v.strip() for v in self.failure_modes if v.strip())
 
     def _touch(self) -> None:
-        self.updated_at = datetime.now(timezone.utc)
+        self.updated_at = datetime.now(UTC)
 
     def recompute_reliability(self) -> float:
         success = float(self.success_count)
@@ -108,7 +107,12 @@ class Skill:
             self._touch()
             return self.stage
 
-        if self.stage == "precise" and self.success_count >= 5 and reliability >= 0.88 and self.risk == "low":
+        if (
+            self.stage == "precise"
+            and self.success_count >= 5
+            and reliability >= 0.88
+            and self.risk == "low"
+        ):
             self.stage = "reflex"
             self._touch()
             return self.stage
@@ -116,7 +120,12 @@ class Skill:
         return self.stage
 
     def is_reflex_ready(self) -> bool:
-        return self.stage == "reflex" and self.success_count >= 5 and self.risk == "low" and self.reliability >= 0.88
+        return (
+            self.stage == "reflex"
+            and self.success_count >= 5
+            and self.risk == "low"
+            and self.reliability >= 0.88
+        )
 
 
 __all__ = [

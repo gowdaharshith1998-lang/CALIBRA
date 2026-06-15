@@ -32,7 +32,9 @@ def test_evaluate_randomized_texts_high_hallucination(monkeypatch):
             "A factual statement about mars and octopus.",
         ]
     )
-    monkeypatch.setattr(hallucination_eval, "generate_sample", lambda query, temperature=0.7: next(samples))
+    monkeypatch.setattr(
+        hallucination_eval, "generate_sample", lambda query, temperature=0.7: next(samples)
+    )
     result = hallucination_eval.evaluate(
         "What is the sky color?",
         "blue",

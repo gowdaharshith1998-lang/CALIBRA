@@ -3,20 +3,18 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import md5
-from pathlib import Path
 from os import environ
+from pathlib import Path
 from typing import Any
 
 from brain.autonomy import PlanOnlyMissionRuntime, ToolRegistry
-from brain.cortex.calibra_runtime import CalibraRuntime
-from brain.context import ContextPacket
 from brain.connectors.local_session import LocalCalibraSession
-from brain.context import GraphContextBuilder
+from brain.context import ContextPacket, GraphContextBuilder
+from brain.cortex.calibra_runtime import CalibraRuntime
 from brain.graph_memory import InMemoryGraphMemory, QuantumGraphTraversal
-from brain.ingestion import SourceDocument, write_document_to_graph
-from brain.ingestion import IngestionResult
+from brain.ingestion import IngestionResult, SourceDocument, write_document_to_graph
 from brain.memory_quality import MemoryQualityReport, run_memory_quality_report
 from brain.models import LocalModelManager
 from brain.research import fetch_url, ingest_research_source, ingest_url_text
@@ -24,7 +22,8 @@ from brain.storage import LocalVault, MemoryPolicy
 
 
 def _now_utc() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
+
 
 def _document_id(prefix: str, text: str) -> str:
     digest = md5(text.encode("utf-8")).hexdigest()[:12]
@@ -55,7 +54,7 @@ class MemoryWriteResult:
     generated_at: datetime
 
     @classmethod
-    def from_ingestion(cls, ingestion: IngestionResult, *, source_type: str) -> "MemoryWriteResult":
+    def from_ingestion(cls, ingestion: IngestionResult, *, source_type: str) -> MemoryWriteResult:
         return cls(
             document_id=ingestion.document_id,
             evidence_node_id=ingestion.evidence_node_id,
@@ -134,10 +133,15 @@ class LifeRuntime:
         if use_local_model:
             environ["CALIBRA_USE_LOCAL_MODEL"] = "1"
         self.vault = LocalVault(vault_path) if vault_path is not None else None
-        self.graph = graph or (self.vault.load_graph() if self.vault is not None else InMemoryGraphMemory())
+        self.graph = graph or (
+            self.vault.load_graph() if self.vault is not None else InMemoryGraphMemory()
+        )
 
         self.model_manager = model_manager or LocalModelManager()
-        self.runtime = CalibraRuntime(graph=self.graph, context_builder=GraphContextBuilder(self.graph, QuantumGraphTraversal(self.graph)))
+        self.runtime = CalibraRuntime(
+            graph=self.graph,
+            context_builder=GraphContextBuilder(self.graph, QuantumGraphTraversal(self.graph)),
+        )
         self.session = LocalCalibraSession(runtime=self.runtime, vault=self.vault)
         self.context_builder = self.runtime.context_builder
         self.mission_runtime = mission_runtime or PlanOnlyMissionRuntime()
@@ -149,7 +153,9 @@ class LifeRuntime:
         edges = self.graph.all_edges()
         belief_count = len([node for node in nodes if node.node_type == "belief"])
         evidence_count = len([node for node in nodes if node.node_type == "evidence"])
-        active_model_id = self.model_manager.get_active().id if self.model_manager.get_active() else None
+        active_model_id = (
+            self.model_manager.get_active().id if self.model_manager.get_active() else None
+        )
         tools = self.tool_registry.list()
         return LifeStatus(
             node_count=len(nodes),
@@ -251,7 +257,9 @@ class LifeRuntime:
                 context_packet=packet,
                 facts=(),
                 generated_at=_now_utc(),
-                model_id=self.model_manager.get_active().id if self.model_manager.get_active() else None,
+                model_id=self.model_manager.get_active().id
+                if self.model_manager.get_active()
+                else None,
             )
 
         q = query.lower()
@@ -279,7 +287,9 @@ class LifeRuntime:
             context_packet=packet,
             facts=tuple(facts[:6]),
             generated_at=_now_utc(),
-            model_id=self.model_manager.get_active().id if self.model_manager.get_active() else None,
+            model_id=self.model_manager.get_active().id
+            if self.model_manager.get_active()
+            else None,
         )
 
     def auto(self, goal: str) -> LifeCycleReport:
@@ -337,13 +347,15 @@ class LifeRuntime:
 
         if selected:
             for index, fact in enumerate(selected):
-                ingested = self.ingest_text(f"lesson-{topic.lower().replace(' ', '-')}-{index}", fact)
+                ingested = self.ingest_text(
+                    f"lesson-{topic.lower().replace(' ', '-')}-{index}", fact
+                )
                 if not ingested.skipped_reason:
                     ingested_count += 1
 
         return TeachResult(
             topic=topic,
-            lessons=selected or tuple(),
+            lessons=selected or (),
             ingested_count=ingested_count,
             generated_at=_now_utc(),
         )

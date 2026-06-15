@@ -11,10 +11,10 @@ from fastapi import APIRouter, Depends
 from brain.eval_gate import faithfulness_eval
 from brain.skill_runtime import run_with_skills
 from brain.tools import ScrapeTool, ToolCall
+
 from .deps import runtime_dep
 from .schemas import ChatRequest, ChatResponse, ChatTelemetry, ChatToolPlan
 from .state import LocalApiRuntime
-
 
 # Faithfulness score below this -> we treat the answer as ungrounded and
 # stamp the resulting graph nodes UNCERTAIN instead of letting them rise
@@ -75,7 +75,11 @@ def _ollama_chat(model_id: str, message: str, facts: tuple[str, ...] = ()) -> st
     )
     user_content = message
     if facts:
-        context_label = "Retrieved Calibra memory and web context" if has_scrape_context else "Relevant Calibra memory"
+        context_label = (
+            "Retrieved Calibra memory and web context"
+            if has_scrape_context
+            else "Relevant Calibra memory"
+        )
         context = f"{context_label}:\n" + "\n".join(f"- {fact}" for fact in facts[:8])
         user_content = f"{context}\n\nUser request:\n{message}"
 
@@ -145,10 +149,10 @@ def _scrape_fallback_answer(facts: tuple[str, ...]) -> str:
         excerpt = body_text[:500].strip()
         if excerpt:
             if title:
-                return f"I fetched {source}. The page title is \"{title}\". Relevant page text: {excerpt}"
+                return f'I fetched {source}. The page title is "{title}". Relevant page text: {excerpt}'
             return f"I fetched {source}. Relevant page text: {excerpt}"
         if title:
-            return f"I fetched {source}. The page title is \"{title}\"."
+            return f'I fetched {source}. The page title is "{title}".'
         return f"I fetched {source}, but the scrape did not return readable page text."
     return "The scrape tool ran, but it did not return readable page text."
 
@@ -267,7 +271,9 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
             response_text = _ollama_chat(active_model.model_id, payload.message, facts)
         unverified, faith_score = (False, None)
         if payload.remember:
-            unverified, faith_score = _remember_turn(runtime, payload.message, response_text, mode, facts)
+            unverified, faith_score = _remember_turn(
+                runtime, payload.message, response_text, mode, facts
+            )
         return ChatResponse(
             message=payload.message,
             response=response_text,
@@ -295,13 +301,19 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
             model_id = active_model.id
         elif facts:
             response_text = "\n".join(facts[:6])
-            model_id = runtime.life_runtime.model_manager.get_active().id if runtime.life_runtime.model_manager.get_active() else None
+            model_id = (
+                runtime.life_runtime.model_manager.get_active().id
+                if runtime.life_runtime.model_manager.get_active()
+                else None
+            )
         else:
             response_text = "I have no grounded memory for that query yet."
             model_id = None
         unverified, faith_score = (False, None)
         if payload.remember:
-            unverified, faith_score = _remember_turn(runtime, payload.message, response_text, mode, facts)
+            unverified, faith_score = _remember_turn(
+                runtime, payload.message, response_text, mode, facts
+            )
         uncertainty = 1.0 - min(1.0, len(facts) * 0.12) if facts else 1.0
         return ChatResponse(
             message=payload.message,
@@ -349,7 +361,9 @@ def chat(payload: ChatRequest, runtime: LocalApiRuntime = Depends(runtime_dep)):
 
     unverified, faith_score = (False, None)
     if payload.remember:
-        unverified, faith_score = _remember_turn(runtime, payload.message, response_text, mode, facts)
+        unverified, faith_score = _remember_turn(
+            runtime, payload.message, response_text, mode, facts
+        )
 
     return ChatResponse(
         message=payload.message,

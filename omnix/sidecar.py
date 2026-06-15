@@ -16,7 +16,6 @@ from __future__ import annotations
 import os
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional
 
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig
@@ -41,9 +40,7 @@ def _config_for(working_dir: Path) -> CalibraConfig:
     Honours CALIBRA_GLOBAL_DIR for the global brain so callers (and tests)
     can isolate from ~/.calibra.
     """
-    global_dir = Path(
-        os.environ.get("CALIBRA_GLOBAL_DIR", Path.home() / ".calibra")
-    )
+    global_dir = Path(os.environ.get("CALIBRA_GLOBAL_DIR", Path.home() / ".calibra"))
     project_dir = Path(working_dir) / ".calibra"
     return CalibraConfig(
         global_dir=global_dir,
@@ -56,9 +53,7 @@ def _build_tools(working_dir: Path) -> CalibraTools:
     cfg = _config_for(working_dir)
     store = BrainStore(cfg)
     queue = ExtractionQueue(cfg.queue_path)
-    return CalibraTools(
-        store=store, queue=queue, regex_extractor=RegexExtractor()
-    )
+    return CalibraTools(store=store, queue=queue, regex_extractor=RegexExtractor())
 
 
 def _format_injection_block(beliefs: list[dict], original_prompt: str) -> str:
@@ -97,7 +92,7 @@ def recall_and_augment(
     working_dir: Path,
     max_beliefs: int = 10,
     confidence_floor: float = 0.3,
-    tools: Optional[CalibraTools] = None,
+    tools: CalibraTools | None = None,
 ) -> AugmentedPrompt:
     """Recall top-K beliefs for `prompt`, filter, and prepend injection block.
 
@@ -116,9 +111,9 @@ def recall_and_augment(
     raw = t.recall(topic=prompt, limit=max_beliefs, include_global=True)
     results = list(raw.get("results", []))
 
-    filtered = [
-        b for b in results if float(b.get("confidence", 0.0)) >= confidence_floor
-    ][:max_beliefs]
+    filtered = [b for b in results if float(b.get("confidence", 0.0)) >= confidence_floor][
+        :max_beliefs
+    ]
 
     if not filtered:
         return AugmentedPrompt(

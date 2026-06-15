@@ -4,7 +4,11 @@ from __future__ import annotations
 
 import pytest
 
-from brain.desktop_runtime.resource_guard import MemoryLimitExceeded, MemorySnapshot, enforce_memory_limit
+from brain.desktop_runtime.resource_guard import (
+    MemoryLimitExceeded,
+    MemorySnapshot,
+    enforce_memory_limit,
+)
 
 
 def test_enforce_memory_limit_allows_usage_below_limit() -> None:

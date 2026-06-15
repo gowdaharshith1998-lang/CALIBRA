@@ -18,19 +18,16 @@ Operations:
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Optional, Union
+
 from collections import defaultdict
-import math
-import time
+from dataclasses import dataclass, field
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
 
-
 # Type alias for any belief type the network can hold
-AnyBelief = Union[Belief, CategoricalBelief, OpenCategoricalBelief]
+AnyBelief = Belief | CategoricalBelief | OpenCategoricalBelief
 
 # Floor for edge weights — below this, edge is essentially gone
 EDGE_FLOOR = 1e-4
@@ -44,35 +41,33 @@ PROPAGATION_FACTOR = 0.2
 class BeliefNetwork:
     """
     A graph of beliefs with weighted associations.
-    
+
     Nodes are stored by name. Edges are stored as a symmetric adjacency dict:
     edges[a][b] == edges[b][a] == weight.
     """
-    
+
     beliefs: dict[str, AnyBelief] = field(default_factory=dict)
-    edges: dict[str, dict[str, float]] = field(
-        default_factory=lambda: defaultdict(dict)
-    )
+    edges: dict[str, dict[str, float]] = field(default_factory=lambda: defaultdict(dict))
     n_propagations: int = 0
-    
+
     def add_belief(self, belief: AnyBelief) -> None:
         """Register a belief node. Raises if name already exists."""
         if belief.name in self.beliefs:
             raise ValueError(f"Belief {belief.name!r} already exists in network")
         self.beliefs[belief.name] = belief
-    
-    def get(self, name: str) -> Optional[AnyBelief]:
+
+    def get(self, name: str) -> AnyBelief | None:
         """Retrieve a belief by name, or None if not present."""
         return self.beliefs.get(name)
-    
+
     def has(self, name: str) -> bool:
         """True if a belief with this name exists."""
         return name in self.beliefs
-    
+
     def connect(self, name_a: str, name_b: str, weight: float = 0.5) -> None:
         """
         Create or update a symmetric weighted edge between two beliefs.
-        
+
         weight=1.0: tightly bound concepts (e.g., "Paris" - "France")
         weight=0.5: moderately related (e.g., "Python" - "code")
         weight=0.1: weak association (e.g., "Paris" - "Tokyo")
@@ -85,27 +80,27 @@ class BeliefNetwork:
             raise KeyError(f"Belief {name_b!r} not in network")
         if not 0 <= weight <= 1:
             raise ValueError(f"Edge weight must be in [0, 1], got {weight}")
-        
+
         self.edges[name_a][name_b] = weight
         self.edges[name_b][name_a] = weight
-    
+
     def disconnect(self, name_a: str, name_b: str) -> None:
         """Remove the edge between two beliefs (if it exists)."""
         if name_b in self.edges.get(name_a, {}):
             del self.edges[name_a][name_b]
         if name_a in self.edges.get(name_b, {}):
             del self.edges[name_b][name_a]
-    
+
     def edge_weight(self, name_a: str, name_b: str) -> float:
         """Return the weight of the edge between two beliefs, or 0 if none."""
         return self.edges.get(name_a, {}).get(name_b, 0.0)
-    
+
     def neighbors(self, name: str) -> dict[str, float]:
         """Return {neighbor_name: edge_weight} for a given belief."""
         if name not in self.beliefs:
             raise KeyError(f"Belief {name!r} not in network")
         return dict(self.edges.get(name, {}))
-    
+
     def update(
         self,
         name: str,
@@ -115,18 +110,18 @@ class BeliefNetwork:
     ) -> dict[str, float]:
         """
         Update a belief with evidence, then propagate scaled evidence to neighbors.
-        
+
         Returns a dict {belief_name: surprise} for all updated beliefs.
-        
+
         For continuous beliefs, evidence_precision_or_weight is the precision.
         For categorical beliefs, it's the evidence weight.
         """
         if name not in self.beliefs:
             raise KeyError(f"Belief {name!r} not in network")
-        
+
         belief = self.beliefs[name]
         surprises = {}
-        
+
         # Update the directly-evidenced belief
         if isinstance(belief, Belief):
             surprises[name] = belief.update(
@@ -140,7 +135,7 @@ class BeliefNetwork:
             )
         else:
             raise TypeError(f"Unknown belief type: {type(belief)}")
-        
+
         # Propagate to neighbors with scaled evidence
         if propagate:
             for neighbor_name, edge_weight in self.edges.get(name, {}).items():
@@ -150,7 +145,7 @@ class BeliefNetwork:
                 propagated_strength = (
                     evidence_precision_or_weight * edge_weight * PROPAGATION_FACTOR
                 )
-                
+
                 # Only propagate if the neighbor matches the evidence type
                 # (Gaussian beliefs need a number, categorical needs a string)
                 try:
@@ -159,7 +154,9 @@ class BeliefNetwork:
                             evidence_value=float(evidence_value),
                             evidence_precision=propagated_strength,
                         )
-                    elif isinstance(neighbor, (CategoricalBelief, OpenCategoricalBelief)) and isinstance(evidence_value, str):
+                    elif isinstance(
+                        neighbor, (CategoricalBelief, OpenCategoricalBelief)
+                    ) and isinstance(evidence_value, str):
                         surprises[neighbor_name] = neighbor.update(
                             category=evidence_value,
                             evidence_weight=propagated_strength,
@@ -171,11 +168,11 @@ class BeliefNetwork:
                 except Exception:
                     # Don't let one bad neighbor crash the whole update
                     pass
-            
+
             self.n_propagations += 1
-        
+
         return surprises
-    
+
     def confirm(self, name: str) -> None:
         """Record a confirmation on the belief by name (Phase 4c.1).
 
@@ -204,10 +201,10 @@ class BeliefNetwork:
         """
         if not 0 < rate <= 1:
             raise ValueError(f"decay rate must be in (0, 1], got {rate}")
-        
+
         for belief in self.beliefs.values():
             belief.decay(rate=rate)
-        
+
         if decay_edges:
             edges_to_remove = []
             for a in list(self.edges.keys()):
@@ -219,17 +216,16 @@ class BeliefNetwork:
                         self.edges[a][b] = new_weight
             for a, b in edges_to_remove:
                 self.edges[a].pop(b, None)
-    
+
     def size(self) -> tuple[int, int]:
         """Return (number_of_beliefs, number_of_unique_edges)."""
         n_nodes = len(self.beliefs)
         # Each undirected edge appears twice in the adjacency dict
         n_edges = sum(len(neighbors) for neighbors in self.edges.values()) // 2
         return (n_nodes, n_edges)
-    
+
     def __repr__(self) -> str:
         n_nodes, n_edges = self.size()
         return (
-            f"BeliefNetwork(beliefs={n_nodes}, edges={n_edges}, "
-            f"propagations={self.n_propagations})"
+            f"BeliefNetwork(beliefs={n_nodes}, edges={n_edges}, propagations={self.n_propagations})"
         )

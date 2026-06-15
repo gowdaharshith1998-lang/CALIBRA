@@ -6,7 +6,6 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
 from brain.heartbeat.runtime import Heartbeat, graph_snapshot
 
-
 router = APIRouter(tags=["memory-stream"])
 
 

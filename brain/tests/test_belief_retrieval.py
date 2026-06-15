@@ -11,12 +11,12 @@ import pytest
 sentence_transformers = pytest.importorskip("sentence_transformers")
 numpy = pytest.importorskip("numpy")
 
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
 from brain.llm.belief_retrieval import (
-    BeliefRetriever,
     BeliefMatch,
+    BeliefRetriever,
     humanize_belief_name,
 )
 
@@ -55,9 +55,12 @@ class TestRetrieverConstruction:
 
     def test_construct_with_descriptions(self):
         net = make_test_network()
-        r = BeliefRetriever(net, descriptions={
-            "user_pref_length": "user's preferred response length",
-        })
+        r = BeliefRetriever(
+            net,
+            descriptions={
+                "user_pref_length": "user's preferred response length",
+            },
+        )
         assert r.descriptions["user_pref_length"] == "user's preferred response length"
 
 
@@ -67,11 +70,14 @@ class TestFind:
     @pytest.fixture(scope="class")
     def retriever(self):
         net = make_test_network()
-        r = BeliefRetriever(net, descriptions={
-            "user_pref_length": "user's preferred response length",
-            "project_deadline": "project deadline date when the work is due",
-            "favorite_color": "favorite color",
-        })
+        r = BeliefRetriever(
+            net,
+            descriptions={
+                "user_pref_length": "user's preferred response length",
+                "project_deadline": "project deadline date when the work is due",
+                "favorite_color": "favorite color",
+            },
+        )
         r._build_index()
         return r
 
@@ -119,11 +125,14 @@ class TestFind:
 class TestRefresh:
     def test_refresh_picks_up_new_beliefs(self):
         net = make_test_network()
-        r = BeliefRetriever(net, descriptions={
-            "user_pref_length": "user's preferred response length",
-            "project_deadline": "project deadline date",
-            "favorite_color": "favorite color",
-        })
+        r = BeliefRetriever(
+            net,
+            descriptions={
+                "user_pref_length": "user's preferred response length",
+                "project_deadline": "project deadline date",
+                "favorite_color": "favorite color",
+            },
+        )
         r._build_index()
         initial_count = len(r._belief_names)
 

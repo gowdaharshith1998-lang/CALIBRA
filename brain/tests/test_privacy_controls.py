@@ -2,11 +2,10 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from brain.graph_memory import GraphNode, InMemoryGraphMemory
 from brain.ingestion import ingest_conversation
-from brain.storage import MemoryPolicy
 from brain.privacy import (
     ApprovalQueue,
     MemoryApprovalItem,
@@ -16,6 +15,7 @@ from brain.privacy import (
     propose_policy_for_text,
     should_auto_store,
 )
+from brain.storage import MemoryPolicy
 
 
 def _policy_item() -> MemoryApprovalItem:
@@ -23,7 +23,7 @@ def _policy_item() -> MemoryApprovalItem:
         id="item-1",
         text="needs approval",
         proposed_policy=MemoryPolicy(storage_mode="cloud_sync", sensitivity="high"),
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         source_type="manual_note",
         reason="risk check",
     )
@@ -55,7 +55,7 @@ def test_approval_queue_transitions():
         id="item-2",
         text="reject this",
         proposed_policy=MemoryPolicy(storage_mode="cloud_sync", sensitivity="high"),
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         source_type="manual_note",
         reason="declined",
     )

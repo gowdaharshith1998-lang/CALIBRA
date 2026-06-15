@@ -33,9 +33,7 @@ def _from_record(record: dict) -> CalibraDatasetExample:
 
 
 class JsonlDatasetExporter:
-    def export(
-        self, examples: list[CalibraDatasetExample], path: Path | str
-    ) -> DatasetManifest:
+    def export(self, examples: list[CalibraDatasetExample], path: Path | str) -> DatasetManifest:
         target = Path(path)
         target.parent.mkdir(parents=True, exist_ok=True)
         tmp_path = target.with_name(f".{target.name}.tmp")

@@ -17,14 +17,14 @@ Citations (plain text):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
-from enum import Enum
 import math
+from dataclasses import dataclass
+from enum import StrEnum
 
 from .phase_derivation import wrap_phase
 
 
-class InterferenceMode(str, Enum):
+class InterferenceMode(StrEnum):
     constructive = "constructive"
     destructive = "destructive"
     orthogonal = "orthogonal"
@@ -63,7 +63,10 @@ def classify_interference(
 
     if not isinstance(a, complex) or not isinstance(b, complex):
         raise TypeError("a and b must be complex")
-    if any(w <= 0 or not math.isfinite(w) for w in (constructive_width, destructive_width, orthogonal_width)):
+    if any(
+        w <= 0 or not math.isfinite(w)
+        for w in (constructive_width, destructive_width, orthogonal_width)
+    ):
         raise ValueError("widths must be finite and > 0")
 
     d = _delta_phase(a, b)
@@ -98,7 +101,9 @@ def combine_amplitudes(
     - orthogonal: return keep_both=True and combined_amplitude=None
     """
 
-    if not (isinstance(destructive_hedge, (int, float)) and math.isfinite(float(destructive_hedge))):
+    if not (
+        isinstance(destructive_hedge, (int, float)) and math.isfinite(float(destructive_hedge))
+    ):
         raise TypeError("destructive_hedge must be a finite number")
     if destructive_hedge < 0:
         raise ValueError("destructive_hedge must be >= 0")
@@ -112,7 +117,9 @@ def combine_amplitudes(
     )
 
     if mode == InterferenceMode.orthogonal:
-        return InterferenceResult(mode=mode, delta_phase=dphi, combined_amplitude=None, keep_both=True)
+        return InterferenceResult(
+            mode=mode, delta_phase=dphi, combined_amplitude=None, keep_both=True
+        )
 
     if mode == InterferenceMode.destructive:
         return InterferenceResult(
@@ -122,5 +129,6 @@ def combine_amplitudes(
             keep_both=False,
         )
 
-    return InterferenceResult(mode=mode, delta_phase=dphi, combined_amplitude=(a + b), keep_both=False)
-
+    return InterferenceResult(
+        mode=mode, delta_phase=dphi, combined_amplitude=(a + b), keep_both=False
+    )

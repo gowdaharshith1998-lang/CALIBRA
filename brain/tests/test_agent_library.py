@@ -7,15 +7,14 @@ import pytest
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.agent_library import (
     discover_agent_files,
-    parse_agent_file,
     ingest_agent_library,
+    parse_agent_file,
     recall_agent,
 )
 from brain.mcp.config import CalibraConfig
-from brain.mcp.persistence import BrainStore
 from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools
-
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 _AGENTS_ROOT = _REPO_ROOT / ".claude" / "agents"
@@ -73,8 +72,9 @@ def test_recall_agent_returns_specialists(ingested):
     agents = [a["agent"] for a in out["agents"]]
     # At least one of the canonical testing agents should surface.
     testing_agents = {"tester", "tdd-london-swarm", "production-validator"}
-    assert any(a in testing_agents for a in agents), \
+    assert any(a in testing_agents for a in agents), (
         f"expected a testing agent in top 5, got {agents}"
+    )
 
 
 def test_recall_agent_returns_architects(ingested):
@@ -82,8 +82,9 @@ def test_recall_agent_returns_architects(ingested):
     out = recall_agent(tools, "design the system architecture", limit=5)
     agents = [a["agent"] for a in out["agents"]]
     arch_agents = {"system-architect", "architecture", "repo-architect", "adr-architect"}
-    assert any(a in arch_agents for a in agents), \
+    assert any(a in arch_agents for a in agents), (
         f"expected an architecture agent in top 5, got {agents}"
+    )
 
 
 def test_recall_agent_returns_security(ingested):
@@ -91,11 +92,13 @@ def test_recall_agent_returns_security(ingested):
     out = recall_agent(tools, "audit code for security vulnerabilities", limit=5)
     agents = [a["agent"] for a in out["agents"]]
     sec_agents = {
-        "security-architect", "security-auditor", "security-manager",
-        "security-architect-aidefence", "aidefence-guardian",
+        "security-architect",
+        "security-auditor",
+        "security-manager",
+        "security-architect-aidefence",
+        "aidefence-guardian",
     }
-    assert any(a in sec_agents for a in agents), \
-        f"expected a security agent in top 5, got {agents}"
+    assert any(a in sec_agents for a in agents), f"expected a security agent in top 5, got {agents}"
 
 
 def test_recall_agent_handles_no_match_gracefully(ingested):

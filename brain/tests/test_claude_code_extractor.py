@@ -4,6 +4,7 @@ All `subprocess.run` calls are mocked. No real `claude -p` invocations.
 """
 
 from __future__ import annotations
+
 import json
 import subprocess
 from pathlib import Path
@@ -32,10 +33,19 @@ def _build(runner, tmp_path: Path, **kw) -> ClaudeCodeExtractor:
 
 
 def test_extract_parses_valid_jsonlines(tmp_path):
-    stdout = "\n".join([
-        json.dumps({"subject": "Hg", "predicate": "is_a", "object": "user", "confidence": 0.9}),
-        json.dumps({"subject": "Hg", "predicate": "based_in", "object": "Orange County", "confidence": 0.85}),
-    ])
+    stdout = "\n".join(
+        [
+            json.dumps({"subject": "Hg", "predicate": "is_a", "object": "user", "confidence": 0.9}),
+            json.dumps(
+                {
+                    "subject": "Hg",
+                    "predicate": "based_in",
+                    "object": "Orange County",
+                    "confidence": 0.85,
+                }
+            ),
+        ]
+    )
     runner = MagicMock(return_value=_ok(stdout))
     ex = _build(runner, tmp_path)
 
@@ -52,12 +62,14 @@ def test_extract_parses_valid_jsonlines(tmp_path):
 
 
 def test_extract_skips_malformed_lines(tmp_path):
-    stdout = "\n".join([
-        json.dumps({"subject": "Hg", "predicate": "is_a", "object": "user", "confidence": 0.9}),
-        "not json at all {",
-        "",
-        json.dumps({"subject": "Hg"}),  # missing keys
-    ])
+    stdout = "\n".join(
+        [
+            json.dumps({"subject": "Hg", "predicate": "is_a", "object": "user", "confidence": 0.9}),
+            "not json at all {",
+            "",
+            json.dumps({"subject": "Hg"}),  # missing keys
+        ]
+    )
     runner = MagicMock(return_value=_ok(stdout))
     log = tmp_path / "extraction_errors.log"
     ex = _build(runner, tmp_path)
@@ -87,10 +99,12 @@ def test_extract_retries_on_failure_then_succeeds(tmp_path, monkeypatch):
     success_stdout = json.dumps(
         {"subject": "x", "predicate": "p", "object": "y", "confidence": 0.7}
     )
-    runner = MagicMock(side_effect=[
-        subprocess.TimeoutExpired(cmd=["claude", "-p"], timeout=60),
-        _ok(success_stdout),
-    ])
+    runner = MagicMock(
+        side_effect=[
+            subprocess.TimeoutExpired(cmd=["claude", "-p"], timeout=60),
+            _ok(success_stdout),
+        ]
+    )
     ex = _build(runner, tmp_path, max_retries=2)
 
     triples = ex.extract("text")

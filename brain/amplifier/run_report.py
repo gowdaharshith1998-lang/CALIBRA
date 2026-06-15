@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -42,7 +42,7 @@ class AmplifierRunReport:
         object.__setattr__(self, "confidence", confidence)
         object.__setattr__(self, "abstained", abstained)
         object.__setattr__(self, "reason", reason)
-        ts = datetime.now(timezone.utc) if generated_at is None else generated_at
+        ts = datetime.now(UTC) if generated_at is None else generated_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", ts)

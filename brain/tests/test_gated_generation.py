@@ -11,22 +11,23 @@ so the tests are fast and don't require Phi-4.
 """
 
 from __future__ import annotations
-import pytest
+
 from dataclasses import dataclass
+
+import pytest
 
 sentence_transformers = pytest.importorskip("sentence_transformers")
 
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
 from brain.llm.belief_retrieval import BeliefRetriever
 from brain.llm.gated_generation import (
-    GatedGenerator,
-    GatedGenerationResult,
-    belief_value_str,
     DEFAULT_REFUSAL,
+    GatedGenerationResult,
+    GatedGenerator,
+    belief_value_str,
 )
-
 
 # ─── Test doubles ────────────────────────────────────────────────────
 
@@ -34,6 +35,7 @@ from brain.llm.gated_generation import (
 @dataclass
 class FakeChatResponse:
     """Minimal stand-in for ChatResponse so tests don't depend on Phi-4."""
+
     text: str = "stub response"
     tokens_in: int = 1
     tokens_out: int = 1
@@ -42,6 +44,7 @@ class FakeChatResponse:
 
 class FakeLLM:
     """Records calls and returns a configurable stub."""
+
     def __init__(self, response_text: str = "stub response"):
         self.calls: list[list[dict]] = []
         self.response_text = response_text
@@ -85,11 +88,14 @@ def populated_network():
 @pytest.fixture(scope="module")
 def retriever(populated_network):
     """Belief retriever with descriptions for the test beliefs."""
-    r = BeliefRetriever(populated_network, descriptions={
-        "user_age": "user's age in years",
-        "project_deadline": "project deadline date",
-        "favorite_color": "favorite color preference",
-    })
+    r = BeliefRetriever(
+        populated_network,
+        descriptions={
+            "user_age": "user's age in years",
+            "project_deadline": "project deadline date",
+            "favorite_color": "favorite color preference",
+        },
+    )
     r._build_index()  # force index build now to amortize
     return r
 
@@ -119,9 +125,7 @@ class TestBeliefValueStr:
 
 
 class TestRetrievalMiss:
-    def test_irrelevant_question_refuses_without_llm(
-        self, populated_network, retriever
-    ):
+    def test_irrelevant_question_refuses_without_llm(self, populated_network, retriever):
         llm = FakeLLM()
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.40)
 
@@ -133,9 +137,7 @@ class TestRetrievalMiss:
         assert result.llm_response is None
         assert llm.calls == []  # LLM never invoked
 
-    def test_high_threshold_refuses_relevant_question(
-        self, populated_network, retriever
-    ):
+    def test_high_threshold_refuses_relevant_question(self, populated_network, retriever):
         # Set threshold absurdly high so even on-topic questions miss
         llm = FakeLLM()
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.99)
@@ -163,9 +165,7 @@ class TestKnowAndUncertainBranches:
         assert result.response == "The user is 30 years old."
         assert len(llm.calls) == 1
 
-    def test_know_branch_includes_value_in_system_prompt(
-        self, populated_network, retriever
-    ):
+    def test_know_branch_includes_value_in_system_prompt(self, populated_network, retriever):
         llm = FakeLLM()
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.40)
 
@@ -179,9 +179,7 @@ class TestKnowAndUncertainBranches:
         assert "do not hedge" in system_msg.lower()
         assert "weak evidence" not in system_msg.lower()
 
-    def test_weak_evidence_routes_to_uncertain(
-        self, populated_network, retriever
-    ):
+    def test_weak_evidence_routes_to_uncertain(self, populated_network, retriever):
         llm = FakeLLM(response_text="I think the deadline might be in about 15 days.")
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.40)
 
@@ -194,9 +192,7 @@ class TestKnowAndUncertainBranches:
             assert result.refused is False
             assert len(llm.calls) == 1
 
-    def test_uncertain_branch_instructs_hedging(
-        self, populated_network, retriever
-    ):
+    def test_uncertain_branch_instructs_hedging(self, populated_network, retriever):
         llm = FakeLLM()
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.40)
 
@@ -217,18 +213,14 @@ class TestResultShape:
         result = gen.answer("anything")
         assert isinstance(result, GatedGenerationResult)
 
-    def test_belief_score_populated_when_match_above_threshold(
-        self, populated_network, retriever
-    ):
+    def test_belief_score_populated_when_match_above_threshold(self, populated_network, retriever):
         llm = FakeLLM()
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.40)
         result = gen.answer("how old is the user?")
         assert result.belief_score is not None
         assert result.belief_score >= 0.40
 
-    def test_calibration_populated_when_belief_queried(
-        self, populated_network, retriever
-    ):
+    def test_calibration_populated_when_belief_queried(self, populated_network, retriever):
         llm = FakeLLM()
         gen = GatedGenerator(llm, populated_network, retriever, threshold=0.40)
         result = gen.answer("how old is the user?")

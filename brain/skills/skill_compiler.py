@@ -2,16 +2,13 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from hashlib import sha1
-from typing import Iterable
+from datetime import UTC, datetime
 
 from brain.evolution import LearningEvent
 from brain.graph_memory import GraphNode
 
 from .skill import Skill
 from .skill_candidate import SkillCandidate, candidate_id_from_text
-
 
 _KEYWORDS = {
     "fix",
@@ -31,7 +28,21 @@ _KEYWORDS = {
     "traceback",
 }
 
-_STOP = {"the", "and", "was", "with", "from", "that", "this", "were", "after", "before", "into", "when", "what"}
+_STOP = {
+    "the",
+    "and",
+    "was",
+    "with",
+    "from",
+    "that",
+    "this",
+    "were",
+    "after",
+    "before",
+    "into",
+    "when",
+    "what",
+}
 
 
 def _keywords_in(text: str) -> set[str]:
@@ -130,8 +141,8 @@ class SkillCompiler:
             failure_count=0,
             source_event_ids=candidate.source_event_ids,
             graph_node_ids=candidate.source_node_ids,
-            created_at=datetime.now(timezone.utc),
-            updated_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
+            updated_at=datetime.now(UTC),
             metadata={
                 "candidate_id": candidate.id,
                 "compiled": True,

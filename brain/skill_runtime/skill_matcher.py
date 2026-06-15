@@ -38,7 +38,9 @@ def score_skill(query: str, skill: _SkillLike) -> float:
     return min(1.0, score)
 
 
-def match_skill(query: str, skills: tuple[_SkillLike, ...], *, threshold: float = 0.25) -> tuple[SkillMatch, ...]:
+def match_skill(
+    query: str, skills: tuple[_SkillLike, ...], *, threshold: float = 0.25
+) -> tuple[SkillMatch, ...]:
     matches: list[SkillMatch] = []
     for skill in skills:
         score = score_skill(query, skill)

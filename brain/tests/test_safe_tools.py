@@ -77,9 +77,7 @@ def test_high_risk_tool_is_blocked():
     executor = DryRunToolExecutor()
     executor.register(HighRiskTool())
 
-    result = executor.execute(
-        ToolCall("call-1", "high_risk", "write_file", {}), allow_execute=True
-    )
+    result = executor.execute(ToolCall("call-1", "high_risk", "write_file", {}), allow_execute=True)
 
     assert result.ok is False
     assert "blocked" in result.summary

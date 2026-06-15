@@ -5,7 +5,12 @@ from __future__ import annotations
 from .skill_loader import _SkillLike
 
 
-def build_skill_context(skill_matches: tuple[str, ...], fact_text: tuple[str, ...], *, skills_by_id: dict[str, _SkillLike] | None = None) -> str:
+def build_skill_context(
+    skill_matches: tuple[str, ...],
+    fact_text: tuple[str, ...],
+    *,
+    skills_by_id: dict[str, _SkillLike] | None = None,
+) -> str:
     lines = ["SKILL CONTEXT:"]
     if skill_matches:
         lines.append("Selected Skills:")

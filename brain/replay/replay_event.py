@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import get_args, Literal
-
+from datetime import UTC, datetime
+from typing import Literal, get_args
 
 ReplayType = Literal[
     "memory_review",
@@ -21,8 +20,8 @@ _VALID_TYPES = set(get_args(ReplayType))
 
 def _normalize_ts(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 @dataclass
@@ -31,7 +30,7 @@ class ReplayEvent:
     replay_type: str
     source_ids: tuple[str, ...]
     summary: str
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:

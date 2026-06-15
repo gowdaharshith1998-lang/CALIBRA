@@ -4,9 +4,8 @@ from __future__ import annotations
 
 import json
 from dataclasses import asdict, dataclass, field, replace
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
-
 
 _ALLOWED_STATUSES = {
     "available",
@@ -31,8 +30,8 @@ def _normalize_time(value: datetime | None) -> datetime | None:
     if value is None:
         return None
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 @dataclass(frozen=True)
@@ -79,7 +78,7 @@ class LocalModelManifest:
         return payload
 
     @classmethod
-    def from_dict(cls, payload: dict[str, Any]) -> "LocalModelManifest":
+    def from_dict(cls, payload: dict[str, Any]) -> LocalModelManifest:
         if not isinstance(payload, dict):
             raise TypeError("payload must be dict")
         raw_dt = payload.get("downloaded_at")
@@ -105,14 +104,16 @@ class LocalModelManifest:
     def normalize_path(self) -> str | None:
         return self.local_path.strip() if self.local_path else None
 
-    def activate(self) -> "LocalModelManifest":
+    def activate(self) -> LocalModelManifest:
         return replace(self, active=True, status="active")
 
-    def deactivate(self) -> "LocalModelManifest":
-        return replace(self, active=False, status="downloaded" if self.local_path else "not_downloaded")
+    def deactivate(self) -> LocalModelManifest:
+        return replace(
+            self, active=False, status="downloaded" if self.local_path else "not_downloaded"
+        )
 
-    def set_downloaded(self, local_path: str | None) -> "LocalModelManifest":
-        downloaded_at = datetime.now(timezone.utc)
+    def set_downloaded(self, local_path: str | None) -> LocalModelManifest:
+        downloaded_at = datetime.now(UTC)
         return replace(
             self,
             status="downloaded",
@@ -120,7 +121,7 @@ class LocalModelManifest:
             downloaded_at=downloaded_at,
         )
 
-    def set_error(self, message: str) -> "LocalModelManifest":
+    def set_error(self, message: str) -> LocalModelManifest:
         metadata = dict(self.metadata or {})
         metadata["error"] = message
         return replace(self, status="error", metadata=metadata)

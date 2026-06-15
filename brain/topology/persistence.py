@@ -26,7 +26,6 @@ from typing import Literal
 
 import numpy as np
 
-
 Backend = Literal["auto", "gudhi", "numpy"]
 
 
@@ -94,7 +93,9 @@ def _pairwise_distances(points: np.ndarray) -> np.ndarray:
     return np.sqrt(np.sum(diffs * diffs, axis=-1))
 
 
-def _compute_persistence_gudhi(points: np.ndarray, max_dim: int, max_edge_length: float) -> dict[int, np.ndarray]:
+def _compute_persistence_gudhi(
+    points: np.ndarray, max_dim: int, max_edge_length: float
+) -> dict[int, np.ndarray]:
     # Gudhi is optional dependency; keep import local.
     import gudhi  # type: ignore
 
@@ -112,7 +113,9 @@ def _compute_persistence_gudhi(points: np.ndarray, max_dim: int, max_edge_length
     return out
 
 
-def _compute_persistence_numpy(points: np.ndarray, max_dim: int, max_edge_length: float) -> dict[int, np.ndarray]:
+def _compute_persistence_numpy(
+    points: np.ndarray, max_dim: int, max_edge_length: float
+) -> dict[int, np.ndarray]:
     # Build Rips complex up to dimension 2 (needed to kill H1).
     dists = _pairwise_distances(points)
     n = points.shape[0]
@@ -252,4 +255,3 @@ def _xor_sorted(a: np.ndarray, b: np.ndarray) -> np.ndarray:
         out.append(int(b[j]))
         j += 1
     return np.asarray(out, dtype=np.int32)
-

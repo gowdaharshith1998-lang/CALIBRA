@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -24,7 +24,7 @@ class ReasoningState:
         object.__setattr__(self, "query", query)
         object.__setattr__(self, "drafts", tuple(drafts))
         object.__setattr__(self, "warnings", tuple(warnings))
-        ts = datetime.now(timezone.utc) if created_at is None else created_at
+        ts = datetime.now(UTC) if created_at is None else created_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "created_at", ts)

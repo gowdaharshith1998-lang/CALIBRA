@@ -2,8 +2,6 @@
 
 from __future__ import annotations
 
-from typing import Optional
-
 from brain.affect.registry import AffectRegistry
 from brain.strategy.goal import Goal
 
@@ -17,7 +15,7 @@ class GoalStack:
     def push(self, goal: Goal) -> None:
         self._goals.append(goal)
 
-    def pop(self) -> Optional[Goal]:
+    def pop(self) -> Goal | None:
         return self._goals.pop() if self._goals else None
 
     def prioritized(self, affect: AffectRegistry) -> list[Goal]:

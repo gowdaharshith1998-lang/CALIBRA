@@ -1,12 +1,12 @@
 """Reasoning amplifier phase modules."""
 
-from .reasoning_state import ReasoningState
-from .reasoning_packet import ReasoningPacket
 from .context_collapse import collapse_context
-from .verifier import VerifyResult, verify_facts
 from .critic import CriticResult, repair
-from .synthesizer import synthesize
+from .reasoning_packet import ReasoningPacket
+from .reasoning_state import ReasoningState
 from .run_report import AmplifierRunReport
+from .synthesizer import synthesize
+from .verifier import VerifyResult, verify_facts
 
 __all__ = [
     "ReasoningState",

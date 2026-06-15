@@ -16,8 +16,7 @@ import pytest
 torch = pytest.importorskip("torch")
 transformers = pytest.importorskip("transformers")
 
-from brain.llm.client import LocalLLMClient, ChatResponse
-
+from brain.llm.client import ChatResponse, LocalLLMClient
 
 # Module-level client — model loads once, tests reuse it.
 # Loading takes ~2s; running 10 tests with fresh load each would be slow.

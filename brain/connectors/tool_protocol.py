@@ -14,7 +14,7 @@ class MemorySearchRequest:
         return {"query": self.query, "limit": self.limit}
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "MemorySearchRequest":
+    def from_dict(cls, payload: dict) -> MemorySearchRequest:
         return cls(query=payload["query"], limit=int(payload.get("limit", 8)))
 
 
@@ -36,7 +36,7 @@ class MemorySearchResponse:
         }
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "MemorySearchResponse":
+    def from_dict(cls, payload: dict) -> MemorySearchResponse:
         return cls(
             query=payload["query"],
             facts=tuple(payload.get("facts", ())),
@@ -60,7 +60,7 @@ class MemoryWriteRequest:
         }
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "MemoryWriteRequest":
+    def from_dict(cls, payload: dict) -> MemoryWriteRequest:
         return cls(
             text=payload["text"],
             source_type=payload.get("source_type", "manual_note"),
@@ -86,7 +86,7 @@ class MemoryWriteResponse:
         }
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "MemoryWriteResponse":
+    def from_dict(cls, payload: dict) -> MemoryWriteResponse:
         return cls(
             document_id=payload["document_id"],
             evidence_node_id=payload["evidence_node_id"],
@@ -106,7 +106,7 @@ class ContextCompileRequest:
         return {"query": self.query, "limit": self.limit, "style": self.style}
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "ContextCompileRequest":
+    def from_dict(cls, payload: dict) -> ContextCompileRequest:
         return cls(
             query=payload["query"],
             limit=int(payload.get("limit", 8)),
@@ -123,5 +123,5 @@ class ContextCompileResponse:
         return {"query": self.query, "prompt": self.prompt}
 
     @classmethod
-    def from_dict(cls, payload: dict) -> "ContextCompileResponse":
+    def from_dict(cls, payload: dict) -> ContextCompileResponse:
         return cls(query=payload["query"], prompt=payload["prompt"])

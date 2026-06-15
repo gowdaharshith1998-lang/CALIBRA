@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .runtime import IngestResult, IngestResult as MemoryIngestResult, LifeRuntime, MemoryWriteResult
+from .runtime import IngestResult, LifeRuntime, MemoryWriteResult
 
 
 def run_memory_ingest(runtime: LifeRuntime, text: str) -> MemoryWriteResult:
@@ -19,4 +19,3 @@ def run_file_ingest(runtime: LifeRuntime, path: str) -> IngestResult:
 
 def run_url_ingest(runtime: LifeRuntime, url: str) -> IngestResult:
     return runtime.ingest_url(url)
-

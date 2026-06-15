@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal, get_args
 
 MemoryStorageMode = Literal["local_only", "cloud_sync", "hybrid", "never_store"]
@@ -24,8 +24,8 @@ class MemoryPolicy:
         if value is None:
             return None
         if value.tzinfo is None:
-            return value.replace(tzinfo=timezone.utc)
-        return value.astimezone(timezone.utc)
+            return value.replace(tzinfo=UTC)
+        return value.astimezone(UTC)
 
     def __post_init__(self) -> None:
         if self.storage_mode not in set(get_args(MemoryStorageMode)):
@@ -40,9 +40,9 @@ class MemoryPolicy:
         if expires_at is None:
             return False
         if now is None:
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
         if now.tzinfo is None:
-            now = now.replace(tzinfo=timezone.utc)
+            now = now.replace(tzinfo=UTC)
         return now >= expires_at
 
     def can_store_locally(self) -> bool:

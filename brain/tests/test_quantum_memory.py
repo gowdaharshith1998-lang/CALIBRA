@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
-
 from brain.quantum_memory import collapse_nodes, traverse_memory
 
 

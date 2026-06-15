@@ -2,12 +2,16 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from typing import Any, Optional, Union
+from typing import Any
 
 from brain.core.calibration import CalibrationResult, KnowledgeState, calibrated_query
 from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.network import BeliefNetwork
-from brain.metacognition.meta_belief import CalibrationState, MetaBelief, MetaPredictionRecord, PredictionOutcome
+from brain.metacognition.meta_belief import (
+    CalibrationState,
+    MetaPredictionRecord,
+    PredictionOutcome,
+)
 from brain.metacognition.meta_store import MetaStore
 
 _NETWORK_TYPES = (BeliefNetwork, HierarchicalNetwork)
@@ -76,10 +80,10 @@ def _meta_state_from_signals(
 
 
 def meta_query(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     belief_id: str,
     *,
-    value: Optional[object] = None,
+    value: object | None = None,
     meta_unknown_threshold: int = 5,
 ) -> MetaCalibrationResult:
     base = calibrated_query(network, belief_id, value)
@@ -128,7 +132,7 @@ def meta_query(
 
 
 def record_outcome(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     belief_id: str,
     outcome: PredictionOutcome,
 ) -> None:

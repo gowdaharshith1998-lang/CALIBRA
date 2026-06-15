@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from brain.curiosity import EIGResult
 from brain.core.belief import Belief
-from brain.curiosity import eig
+from brain.curiosity import EIGResult, eig
 
 
 def _belief_with_gaussian(tau: float = 0.2, mu: float = 1.0) -> Belief:
@@ -38,6 +37,7 @@ def test_split_posterior_distribution_gives_higher_eig(monkeypatch):
     When answer sampling branches between alternatives, expected posterior
     entropy should not be worse than the deterministic no-shift baseline.
     """
+
     class ToyBelief:
         def __init__(self, entropy: float):
             self._entropy = entropy

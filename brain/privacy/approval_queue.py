@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
 from datetime import datetime
+from typing import Literal
 
 from brain.storage import MemoryPolicy
 

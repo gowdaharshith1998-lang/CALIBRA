@@ -22,12 +22,12 @@ encoder used by BeliefRetriever. No LLM calls. ~10ms per update (encoding).
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Optional
+
 import math
 import time
+from dataclasses import dataclass, field
 
-from brain.core.belief import MatchOutcome, DECAY_MIN, DECAY_MAX
+from brain.core.belief import DECAY_MAX, DECAY_MIN, MatchOutcome
 
 # Numerical floor — never let alpha/count fall to zero
 COUNT_FLOOR = 1e-6
@@ -81,6 +81,7 @@ def _encode_one(text: str):
 def _cosine(a, b) -> float:
     """Cosine similarity between two already-normalized vectors."""
     import numpy as np
+
     a32 = np.asarray(a, dtype=np.float32)
     b32 = np.asarray(b, dtype=np.float32)
     return float(np.dot(a32, b32))
@@ -89,6 +90,7 @@ def _cosine(a, b) -> float:
 # ============================================================
 # OpenCategoricalBelief
 # ============================================================
+
 
 @dataclass(slots=True)
 class OpenCategoricalBelief:
@@ -131,7 +133,7 @@ class OpenCategoricalBelief:
     # Lower threshold = looser clustering (more votes consolidated together).
     # Higher threshold = stricter clustering (more separate categories).
     value_match_threshold: float = DEFAULT_VALUE_MATCH_THRESHOLD
-    merged_from: Optional[list[str]] = field(default=None, repr=False)
+    merged_from: list[str] | None = field(default=None, repr=False)
 
     def total_count(self) -> float:
         """Sum of all canonical counts."""
@@ -144,10 +146,7 @@ class OpenCategoricalBelief:
         total = self.total_count()
         if total <= 0:
             return {c["canonical_text"]: 0.0 for c in self.canonicals}
-        return {
-            c["canonical_text"]: c["count"] / total
-            for c in self.canonicals
-        }
+        return {c["canonical_text"]: c["count"] / total for c in self.canonicals}
 
     def _find_matching_canonical(self, observation: str):
         """Return (index, similarity) of the closest canonical, or (None, 0.0)
@@ -184,9 +183,7 @@ class OpenCategoricalBelief:
         distribution.
         """
         if evidence_weight < 0:
-            raise ValueError(
-                f"evidence_weight must be >= 0, got {evidence_weight}"
-            )
+            raise ValueError(f"evidence_weight must be >= 0, got {evidence_weight}")
 
         # Compute surprise BEFORE update (under pre-update distribution)
         surprise_value = self.surprise(category)
@@ -231,12 +228,14 @@ class OpenCategoricalBelief:
         import numpy as np
 
         emb = np.asarray(_encode_one(text), dtype=np.float16)
-        self.canonicals.append({
-            "canonical_text": text,
-            "count": float(count),
-            "embedding": emb,
-            "aliases": [],
-        })
+        self.canonicals.append(
+            {
+                "canonical_text": text,
+                "count": float(count),
+                "embedding": emb,
+                "aliases": [],
+            }
+        )
 
     def surprise(self, observation: str) -> float:
         """-log P(observation) under the current distribution.

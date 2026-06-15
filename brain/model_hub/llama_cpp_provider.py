@@ -28,4 +28,3 @@ class LlamaCppProvider:
             if source_path.suffix.lower() != ".gguf":
                 raise ValueError(f"not a GGUF file: {source_path}")
         return manifest.set_downloaded(local_path)
-

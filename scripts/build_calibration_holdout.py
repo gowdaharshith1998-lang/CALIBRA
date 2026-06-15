@@ -30,7 +30,6 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
 
-
 RAW_LOCOMO_PATH = Path("benchmarks/locomo/results/raw_calibra.json")
 OUT_HOLDOUT_PATH = Path("brain/data/calibration_holdout_v1.jsonl")
 
@@ -163,4 +162,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

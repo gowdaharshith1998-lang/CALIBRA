@@ -25,12 +25,12 @@ nonconformity scores. At test time, an example with confidence c is
 """
 
 from __future__ import annotations
+
+import json
+import math
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-import math
 from pathlib import Path
-import json
-from typing import Optional, Union
 
 
 @dataclass
@@ -47,7 +47,7 @@ class CalibrationExample:
 
     confidence: float
     correct: bool
-    label: Optional[str] = None
+    label: str | None = None
 
 
 class ConformalCalibrator:
@@ -77,7 +77,7 @@ class ConformalCalibrator:
         if not (0.0 <= alpha <= 1.0):
             raise ValueError(f"alpha must be in [0, 1], got {alpha}")
         self.alpha: float = alpha
-        self._threshold: Optional[float] = None
+        self._threshold: float | None = None
         self._n_calibrated: int = 0
 
     def is_calibrated(self) -> bool:
@@ -91,19 +91,13 @@ class ConformalCalibrator:
         future examples whose nonconformity falls within that band.
         """
         if not calibration_set or len(calibration_set) < self.MIN_CALIBRATION_SIZE:
-            raise ValueError(
-                f"calibration set must have >= {self.MIN_CALIBRATION_SIZE} examples"
-            )
+            raise ValueError(f"calibration set must have >= {self.MIN_CALIBRATION_SIZE} examples")
 
         for ex in calibration_set:
             if not (0.0 <= ex.confidence <= 1.0):
-                raise ValueError(
-                    f"confidence must be in [0, 1], got {ex.confidence}"
-                )
+                raise ValueError(f"confidence must be in [0, 1], got {ex.confidence}")
 
-        correct_scores = [
-            1.0 - ex.confidence for ex in calibration_set if ex.correct
-        ]
+        correct_scores = [1.0 - ex.confidence for ex in calibration_set if ex.correct]
         if not correct_scores:
             # No positives — degenerate. Set threshold to 1.0 (reject all).
             self._threshold = 1.0
@@ -128,9 +122,7 @@ class ConformalCalibrator:
     def threshold(self) -> float:
         """The minimum confidence at which an example is accepted."""
         if self._threshold is None:
-            raise RuntimeError(
-                "ConformalCalibrator not yet calibrated; call calibrate() first."
-            )
+            raise RuntimeError("ConformalCalibrator not yet calibrated; call calibrate() first.")
         return 1.0 - self._threshold
 
     def nonconformity_threshold(self) -> float:
@@ -163,7 +155,8 @@ class ConformalCalibrator:
 
 
 def split_conformal_calibrate(
-    calibration_examples: Union[Sequence[CalibrationExample], Iterable[Union[CalibrationExample, Mapping[str, object]]]],
+    calibration_examples: Sequence[CalibrationExample]
+    | Iterable[CalibrationExample | Mapping[str, object]],
     *,
     alpha: float = 0.1,
 ) -> float:
@@ -249,9 +242,7 @@ def wrap_calibrated_query(calibrator: ConformalCalibrator):
     def wrapped(*args, **kwargs):
         result = _cal_module.calibrated_query(*args, **kwargs)
         conf = getattr(result, "confidence", 0.0) or 0.0
-        result.conformal_pass = calibrator.covers(
-            CalibrationExample(confidence=conf, correct=True)
-        )
+        result.conformal_pass = calibrator.covers(CalibrationExample(confidence=conf, correct=True))
         return result
 
     return wrapped

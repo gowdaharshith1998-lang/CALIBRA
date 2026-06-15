@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from brain.models import LocalModelManager
-from .task_classifier import classify_task
-from .route_report import RouteReport
 
+from .route_report import RouteReport
+from .task_classifier import classify_task
 
 _ROLE_TO_MODEL = {
     "fast": "smollm2",
@@ -26,7 +26,9 @@ def _model_available(manager: LocalModelManager | None, model_id: str) -> bool:
         return False
 
 
-def route(task: str, manager: LocalModelManager | None = None, *, fallback: str = "mock") -> RouteReport:
+def route(
+    task: str, manager: LocalModelManager | None = None, *, fallback: str = "mock"
+) -> RouteReport:
     role = classify_task(task)
     model_id = _ROLE_TO_MODEL.get(role, "smollm2")
 

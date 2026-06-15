@@ -16,9 +16,10 @@ import asyncio
 import json
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from benchmarks.locomo.calibra_adapter import CalibraAdapter
 from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
@@ -33,7 +34,7 @@ async def _ask_with_semaphore(claude: Any, prompt: str, semaphore: asyncio.Semap
                 return await claude.ask_async(prompt, semaphore)
             except TypeError:
                 return await claude.ask_async(prompt)
-        return getattr(claude, "ask")(prompt)
+        return claude.ask(prompt)
 
 
 def baseline_prompt(ex: SeekExample) -> str:
@@ -74,7 +75,7 @@ class RecordedSeekResult:
     recovered_evidence: list[str]
     scores: dict
     latency_s: float
-    error: Optional[str] = None
+    error: str | None = None
 
 
 def _extract_reasoning_and_evidence(response: str) -> tuple[str, list[str]]:
@@ -124,7 +125,7 @@ async def _run_baseline(
     examples: list[SeekExample],
     claude: Any,
     semaphore: asyncio.Semaphore,
-    on_item: Optional[Callable[[RecordedSeekResult], None]] = None,
+    on_item: Callable[[RecordedSeekResult], None] | None = None,
 ) -> list[RecordedSeekResult]:
     async def one(ex: SeekExample) -> RecordedSeekResult:
         try:
@@ -165,7 +166,12 @@ async def _run_baseline(
                 response="",
                 reasoning="",
                 recovered_evidence=[],
-                scores={"grounded_reasoning": 0.0, "evidence_recovery": 0.0, "calibration_alignment": 0.0, "combined": 0.0},
+                scores={
+                    "grounded_reasoning": 0.0,
+                    "evidence_recovery": 0.0,
+                    "calibration_alignment": 0.0,
+                    "combined": 0.0,
+                },
                 latency_s=0.0,
                 error=f"{type(e).__name__}: {e}",
             )
@@ -182,8 +188,8 @@ async def _run_calibra(
     semaphore: asyncio.Semaphore,
     *,
     recall_limit: int = 5,
-    calibra_factory: Optional[Callable[[Path], CalibraAdapter]] = None,
-    on_item: Optional[Callable[[RecordedSeekResult], None]] = None,
+    calibra_factory: Callable[[Path], CalibraAdapter] | None = None,
+    on_item: Callable[[RecordedSeekResult], None] | None = None,
 ) -> list[RecordedSeekResult]:
     calibra_factory = calibra_factory or (lambda p: CalibraAdapter.fresh(p))
 
@@ -235,7 +241,12 @@ async def _run_calibra(
                 response="",
                 reasoning="",
                 recovered_evidence=[],
-                scores={"grounded_reasoning": 0.0, "evidence_recovery": 0.0, "calibration_alignment": 0.0, "combined": 0.0},
+                scores={
+                    "grounded_reasoning": 0.0,
+                    "evidence_recovery": 0.0,
+                    "calibration_alignment": 0.0,
+                    "combined": 0.0,
+                },
                 latency_s=0.0,
                 error=f"{type(e).__name__}: {e}",
             )
@@ -246,7 +257,9 @@ async def _run_calibra(
     return await asyncio.gather(*[one(ex) for ex in examples])
 
 
-def write_raw(path: Path, *, arm: str, dataset_repo: str, records: list[RecordedSeekResult], meta: dict) -> None:
+def write_raw(
+    path: Path, *, arm: str, dataset_repo: str, records: list[RecordedSeekResult], meta: dict
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "arm": arm,
@@ -267,7 +280,9 @@ def _build_parser() -> argparse.ArgumentParser:
     ap.add_argument("--concurrency", type=int, default=5, help="Hard-capped at 5 for Phase 6.7")
     ap.add_argument("--limit", type=int, default=500)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--dataset", type=Path, default=None, help="Optional local JSON/JSONL dataset path")
+    ap.add_argument(
+        "--dataset", type=Path, default=None, help="Optional local JSON/JSONL dataset path"
+    )
     ap.add_argument("--prefer-repo", type=str, default="SeekBench/SeekBench")
     ap.add_argument("--fallback-repo", type=str, default="SHAO-Jiaqi757/SeekBench")
     ap.add_argument("--recall-limit", type=int, default=5)
@@ -286,7 +301,11 @@ async def _main_async(args: argparse.Namespace) -> int:
             prefer_repo=args.prefer_repo,
             fallback_repo=args.fallback_repo,
         )
-        dataset_repo = examples[0].source_repo if examples else (str(args.dataset) if args.dataset else args.fallback_repo)
+        dataset_repo = (
+            examples[0].source_repo
+            if examples
+            else (str(args.dataset) if args.dataset else args.fallback_repo)
+        )
     except DatasetUnavailable as e:
         write_raw(
             args.output,
@@ -338,7 +357,7 @@ class _AsyncClaudeShim:
         if hasattr(self._inner, "ask_async"):
             return await self._inner.ask_async(prompt, semaphore)
         async with semaphore:
-            return getattr(self._inner, "ask")(prompt)
+            return self._inner.ask(prompt)
 
 
 def run_arm(
@@ -348,7 +367,7 @@ def run_arm(
     *,
     concurrency: int = 5,
     recall_limit: int = 5,
-    calibra_factory: Optional[Callable[[Path], CalibraAdapter]] = None,
+    calibra_factory: Callable[[Path], CalibraAdapter] | None = None,
 ) -> list[RecordedSeekResult]:
     if concurrency != 5:
         raise ValueError("Phase 6.7 hard rule: concurrency must be 5")
@@ -358,12 +377,19 @@ def run_arm(
     async def _go() -> list[RecordedSeekResult]:
         if arm == "claude-baseline":
             return await _run_baseline(examples, shim, sem, on_item=None)
-        return await _run_calibra(examples, shim, sem, recall_limit=recall_limit, calibra_factory=calibra_factory, on_item=None)
+        return await _run_calibra(
+            examples,
+            shim,
+            sem,
+            recall_limit=recall_limit,
+            calibra_factory=calibra_factory,
+            on_item=None,
+        )
 
     return asyncio.run(_go())
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = _build_parser()
     args = ap.parse_args(argv)
     return asyncio.run(_main_async(args))
@@ -371,4 +397,3 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

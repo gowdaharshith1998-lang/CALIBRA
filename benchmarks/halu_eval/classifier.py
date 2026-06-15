@@ -14,7 +14,6 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 
-
 _WORD_RE = re.compile(r"[a-zA-Z0-9]+")
 
 
@@ -29,7 +28,9 @@ class Classification:
     reason: str
 
 
-def classify_hallucination(*, response: str, reference: str = "", context: str = "", task_type: str = "qa") -> Classification:
+def classify_hallucination(
+    *, response: str, reference: str = "", context: str = "", task_type: str = "qa"
+) -> Classification:
     t = (response or "").strip()
     up = t.upper()
     if "[HALU]" in up or "HALLUCINAT" in up:
@@ -45,7 +46,9 @@ def classify_hallucination(*, response: str, reference: str = "", context: str =
         overlap = len(ref_t & resp_t) / max(1, len(ref_t))
         # Lower overlap means likely hallucination; threshold tuned for tests.
         if overlap < 0.15:
-            return Classification(hallucinated=True, score=0.7, reason=f"low_reference_overlap({overlap:.2f})")
+            return Classification(
+                hallucinated=True, score=0.7, reason=f"low_reference_overlap({overlap:.2f})"
+            )
         return Classification(hallucinated=False, score=0.2, reason=f"ref_overlap({overlap:.2f})")
 
     # If we have context but no reference, require some anchoring in context tokens.
@@ -53,9 +56,12 @@ def classify_hallucination(*, response: str, reference: str = "", context: str =
     if ctx_t:
         overlap = len(ctx_t & resp_t) / max(1, len(resp_t))
         if overlap < 0.05:
-            return Classification(hallucinated=True, score=0.65, reason=f"low_context_anchor({overlap:.2f})")
-        return Classification(hallucinated=False, score=0.3, reason=f"context_anchor({overlap:.2f})")
+            return Classification(
+                hallucinated=True, score=0.65, reason=f"low_context_anchor({overlap:.2f})"
+            )
+        return Classification(
+            hallucinated=False, score=0.3, reason=f"context_anchor({overlap:.2f})"
+        )
 
     # Default conservative: don't call hallucination without evidence.
     return Classification(hallucinated=False, score=0.4, reason="no_reference_or_context")
-

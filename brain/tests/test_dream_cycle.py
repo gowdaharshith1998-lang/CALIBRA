@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from brain.dream import dream_cycle
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
@@ -10,7 +10,7 @@ from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
 
 def test_dream_cycle_recommends_merge_and_quarantine():
     graph = InMemoryGraphMemory()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     old = now - timedelta(days=5)
 
     evidence = GraphNode(id="e1", node_type="evidence", text="source evidence")

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
 from brain.immune import (
@@ -27,7 +27,7 @@ def test_stale_live_node_contested():
         text="Model heartbeat is live.",
         freshness="live",
         trust=0.9,
-        updated_at=datetime.now(timezone.utc) - timedelta(minutes=5),
+        updated_at=datetime.now(UTC) - timedelta(minutes=5),
     )
     profile = evaluate_staleness(node)
     assert profile.state == "contested"

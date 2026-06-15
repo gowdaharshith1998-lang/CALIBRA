@@ -40,7 +40,9 @@ def test_langgraph_repo_detected():
         if host == "raw.githubusercontent.com" and path.endswith("/main/requirements.txt"):
             return httpx.Response(200, text="langgraph>=0.1\nopenai>=1.0\n")
         if host == "raw.githubusercontent.com" and path.endswith("/main/pyproject.toml"):
-            return httpx.Response(200, text='[project]\nname="demo"\ndependencies = ["langgraph>=0.1"]\n')
+            return httpx.Response(
+                200, text='[project]\nname="demo"\ndependencies = ["langgraph>=0.1"]\n'
+            )
         if host == "raw.githubusercontent.com":
             return httpx.Response(404)
         if host == "api.github.com" and "/contents" in path:

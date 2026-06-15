@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 
-from brain.immune import is_quarantined
 from brain.graph_memory import InMemoryGraphMemory
+from brain.immune import is_quarantined
 from brain.memory_quality import weak_node_ids
 from brain.research.claim_quality import is_boilerplate, is_too_short
 
@@ -30,7 +30,12 @@ class TrustedMemorySelector:
         *,
         trust_threshold: float = 0.65,
         duplicate_check: bool = True,
-        allowed_source_types: tuple[str, ...] | None = ("manual_text", "web_page", "uploaded_file", "manual_note"),
+        allowed_source_types: tuple[str, ...] | None = (
+            "manual_text",
+            "web_page",
+            "uploaded_file",
+            "manual_note",
+        ),
     ) -> None:
         self.trust_threshold = trust_threshold
         self.duplicate_check = duplicate_check
@@ -72,7 +77,11 @@ class TrustedMemorySelector:
         if graph is not None and not self._has_evidence(graph, node):
             return False
         if self.duplicate_check and graph is not None:
-            duplicates = [other.id for other in graph.all_nodes() if other.node_type == "belief" and other.text == node.text]
+            duplicates = [
+                other.id
+                for other in graph.all_nodes()
+                if other.node_type == "belief" and other.text == node.text
+            ]
             if len(duplicates) > 1 and node.id != sorted(duplicates)[0]:
                 return False
         if graph is not None and not self._has_allowed_source(graph, node):

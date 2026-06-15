@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-import types
 import inspect
+import types
 from pathlib import Path
 
 import pytest
@@ -48,7 +48,9 @@ def test_build_app_serves_frontend_static_files_without_hiding_api(tmp_path: Pat
     runtime = _build_runtime(tmp_path)
     frontend_dist = tmp_path / "out"
     frontend_dist.mkdir()
-    (frontend_dist / "index.html").write_text("<!doctype html><title>Calibra</title>", encoding="utf-8")
+    (frontend_dist / "index.html").write_text(
+        "<!doctype html><title>Calibra</title>", encoding="utf-8"
+    )
     (frontend_dist / "chat.html").write_text("<!doctype html><h1>Chat</h1>", encoding="utf-8")
 
     app = build_app(runtime=runtime, frontend_dist=frontend_dist, local_only=False)

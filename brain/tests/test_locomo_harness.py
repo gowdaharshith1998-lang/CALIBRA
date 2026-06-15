@@ -5,6 +5,7 @@ calls to `claude -p` are mocked.
 """
 
 from __future__ import annotations
+
 import json
 from dataclasses import dataclass
 from pathlib import Path
@@ -13,19 +14,29 @@ from unittest.mock import MagicMock
 
 import pytest
 
-from benchmarks.locomo.dataset import (
-    LocomoConversation, LocomoQuestion, LocomoTurn,
-    load_dataset, synthetic_mini,
-)
-from benchmarks.locomo.scorer import (
-    score_answer, exact_match, contains_match, token_f1, aggregate,
-)
 from benchmarks.locomo.calibra_adapter import CalibraAdapter
 from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
-from benchmarks.locomo.runner import (
-    run_arm, write_results, load_skip_keys, baseline_prompt, calibra_prompt,
+from benchmarks.locomo.dataset import (
+    LocomoConversation,
+    LocomoQuestion,
+    LocomoTurn,
+    load_dataset,
+    synthetic_mini,
 )
-
+from benchmarks.locomo.runner import (
+    baseline_prompt,
+    calibra_prompt,
+    load_skip_keys,
+    run_arm,
+    write_results,
+)
+from benchmarks.locomo.scorer import (
+    aggregate,
+    contains_match,
+    exact_match,
+    score_answer,
+    token_f1,
+)
 
 # ──────────────────────────────────────────────────────────────────────
 # Dataset loader
@@ -38,8 +49,7 @@ def test_dataset_loader_round_trips_synthetic_file(tmp_path):
         {
             "conversation_id": c.conversation_id,
             "turns": [{"role": t.role, "text": t.text} for t in c.turns],
-            "questions": [{"id": q.id, "text": q.text, "answer": q.answer}
-                          for q in c.questions],
+            "questions": [{"id": q.id, "text": q.text, "answer": q.answer} for q in c.questions],
         }
         for c in src
     ]
@@ -110,6 +120,7 @@ def _mk_runner(stdout: str, returncode: int = 0):
         proc.stderr = ""
         proc.returncode = returncode
         return proc
+
     return runner
 
 
@@ -120,6 +131,7 @@ def test_claude_adapter_returns_stdout():
 
 def test_claude_adapter_retries_with_backoff():
     calls = {"n": 0}
+
     def runner(*args, **kwargs):
         calls["n"] += 1
         proc = MagicMock()
@@ -127,6 +139,7 @@ def test_claude_adapter_retries_with_backoff():
         proc.stderr = "rate limit"
         proc.returncode = 0 if calls["n"] >= 3 else 1
         return proc
+
     cc = ClaudeCodeAdapter(runner=runner, retries=3, initial_backoff_s=0.0)
     assert cc.ask("Q?") == "Alice"
     assert calls["n"] == 3
@@ -151,8 +164,8 @@ def test_run_arm_baseline_with_mock_claude(tmp_path):
 
     class _PerfectClaude:
         def ask(self_, prompt: str) -> str:
-            for qid, gold in answer_map.items():
-                if f"Question:" in prompt and any(
+            for qid, _gold in answer_map.items():
+                if "Question:" in prompt and any(
                     q.text in prompt for c in convs for q in c.questions if q.id == qid
                 ):
                     # Find which question this prompt is for

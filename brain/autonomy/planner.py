@@ -18,9 +18,7 @@ def _has_any(text: str, terms: tuple[str, ...]) -> bool:
 
 
 class MissionPlanner:
-    def plan(
-        self, user_goal: str, *, context: ContextPacket | None = None
-    ) -> Mission:
+    def plan(self, user_goal: str, *, context: ContextPacket | None = None) -> Mission:
         root = Goal(
             id=f"goal-{uuid4().hex[:12]}",
             title=user_goal,
@@ -96,9 +94,7 @@ class MissionPlanner:
         if _has_any(text, ("summarize", "context")):
             return [
                 make_intent("search_memory", goal_id=goal_id, description="search memory"),
-                make_intent(
-                    "compile_context", goal_id=goal_id, description="compile context"
-                ),
+                make_intent("compile_context", goal_id=goal_id, description="compile context"),
             ]
         return [
             make_intent("search_memory", goal_id=goal_id, description="search memory"),

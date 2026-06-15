@@ -68,9 +68,7 @@ def test_no_registered_tool_blocks_action():
         )
     )
 
-    decision = PolicyGate(registry).evaluate(
-        make_intent("compile_context", description="compile")
-    )
+    decision = PolicyGate(registry).evaluate(make_intent("compile_context", description="compile"))
 
     assert decision.blocked is True
     assert "no registered tool" in decision.reasons[0]

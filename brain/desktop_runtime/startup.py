@@ -11,7 +11,6 @@ import time
 from pathlib import Path
 from socket import socket
 
-
 from .port_manager import pick_port
 from .service_config import ServiceConfig
 from .vault_paths import RuntimePaths

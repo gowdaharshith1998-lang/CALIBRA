@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from .immune_profile import ImmuneProfile, severity_rank
+from .immune_profile import ImmuneProfile
 
 
 @dataclass
@@ -34,7 +34,7 @@ def generate_repair_report(profiles: list[ImmuneProfile]) -> RepairReport:
     if not profiles:
         return RepairReport(
             id="repair-empty",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             affected_node_ids=(),
             reasons=("no profiles provided",),
             recommended_action="no_action",
@@ -47,7 +47,7 @@ def generate_repair_report(profiles: list[ImmuneProfile]) -> RepairReport:
 
     return RepairReport(
         id=f"repair-{profiles_sorted[0].node_id}",
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         affected_node_ids=affected_node_ids,
         reasons=reasons,
         recommended_action=action,

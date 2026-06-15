@@ -3,17 +3,17 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from os import environ
 from uuid import uuid4
-from datetime import datetime, timezone
 
 from brain.context import ContextPacket, GraphContextBuilder
 from brain.evolution import EvolutionLog, LearningEvent
 from brain.graph_memory import InMemoryGraphMemory, QuantumGraphTraversal
 from brain.organs import (
     NeuralOrgan,
-    SmolLM2Organ,
     OrganHealth,
+    SmolLM2Organ,
 )
 
 
@@ -112,7 +112,9 @@ class CalibraRuntime:
     ) -> None:
         self.graph = graph or _build_default_graph()
         self.organ = organ or _build_default_organ()
-        self.context_builder = context_builder or GraphContextBuilder(self.graph, QuantumGraphTraversal(self.graph))
+        self.context_builder = context_builder or GraphContextBuilder(
+            self.graph, QuantumGraphTraversal(self.graph)
+        )
         self.evolution_log = evolution_log
 
     def ask(self, query: str, *, max_new_tokens: int = 256) -> CalibraResponse:
@@ -127,7 +129,7 @@ class CalibraRuntime:
             event = LearningEvent(
                 id=str(uuid4()),
                 event_type="query_answered",
-                created_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
                 summary=f"query_answered:{query[:64]}",
                 input_text=query,
                 output_text=answer,

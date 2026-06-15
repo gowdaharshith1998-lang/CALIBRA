@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Iterable
+from collections.abc import Iterable
+from datetime import UTC, datetime
 
 from brain.graph_memory import InMemoryGraphMemory
 
@@ -34,7 +34,7 @@ def _update_existing_node(graph: InMemoryGraphMemory, node) -> None:
     merged_metadata = dict(existing.metadata or {})
     merged_metadata.update(dict(node.metadata or {}))
     existing.metadata = merged_metadata
-    existing.updated_at = datetime.now(timezone.utc)
+    existing.updated_at = datetime.now(UTC)
 
 
 def dedupe_claims(

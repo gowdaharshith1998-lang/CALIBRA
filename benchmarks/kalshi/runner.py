@@ -16,14 +16,14 @@ import json
 import re
 import tempfile
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional
+from typing import Any
 
 from benchmarks.kalshi.dataset_loader import DatasetUnavailable, KalshiExample, load_kalshibench
 from benchmarks.locomo.calibra_adapter import CalibraAdapter
 from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
-
 
 _FLOAT_RE = re.compile(r"(-?\d+(?:\.\d+)?)")
 
@@ -40,7 +40,7 @@ async def _ask_with_semaphore(claude: Any, prompt: str, semaphore: asyncio.Semap
                 return await claude.ask_async(prompt, semaphore)
             except TypeError:
                 return await claude.ask_async(prompt)
-        return getattr(claude, "ask")(prompt)
+        return claude.ask(prompt)
 
 
 def parse_probability(text: str) -> float:
@@ -73,7 +73,7 @@ def calibra_prompt(context: str, ex: KalshiExample) -> str:
     return (
         f"{ctx}"
         "You are answering a prediction market question.\n"
-        'Using ONLY the recalled beliefs above (if any), output ONLY a single number: '
+        "Using ONLY the recalled beliefs above (if any), output ONLY a single number: "
         'the probability (0.0 to 1.0) that the outcome is "YES".\n'
         "No prose, no percent sign.\n\n"
         f"Question: {ex.question}{desc}\n"
@@ -91,14 +91,14 @@ class RecordedPrediction:
     probability_yes: float
     used_recall_context: bool
     latency_s: float
-    error: Optional[str] = None
+    error: str | None = None
 
 
 async def _run_baseline(
     examples: list[KalshiExample],
     claude: Any,
     semaphore: asyncio.Semaphore,
-    on_item: Optional[Callable[[RecordedPrediction], None]] = None,
+    on_item: Callable[[RecordedPrediction], None] | None = None,
 ) -> list[RecordedPrediction]:
     async def one(ex: KalshiExample) -> RecordedPrediction:
         try:
@@ -142,8 +142,8 @@ async def _run_calibra(
     semaphore: asyncio.Semaphore,
     *,
     recall_limit: int = 5,
-    calibra_factory: Optional[Callable[[Path], CalibraAdapter]] = None,
-    on_item: Optional[Callable[[RecordedPrediction], None]] = None,
+    calibra_factory: Callable[[Path], CalibraAdapter] | None = None,
+    on_item: Callable[[RecordedPrediction], None] | None = None,
 ) -> list[RecordedPrediction]:
     calibra_factory = calibra_factory or (lambda p: CalibraAdapter.fresh(p))
 
@@ -187,7 +187,9 @@ async def _run_calibra(
     return await asyncio.gather(*[one(ex) for ex in examples])
 
 
-def write_raw(path: Path, *, arm: str, dataset_repo: str, records: list[RecordedPrediction], meta: dict) -> None:
+def write_raw(
+    path: Path, *, arm: str, dataset_repo: str, records: list[RecordedPrediction], meta: dict
+) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     payload = {
         "arm": arm,
@@ -279,7 +281,7 @@ class _AsyncClaudeShim:
         if hasattr(self._inner, "ask_async"):
             return await self._inner.ask_async(prompt, semaphore)
         async with semaphore:
-            return getattr(self._inner, "ask")(prompt)
+            return self._inner.ask(prompt)
 
 
 def run_arm(
@@ -289,7 +291,7 @@ def run_arm(
     *,
     concurrency: int = 5,
     recall_limit: int = 5,
-    calibra_factory: Optional[Callable[[Path], CalibraAdapter]] = None,
+    calibra_factory: Callable[[Path], CalibraAdapter] | None = None,
 ) -> list[RecordedPrediction]:
     if concurrency != 5:
         raise ValueError("Phase 6.6 hard rule: concurrency must be 5")
@@ -311,7 +313,7 @@ def run_arm(
     return asyncio.run(_go())
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = _build_parser()
     args = ap.parse_args(argv)
     return asyncio.run(_main_async(args))
@@ -319,4 +321,3 @@ def main(argv: Optional[list[str]] = None) -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

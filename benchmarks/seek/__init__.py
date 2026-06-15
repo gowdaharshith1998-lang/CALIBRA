@@ -8,4 +8,3 @@ This package is intentionally self-contained and mirrors the structure of
 """
 
 from __future__ import annotations
-

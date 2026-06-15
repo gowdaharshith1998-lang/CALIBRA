@@ -7,28 +7,33 @@ HierarchicalNetwork via MockExtractor.
 
 import pytest
 
-from brain.extraction import (
-    Triple,
-    Extractor,
-    MockExtractor,
-    RegexExtractor,
-    OpusExtractor,
-    OllamaExtractor,
-    GenericLLMExtractor,
-    observe_text,
-    ExtractionResult,
-)
-from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
-
+from brain.core.network import BeliefNetwork
+from brain.extraction import (
+    ExtractionResult,
+    Extractor,
+    GenericLLMExtractor,
+    MockExtractor,
+    OllamaExtractor,
+    OpusExtractor,
+    RegexExtractor,
+    Triple,
+    observe_text,
+)
 
 # ============================================================
 # Triple dataclass (3 tests)
 # ============================================================
 
+
 def test_triple_construction_with_all_fields():
-    t = Triple(subject="user", predicate="is_a", object="engineer",
-               confidence=0.9, source_text="I am an engineer")
+    t = Triple(
+        subject="user",
+        predicate="is_a",
+        object="engineer",
+        confidence=0.9,
+        source_text="I am an engineer",
+    )
     assert t.subject == "user"
     assert t.predicate == "is_a"
     assert t.object == "engineer"
@@ -56,6 +61,7 @@ def test_triple_rejects_empty_fields():
 # MockExtractor (2 tests)
 # ============================================================
 
+
 def test_mock_extractor_returns_seeded_triples():
     seed = [Triple(subject="user", predicate="is_a", object="dev", confidence=0.9)]
     m = MockExtractor(triples=seed)
@@ -74,11 +80,14 @@ def test_mock_extractor_empty_default():
 # RegexExtractor (5 tests)
 # ============================================================
 
+
 def test_regex_first_person_is_a():
     r = RegexExtractor()
     out = r.extract("I am a software engineer.")
-    assert any(t.subject == "user" and t.predicate == "is_a"
-               and "software engineer" in t.object.lower() for t in out)
+    assert any(
+        t.subject == "user" and t.predicate == "is_a" and "software engineer" in t.object.lower()
+        for t in out
+    )
 
 
 def test_regex_my_name_is():
@@ -117,6 +126,7 @@ def test_regex_likes():
 # LLM adapter stubs (3 tests)
 # ============================================================
 
+
 def test_opus_extractor_raises_not_implemented():
     e = OpusExtractor()
     with pytest.raises(NotImplementedError):
@@ -138,6 +148,7 @@ def test_generic_llm_extractor_raises_not_implemented():
 # ============================================================
 # pipeline.observe_text integration (2 tests)
 # ============================================================
+
 
 def test_observe_text_filters_low_confidence():
     network = HierarchicalNetwork(BeliefNetwork())

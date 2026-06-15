@@ -3,8 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import get_args, Literal
-
+from typing import Literal, get_args
 
 TeacherCapability = Literal[
     "belief_extraction",
@@ -37,7 +36,11 @@ class TeacherModel:
             raise ValueError("TeacherModel.provider must be non-empty")
         if not self.capabilities:
             raise ValueError("TeacherModel.capabilities must be non-empty")
-        invalid = [capability for capability in self.capabilities if capability not in _ALLOWED_CAPABILITIES]
+        invalid = [
+            capability
+            for capability in self.capabilities
+            if capability not in _ALLOWED_CAPABILITIES
+        ]
         if invalid:
             raise ValueError(f"invalid capabilities: {', '.join(invalid)}")
         if not (0.0 <= self.trust <= 1.0):

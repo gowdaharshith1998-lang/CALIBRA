@@ -5,7 +5,7 @@ from __future__ import annotations
 import hashlib
 import os
 import re
-from typing import Iterable
+from collections.abc import Iterable
 
 import numpy as np
 
@@ -109,7 +109,7 @@ class HashingTextEncoder:
             if normalized.endswith("s") and len(normalized) > 4:
                 normalized = normalized[:-1]
             tokens.append(normalized)
-        for left, right in zip(tokens, tokens[1:]):
+        for left, right in zip(tokens, tokens[1:], strict=False):
             tokens.append(f"{left}_{right}")
         weighted = [(token, 1.0) for token in tokens]
         surface = "_".join(raw)

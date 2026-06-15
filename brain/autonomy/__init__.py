@@ -5,8 +5,8 @@ from .approval import ApprovalLedger, ApprovalRequest
 from .autonomy_log import AutonomyLog, AutonomyLogEvent
 from .goal import Goal, GoalPriority, GoalStatus
 from .goal_stack import GoalStack
-from .intent import ActionIntent, ActionType, make_intent
 from .integrated_runtime import IntegratedAutonomyResult, IntegratedAutonomyRuntime
+from .intent import ActionIntent, ActionType, make_intent
 from .mission import Mission
 from .mission_runtime import MissionPlanResult, PlanOnlyMissionRuntime
 from .planner import MissionPlanner

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import md5
 
 from .lora_config import LoRAConfig
@@ -37,7 +37,7 @@ def train_adapter(config: LoRAConfig) -> AdapterReport:
             dry_run=config.dry_run,
             accepted=False,
             message="invalid LoRA dimensions",
-            generated_at=datetime.now(timezone.utc),
+            generated_at=datetime.now(UTC),
             dataset_hash=md5(_normalize_path(config.dataset_path).encode("utf-8")).hexdigest(),
         )
 
@@ -48,7 +48,7 @@ def train_adapter(config: LoRAConfig) -> AdapterReport:
             dry_run=config.dry_run,
             accepted=False,
             message="max_steps too high",
-            generated_at=datetime.now(timezone.utc),
+            generated_at=datetime.now(UTC),
             dataset_hash=md5(_normalize_path(config.dataset_path).encode("utf-8")).hexdigest(),
         )
 
@@ -59,7 +59,7 @@ def train_adapter(config: LoRAConfig) -> AdapterReport:
             dry_run=config.dry_run,
             accepted=False,
             message="dataset_path is required",
-            generated_at=datetime.now(timezone.utc),
+            generated_at=datetime.now(UTC),
             dataset_hash=md5(_normalize_path(config.dataset_path).encode("utf-8")).hexdigest(),
         )
 
@@ -69,6 +69,6 @@ def train_adapter(config: LoRAConfig) -> AdapterReport:
         dry_run=config.dry_run,
         accepted=True,
         message=message,
-        generated_at=datetime.now(timezone.utc),
+        generated_at=datetime.now(UTC),
         dataset_hash=md5(_normalize_path(config.dataset_path).encode("utf-8")).hexdigest(),
     )

@@ -8,13 +8,12 @@ expected information gain (EIG) and a curiosity question.
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
 import random
+from dataclasses import dataclass
 from typing import Literal
 
 import numpy as np
-from typing import Optional
 
 from brain.core.open_categorical import OpenCategoricalBelief
 from brain.curiosity.eig import categorical_entropy_probs
@@ -39,11 +38,13 @@ class InterferenceReasoningResult:
     hypotheses: list[Hypothesis]
     interference_mode: InterferenceMode
     weighted_eig: float
-    recommended_question: Optional[str]
+    recommended_question: str | None
     confidence: float
 
 
-InterferenceModulation = Literal["real_interference", "legacy_constants", "no_modulation", "random_factor"]
+InterferenceModulation = Literal[
+    "real_interference", "legacy_constants", "no_modulation", "random_factor"
+]
 # Ablation winner on `experiments/results/phase_modulation_ablation.json` (30-case
 # calibration fixture): no_modulation had the highest EIG/posterior consistency and
 # identical calibration accuracy versus the legacy buckets and real-interference
@@ -124,7 +125,7 @@ def modulated_eig(
 def _normalize_probs_from_counts(counts: dict[str, float]) -> dict[str, float]:
     total = sum(max(1e-12, float(v)) for v in counts.values())
     if total <= 0:
-        return {k: 0.0 for k in counts}
+        return dict.fromkeys(counts, 0.0)
     return {k: max(1e-12, float(v)) / total for k, v in counts.items()}
 
 
@@ -164,7 +165,7 @@ def _eig_for_focal(probs: dict[str, float], focal: str, other: str) -> float:
 def detect_contention(
     belief: OpenCategoricalBelief,
     threshold: float = 0.15,
-) -> Optional[list[str]]:
+) -> list[str] | None:
     """
     Return the labels of contending categories if top-2 probabilities are within
     `threshold` of each other. Else return None.
@@ -174,7 +175,11 @@ def detect_contention(
     """
     if not isinstance(belief, OpenCategoricalBelief):
         raise TypeError("belief must be an OpenCategoricalBelief")
-    if not isinstance(threshold, (int, float)) or not math.isfinite(float(threshold)) or threshold < 0:
+    if (
+        not isinstance(threshold, (int, float))
+        or not math.isfinite(float(threshold))
+        or threshold < 0
+    ):
         raise ValueError("threshold must be a finite number >= 0")
 
     probs = belief.probabilities()
@@ -194,7 +199,7 @@ def interference_reason(
     context: str,
     contention_threshold: float = 0.15,
     modulation: InterferenceModulation = DEFAULT_INTERFERENCE_MODULATION,
-) -> Optional[InterferenceReasoningResult]:
+) -> InterferenceReasoningResult | None:
     """
     If the belief is contended, generate parallel hypotheses and use
     interference mode to modulate EIG and return a structured result.
@@ -257,7 +262,11 @@ def interference_reason(
 
     best_idx = int(scores.index(top_score)) if scores else 0
     top_label = hyps[best_idx].label if hyps else ""
-    question = template_question(belief_id=belief.name, top_category=top_label, eig=weighted_eig) if top_label else None
+    question = (
+        template_question(belief_id=belief.name, top_category=top_label, eig=weighted_eig)
+        if top_label
+        else None
+    )
 
     return InterferenceReasoningResult(
         belief_id=str(belief.name),

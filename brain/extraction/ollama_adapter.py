@@ -17,11 +17,11 @@ import json
 import logging
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Any, Callable
+from typing import Any
 
 from brain.extraction.base import Extractor, Triple
-
 
 _EXTRACTION_USER_TEMPLATE = """Extract triples from the following text. Output JSON only:
 

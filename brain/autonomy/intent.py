@@ -3,12 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal, get_args
 from uuid import uuid4
 
 from .risk import requires_approval_for_risk, risk_rank
-
 
 ActionType = Literal[
     "search_memory",
@@ -44,8 +43,8 @@ _DEFAULTS = {
 
 def _utc(value: datetime) -> datetime:
     if value.tzinfo is None:
-        return value.replace(tzinfo=timezone.utc)
-    return value.astimezone(timezone.utc)
+        return value.replace(tzinfo=UTC)
+    return value.astimezone(UTC)
 
 
 @dataclass
@@ -59,7 +58,7 @@ class ActionIntent:
     requires_approval: bool
     tools_needed: tuple[str, ...] = ()
     success_condition: str = ""
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict = field(default_factory=dict)
 
     def __post_init__(self) -> None:

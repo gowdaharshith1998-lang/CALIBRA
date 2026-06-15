@@ -12,12 +12,12 @@ evidence quality without manual confirm() / contradict() calls:
 """
 
 import math
+
 import pytest
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
-
 
 # ============================================================
 # NIG-Gaussian (Belief)

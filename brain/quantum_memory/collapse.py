@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 import numpy as np
 
 from .state import MemoryState
@@ -15,7 +16,7 @@ class CollapsedContext:
     query: str
     selected_node_ids: tuple[str, ...]
     facts: tuple[str, ...]
-    amplitudes: tuple["LegacyAmplitude", ...]
+    amplitudes: tuple[LegacyAmplitude, ...]
     rationale: str
 
 
@@ -48,7 +49,7 @@ def collapse(state: MemoryState, observable: np.ndarray) -> tuple[float, MemoryS
 
     probs: list[float] = []
     projected: list[np.ndarray] = []
-    for idx, value in enumerate(values):
+    for idx, _value in enumerate(values):
         vec = vectors[:, idx]
         projector = np.outer(vec, vec.conj())
         post = projector @ state.amplitudes
@@ -75,7 +76,9 @@ def collapse(state: MemoryState, observable: np.ndarray) -> tuple[float, MemoryS
 
     normalized = post_state / norm
     eigenvalue = values[idx]
-    return float(np.real_if_close(eigenvalue, tol=1e-12)), MemoryState(normalized, state.basis_labels)
+    return float(np.real_if_close(eigenvalue, tol=1e-12)), MemoryState(
+        normalized, state.basis_labels
+    )
 
 
 def collapse_nodes(
@@ -122,4 +125,3 @@ def collapse_nodes(
 
 
 __all__ = ["CollapsedContext", "collapse", "collapse_nodes", "LegacyAmplitude"]
-

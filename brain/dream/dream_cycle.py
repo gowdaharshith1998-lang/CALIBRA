@@ -5,11 +5,11 @@ from __future__ import annotations
 from brain.graph_memory import InMemoryGraphMemory
 from brain.memory_quality import detect_duplicate_claim_groups
 
-from .memory_consolidator import consolidate
 from .contradiction_resolver import resolve_contradictions
-from .stale_memory_detector import stale_nodes
-from .skill_consolidator import consolidate_skills
 from .dream_report import DreamReport
+from .memory_consolidator import consolidate
+from .skill_consolidator import consolidate_skills
+from .stale_memory_detector import stale_nodes
 
 
 def dream_cycle(graph: InMemoryGraphMemory) -> DreamReport:

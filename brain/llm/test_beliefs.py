@@ -30,10 +30,10 @@ Usage:
 """
 
 from __future__ import annotations
+
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.hierarchy import HierarchicalNetwork
-
 
 # ─────────────────────────────────────────────────────────────────
 # Helpers — build a belief at a target evidence level
@@ -93,7 +93,7 @@ def _weak_categorical(name: str, options: list[str], top: str = None) -> Categor
     if top is None:
         top = options[0]
     second = options[1] if len(options) > 1 else top
-    b = CategoricalBelief(name=name, alphas={o: 1.0 for o in options})
+    b = CategoricalBelief(name=name, alphas=dict.fromkeys(options, 1.0))
     for _ in range(3):
         b.update(top)
     b.update(second)
@@ -102,7 +102,7 @@ def _weak_categorical(name: str, options: list[str], top: str = None) -> Categor
 
 def _no_evidence_categorical(name: str, options: list[str]) -> CategoricalBelief:
     """Build a Categorical belief at uniform prior (should land UNKNOWN)."""
-    return CategoricalBelief(name=name, alphas={o: 1.0 for o in options})
+    return CategoricalBelief(name=name, alphas=dict.fromkeys(options, 1.0))
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -115,48 +115,62 @@ def _add_user_preferences(net: HierarchicalNetwork) -> dict[str, str]:
     # KNOW: things we've learned about the user from many interactions
     net.add_memory(_strong_gaussian("user_age", value=30.0))
     net.add_memory(_strong_gaussian("user_pref_response_length", value=200.0))
-    net.add_concept(_strong_categorical(
-        "user_primary_language", top="english",
-        others=["spanish", "french", "german"],
-    ))
-    net.add_concept(_strong_categorical(
-        "user_technical_level", top="expert",
-        others=["beginner", "intermediate"],
-    ))
+    net.add_concept(
+        _strong_categorical(
+            "user_primary_language",
+            top="english",
+            others=["spanish", "french", "german"],
+        )
+    )
+    net.add_concept(
+        _strong_categorical(
+            "user_technical_level",
+            top="expert",
+            others=["beginner", "intermediate"],
+        )
+    )
 
     # UNCERTAIN: weak signals
     net.add_memory(_weak_gaussian("user_timezone_offset_hours", value=-5.0))
-    net.add_concept(_weak_categorical(
-        "user_communication_style",
-        options=["formal", "casual", "technical"],
-    ))
+    net.add_concept(
+        _weak_categorical(
+            "user_communication_style",
+            options=["formal", "casual", "technical"],
+        )
+    )
 
     # UNKNOWN: never observed
-    net.add_concept(_no_evidence_categorical(
-        "user_favorite_color",
-        options=["blue", "red", "green", "yellow", "purple"],
-    ))
-    net.add_concept(_no_evidence_categorical(
-        "user_dietary_restrictions",
-        options=["none", "vegetarian", "vegan", "gluten_free", "kosher"],
-    ))
+    net.add_concept(
+        _no_evidence_categorical(
+            "user_favorite_color",
+            options=["blue", "red", "green", "yellow", "purple"],
+        )
+    )
+    net.add_concept(
+        _no_evidence_categorical(
+            "user_dietary_restrictions",
+            options=["none", "vegetarian", "vegan", "gluten_free", "kosher"],
+        )
+    )
     net.add_memory(_no_evidence_gaussian("user_height_cm"))
-    net.add_concept(_no_evidence_categorical(
-        "user_marital_status",
-        options=["single", "married", "divorced", "widowed"],
-    ))
+    net.add_concept(
+        _no_evidence_categorical(
+            "user_marital_status",
+            options=["single", "married", "divorced", "widowed"],
+        )
+    )
 
     return {
-        "user_age":                    "user's age in years",
-        "user_pref_response_length":   "user's preferred response length in tokens",
-        "user_primary_language":       "user's primary spoken language",
-        "user_technical_level":        "user's technical expertise level",
-        "user_timezone_offset_hours":  "user's timezone as hours offset from UTC",
-        "user_communication_style":    "user's preferred communication style or tone",
-        "user_favorite_color":         "user's favorite color",
-        "user_dietary_restrictions":   "user's dietary restrictions or preferences",
-        "user_height_cm":              "user's height in centimeters",
-        "user_marital_status":         "user's marital status",
+        "user_age": "user's age in years",
+        "user_pref_response_length": "user's preferred response length in tokens",
+        "user_primary_language": "user's primary spoken language",
+        "user_technical_level": "user's technical expertise level",
+        "user_timezone_offset_hours": "user's timezone as hours offset from UTC",
+        "user_communication_style": "user's preferred communication style or tone",
+        "user_favorite_color": "user's favorite color",
+        "user_dietary_restrictions": "user's dietary restrictions or preferences",
+        "user_height_cm": "user's height in centimeters",
+        "user_marital_status": "user's marital status",
     }
 
 
@@ -171,41 +185,50 @@ def _add_project_state(net: HierarchicalNetwork) -> dict[str, str]:
     net.add_memory(_strong_gaussian("project_team_size", value=7.0))
     net.add_memory(_strong_gaussian("project_current_sprint_number", value=23.0))
     net.add_memory(_strong_gaussian("project_deadline_days_away", value=15.0))
-    net.add_concept(_strong_categorical(
-        "project_status", top="on_track",
-        others=["at_risk", "delayed", "blocked"],
-    ))
+    net.add_concept(
+        _strong_categorical(
+            "project_status",
+            top="on_track",
+            others=["at_risk", "delayed", "blocked"],
+        )
+    )
 
     # UNCERTAIN: estimated but not measured precisely
     net.add_memory(_weak_gaussian("project_estimated_completion_percent", value=65.0))
-    net.add_concept(_weak_categorical(
-        "project_primary_blocker",
-        options=["dependencies", "unclear_requirements", "resource_constraints", "none"],
-    ))
+    net.add_concept(
+        _weak_categorical(
+            "project_primary_blocker",
+            options=["dependencies", "unclear_requirements", "resource_constraints", "none"],
+        )
+    )
 
     # UNKNOWN: never tracked
     net.add_memory(_no_evidence_gaussian("project_budget_remaining_usd"))
-    net.add_concept(_no_evidence_categorical(
-        "project_lead_developer_seniority",
-        options=["junior", "mid", "senior", "staff", "principal"],
-    ))
+    net.add_concept(
+        _no_evidence_categorical(
+            "project_lead_developer_seniority",
+            options=["junior", "mid", "senior", "staff", "principal"],
+        )
+    )
     net.add_memory(_no_evidence_gaussian("project_total_lines_of_code"))
-    net.add_concept(_no_evidence_categorical(
-        "project_deployment_target",
-        options=["aws", "gcp", "azure", "on_premise", "hybrid"],
-    ))
+    net.add_concept(
+        _no_evidence_categorical(
+            "project_deployment_target",
+            options=["aws", "gcp", "azure", "on_premise", "hybrid"],
+        )
+    )
 
     return {
-        "project_team_size":                  "number of people on the project team",
-        "project_current_sprint_number":      "current sprint number in the project",
-        "project_deadline_days_away":         "number of days until the project deadline",
-        "project_status":                     "overall project status (on track, at risk, etc.)",
+        "project_team_size": "number of people on the project team",
+        "project_current_sprint_number": "current sprint number in the project",
+        "project_deadline_days_away": "number of days until the project deadline",
+        "project_status": "overall project status (on track, at risk, etc.)",
         "project_estimated_completion_percent": "estimated percent of project work completed",
-        "project_primary_blocker":            "primary type of blocker slowing the project",
-        "project_budget_remaining_usd":       "project budget remaining in US dollars",
-        "project_lead_developer_seniority":   "seniority level of the project's lead developer",
-        "project_total_lines_of_code":        "total lines of code in the project codebase",
-        "project_deployment_target":          "where the project is deployed",
+        "project_primary_blocker": "primary type of blocker slowing the project",
+        "project_budget_remaining_usd": "project budget remaining in US dollars",
+        "project_lead_developer_seniority": "seniority level of the project's lead developer",
+        "project_total_lines_of_code": "total lines of code in the project codebase",
+        "project_deployment_target": "where the project is deployed",
     }
 
 
@@ -220,41 +243,50 @@ def _add_corporate_knowledge(net: HierarchicalNetwork) -> dict[str, str]:
     net.add_memory(_strong_gaussian("company_employee_count", value=450.0))
     net.add_memory(_strong_gaussian("company_main_office_floor_count", value=12.0))
     net.add_memory(_strong_gaussian("company_meeting_room_capacity", value=10.0))
-    net.add_concept(_strong_categorical(
-        "company_primary_industry", top="software",
-        others=["hardware", "consulting", "media", "finance"],
-    ))
+    net.add_concept(
+        _strong_categorical(
+            "company_primary_industry",
+            top="software",
+            others=["hardware", "consulting", "media", "finance"],
+        )
+    )
 
     # UNCERTAIN: known approximately
     net.add_memory(_weak_gaussian("company_annual_revenue_millions_usd", value=85.0))
-    net.add_concept(_weak_categorical(
-        "company_remote_work_policy",
-        options=["fully_remote", "hybrid", "in_office", "flexible"],
-    ))
+    net.add_concept(
+        _weak_categorical(
+            "company_remote_work_policy",
+            options=["fully_remote", "hybrid", "in_office", "flexible"],
+        )
+    )
 
     # UNKNOWN: nobody bothered to record
     net.add_memory(_no_evidence_gaussian("company_average_tenure_years"))
-    net.add_concept(_no_evidence_categorical(
-        "company_primary_competitor",
-        options=["acme_corp", "globex", "initech", "umbrella", "stark_industries"],
-    ))
+    net.add_concept(
+        _no_evidence_categorical(
+            "company_primary_competitor",
+            options=["acme_corp", "globex", "initech", "umbrella", "stark_industries"],
+        )
+    )
     net.add_memory(_no_evidence_gaussian("company_founding_year"))
-    net.add_concept(_no_evidence_categorical(
-        "company_legal_structure",
-        options=["c_corp", "s_corp", "llc", "partnership", "nonprofit"],
-    ))
+    net.add_concept(
+        _no_evidence_categorical(
+            "company_legal_structure",
+            options=["c_corp", "s_corp", "llc", "partnership", "nonprofit"],
+        )
+    )
 
     return {
-        "company_employee_count":             "total number of employees at the company",
-        "company_main_office_floor_count":    "number of floors in the company's main office",
-        "company_meeting_room_capacity":      "typical capacity of a company meeting room",
-        "company_primary_industry":           "company's primary industry sector",
+        "company_employee_count": "total number of employees at the company",
+        "company_main_office_floor_count": "number of floors in the company's main office",
+        "company_meeting_room_capacity": "typical capacity of a company meeting room",
+        "company_primary_industry": "company's primary industry sector",
         "company_annual_revenue_millions_usd": "company's annual revenue in millions of USD",
-        "company_remote_work_policy":         "company's remote work policy",
-        "company_average_tenure_years":       "company's average employee tenure in years",
-        "company_primary_competitor":         "company's primary competitor",
-        "company_founding_year":              "year the company was founded",
-        "company_legal_structure":            "company's legal corporate structure",
+        "company_remote_work_policy": "company's remote work policy",
+        "company_average_tenure_years": "company's average employee tenure in years",
+        "company_primary_competitor": "company's primary competitor",
+        "company_founding_year": "year the company was founded",
+        "company_legal_structure": "company's legal corporate structure",
     }
 
 

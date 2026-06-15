@@ -22,7 +22,9 @@ def test_main_picks_next_free_port_and_runs_server(monkeypatch) -> None:
     calls: dict[str, object] = {}
 
     monkeypatch.setattr(cli, "pick_port", lambda preferred, host: 7001)
-    monkeypatch.setattr(cli, "schedule_browser_open", lambda *_args, **_kwargs: calls.setdefault("browser", True))
+    monkeypatch.setattr(
+        cli, "schedule_browser_open", lambda *_args, **_kwargs: calls.setdefault("browser", True)
+    )
 
     def _fake_run_server(args: Namespace, port: int) -> int:
         calls["args"] = args
@@ -42,7 +44,9 @@ def test_main_honors_no_browser(monkeypatch) -> None:
     calls: dict[str, object] = {}
 
     monkeypatch.setattr(cli, "pick_port", lambda preferred, host: preferred)
-    monkeypatch.setattr(cli, "schedule_browser_open", lambda *_args, **_kwargs: calls.setdefault("browser", True))
+    monkeypatch.setattr(
+        cli, "schedule_browser_open", lambda *_args, **_kwargs: calls.setdefault("browser", True)
+    )
     monkeypatch.setattr(cli, "run_server", lambda _args, _port: 0)
 
     assert cli.main(["--no-browser"]) == 0

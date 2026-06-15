@@ -4,10 +4,10 @@ from __future__ import annotations
 
 import time
 
-from brain.mcp.config import CalibraConfig
-from brain.mcp.persistence import BrainStore, Scope
-from brain.mcp.extraction_queue import ExtractionQueue
 from brain.extraction.regex import RegexExtractor
+from brain.mcp.config import CalibraConfig
+from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.tools import CalibraTools
 from brain.working_memory.store import WorkingMemory
 

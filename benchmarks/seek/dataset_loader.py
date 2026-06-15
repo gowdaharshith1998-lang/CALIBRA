@@ -19,9 +19,10 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -90,7 +91,11 @@ def _iter_examples(rows: Iterable[dict[str, Any]], *, source_repo: str) -> list[
             or _to_list(row.get("gold_evidence"))
             or _to_list(row.get("references"))
         )
-        dom = _row_get(row, "domain", "").strip() or _row_get(row, "category", "").strip() or "unknown"
+        dom = (
+            _row_get(row, "domain", "").strip()
+            or _row_get(row, "category", "").strip()
+            or "unknown"
+        )
         rid = _row_get(row, "id", "").strip() or _row_get(row, "qid", "").strip()
         if not rid:
             rid = f"row_{len(out)}"
@@ -141,6 +146,7 @@ def _guess_dataset_files(repo_dir: Path) -> list[Path]:
             candidates.append(p)
         for p in base.rglob("*.json"):
             candidates.append(p)
+
     # Prefer files that look like the core dataset.
     def score(p: Path) -> tuple[int, int]:
         name = p.name.lower()
@@ -159,8 +165,8 @@ def _guess_dataset_files(repo_dir: Path) -> list[Path]:
 
 def load_seekbench(
     *,
-    dataset_path: Optional[Path] = None,
-    limit: Optional[int] = 500,
+    dataset_path: Path | None = None,
+    limit: int | None = 500,
     seed: int = 42,
     prefer_repo: str = "SeekBench/SeekBench",
     fallback_repo: str = "SHAO-Jiaqi757/SeekBench",
@@ -179,14 +185,20 @@ def load_seekbench(
     if dataset_path is not None:
         if not dataset_path.exists():
             raise DatasetUnavailable(f"Dataset path not found: {dataset_path}")
-        rows = _read_jsonl(dataset_path) if dataset_path.suffix.lower() == ".jsonl" else _read_json(dataset_path)
+        rows = (
+            _read_jsonl(dataset_path)
+            if dataset_path.suffix.lower() == ".jsonl"
+            else _read_json(dataset_path)
+        )
         exs = _iter_examples(rows, source_repo=str(dataset_path))
         rng = random.Random(seed)
         rng.shuffle(exs)
         return exs if limit is None else exs[:limit]
 
-    cache_root = Path(os.environ.get("CALIBRA_DATASET_CACHE", str(Path.home() / ".calibra" / "datasets")))
-    last_err: Optional[Exception] = None
+    cache_root = Path(
+        os.environ.get("CALIBRA_DATASET_CACHE", str(Path.home() / ".calibra" / "datasets"))
+    )
+    last_err: Exception | None = None
     for repo in (prefer_repo, fallback_repo):
         try:
             repo_dir = cache_root / "seekbench" / repo.replace("/", "__")
@@ -206,10 +218,13 @@ def load_seekbench(
                 except Exception as e:
                     last_err = e
                     continue
-            raise DatasetUnavailable(f"Failed to parse any dataset candidates in {repo}: {dataset_files}")
+            raise DatasetUnavailable(
+                f"Failed to parse any dataset candidates in {repo}: {dataset_files}"
+            )
         except Exception as e:
             last_err = e
             continue
 
-    raise DatasetUnavailable(f"Failed to load SeekBench from {prefer_repo!r} or {fallback_repo!r}: {last_err}")
-
+    raise DatasetUnavailable(
+        f"Failed to load SeekBench from {prefer_repo!r} or {fallback_repo!r}: {last_err}"
+    )

@@ -1,6 +1,6 @@
 """Phase 5.8 — periodic queue compaction tests (6 cases).
 
-Names match PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
+Names match docs/specs/PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
 """
 
 from __future__ import annotations

@@ -8,9 +8,7 @@ from brain.immune.poison_guard import evaluate_poison_text
 from .calibra_example import CalibraDatasetExample
 
 
-def keep_high_quality(
-    example: CalibraDatasetExample, *, threshold: float = 0.65
-) -> bool:
+def keep_high_quality(example: CalibraDatasetExample, *, threshold: float = 0.65) -> bool:
     return example.quality_score >= threshold
 
 
@@ -27,12 +25,9 @@ def reject_poisoned_example(example: CalibraDatasetExample) -> bool:
     return profile.state == "quarantined"
 
 
-def reject_empty_or_too_short(
-    example: CalibraDatasetExample, *, min_chars: int = 5
-) -> bool:
+def reject_empty_or_too_short(example: CalibraDatasetExample, *, min_chars: int = 5) -> bool:
     return (
-        len(example.input_text.strip()) < min_chars
-        or len(example.target_text.strip()) < min_chars
+        len(example.input_text.strip()) < min_chars or len(example.target_text.strip()) < min_chars
     )
 
 

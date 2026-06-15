@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from .health import HealthReport
 from brain.life import LifeRuntime
 
-
+from .health import HealthReport
 
 
 def run_service(*, vault_path: str | None = None) -> dict:

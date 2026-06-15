@@ -23,18 +23,20 @@ and prunes redundancy.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass, field
-from typing import Any, Optional
+from typing import Any
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.open_categorical import OpenCategoricalBelief
 
 
 @dataclass
 class ConsolidationReport:
     """What a consolidation pass observed and / or did."""
+
     n_clusters_found: int = 0
     n_beliefs_merged: int = 0
     n_beliefs_remaining: int = 0
@@ -125,11 +127,13 @@ def consolidate_brain(
         ]
 
         if dry_run:
-            report.merge_log.append({
-                "canonical": canonical_name,
-                "merged": [nm for nm, _ in non_canonical],
-                "cluster_size": len(cluster_names),
-            })
+            report.merge_log.append(
+                {
+                    "canonical": canonical_name,
+                    "merged": [nm for nm, _ in non_canonical],
+                    "cluster_size": len(cluster_names),
+                }
+            )
             continue
 
         canon = beliefs[canonical_name]
@@ -161,11 +165,13 @@ def consolidate_brain(
             )
 
         report.n_beliefs_merged += len(non_canonical)
-        report.merge_log.append({
-            "canonical": canonical_name,
-            "merged": [nm for nm, _ in non_canonical],
-            "cluster_size": len(cluster_names),
-        })
+        report.merge_log.append(
+            {
+                "canonical": canonical_name,
+                "merged": [nm for nm, _ in non_canonical],
+                "cluster_size": len(cluster_names),
+            }
+        )
 
     if not dry_run and report.n_beliefs_merged > 0:
         try:
@@ -182,9 +188,7 @@ def consolidate_brain(
 # ──────────────────────────────────────────────────────────────────────
 
 
-def _pairwise_similarities(
-    net: HierarchicalNetwork, names: list[str]
-) -> Optional[list[list[float]]]:
+def _pairwise_similarities(net: HierarchicalNetwork, names: list[str]) -> list[list[float]] | None:
     """Compute the n×n cosine similarity matrix over belief descriptions.
 
     Reuses BeliefRetriever's encoder. Returns None if the encoder fails
@@ -193,6 +197,7 @@ def _pairwise_similarities(
     """
     try:
         from brain.llm.belief_retrieval import BeliefRetriever
+
         retriever = BeliefRetriever(net)
         retriever._build_index()
         emb = retriever._embeddings
@@ -203,6 +208,7 @@ def _pairwise_similarities(
         order = {nm: i for i, nm in enumerate(retriever._belief_names)}
         rows = [emb[order[nm]] for nm in names]
         import numpy as np
+
         m = np.stack(rows)
         sims = (m @ m.T).tolist()
         return sims
@@ -264,15 +270,15 @@ def _merge_into(canonical: Any, other: Any) -> None:
       - Belief (Gaussian): precision-weighted average of mu, summed tau.
       - OpenCategoricalBelief: extend canonicals list.
     """
-    canonical.n_confirmed = int(
-        getattr(canonical, "n_confirmed", 0)
-    ) + int(getattr(other, "n_confirmed", 0))
-    canonical.n_contradicted = int(
-        getattr(canonical, "n_contradicted", 0)
-    ) + int(getattr(other, "n_contradicted", 0))
-    canonical.n_updates = int(
-        getattr(canonical, "n_updates", 0)
-    ) + int(getattr(other, "n_updates", 0))
+    canonical.n_confirmed = int(getattr(canonical, "n_confirmed", 0)) + int(
+        getattr(other, "n_confirmed", 0)
+    )
+    canonical.n_contradicted = int(getattr(canonical, "n_contradicted", 0)) + int(
+        getattr(other, "n_contradicted", 0)
+    )
+    canonical.n_updates = int(getattr(canonical, "n_updates", 0)) + int(
+        getattr(other, "n_updates", 0)
+    )
 
     if isinstance(canonical, CategoricalBelief) and isinstance(other, CategoricalBelief):
         for cat, alpha in other.alphas.items():

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .model_profile import ModelProfile
 
@@ -23,7 +23,7 @@ def model_health_snapshot(profile: ModelProfile) -> dict:
         "name": profile.name,
         "status": profile.status,
         "ready_status": model_ready_status(profile),
-        "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+        "timestamp_utc": datetime.now(UTC).isoformat(),
     }
 
 

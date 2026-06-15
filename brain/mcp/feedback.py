@@ -14,6 +14,7 @@ the Calibra/OMNIX integration plan (out of scope for 5.5).
 """
 
 from __future__ import annotations
+
 import json
 import time
 from pathlib import Path
@@ -28,7 +29,7 @@ _MAX_WEIGHT = 10.0
 
 
 def record_feedback(
-    tools: "CalibraTools",
+    tools: CalibraTools,
     belief_name: str,
     kind: str,
     scope: str = "project",
@@ -52,9 +53,7 @@ def record_feedback(
         forget() pattern).
     """
     if kind not in _VALID_KINDS:
-        raise ValueError(
-            f"feedback kind must be one of {_VALID_KINDS}, got {kind!r}"
-        )
+        raise ValueError(f"feedback kind must be one of {_VALID_KINDS}, got {kind!r}")
     if weight <= 0:
         raise ValueError(f"feedback weight must be > 0, got {weight}")
     if weight > _MAX_WEIGHT:
@@ -64,6 +63,7 @@ def record_feedback(
         )
 
     from brain.mcp.persistence import Scope
+
     s = Scope(scope)
     net = tools.store.network(s)
 
@@ -107,12 +107,17 @@ def _append_log(belief_name: str, kind: str, scope: str, weight: float) -> None:
         log_dir = Path.home() / ".calibra"
         log_dir.mkdir(parents=True, exist_ok=True)
         with open(log_dir / "feedback.log", "a") as f:
-            f.write(json.dumps({
-                "ts": time.time(),
-                "belief": belief_name,
-                "kind": kind,
-                "scope": scope,
-                "weight": weight,
-            }) + "\n")
+            f.write(
+                json.dumps(
+                    {
+                        "ts": time.time(),
+                        "belief": belief_name,
+                        "kind": kind,
+                        "scope": scope,
+                        "weight": weight,
+                    }
+                )
+                + "\n"
+            )
     except OSError:
         pass

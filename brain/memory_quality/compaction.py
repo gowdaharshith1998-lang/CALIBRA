@@ -9,7 +9,6 @@ from brain.graph_memory import InMemoryGraphMemory
 from .duplicate_detector import detect_duplicate_claim_groups
 from .weak_claims import detect_weak_claims
 
-
 _ACTION_ORDER = ("merge_duplicate", "quarantine", "mark_weak", "keep")
 
 

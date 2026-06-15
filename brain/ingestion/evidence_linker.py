@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import timezone
-from typing import Sequence
+from collections.abc import Sequence
+from datetime import UTC
 
 from brain.graph_memory import GraphEdge, GraphNode
 
@@ -22,8 +22,8 @@ def build_evidence_graph(
         node_type="evidence",
         text=document.text[:500],
         confidence=min(0.9, 0.45 + (0.05 * len(claim_candidates))),
-        created_at=document.created_at.astimezone(timezone.utc),
-        updated_at=document.created_at.astimezone(timezone.utc),
+        created_at=document.created_at.astimezone(UTC),
+        updated_at=document.created_at.astimezone(UTC),
         source_ids=(document.id,),
         metadata={
             "source_type": document.source_type,

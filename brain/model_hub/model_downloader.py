@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from urllib.parse import urlparse
 
@@ -64,7 +64,11 @@ def _parse_ref(raw_model: str) -> tuple[str, str]:
     if ":" in normalized:
         provider, model_id = normalized.split(":", 1)
         return provider.strip().lower(), model_id.strip()
-    if normalized.lower().endswith(".gguf") and "/" in normalized and not normalized.startswith(("http:", "https:")):
+    if (
+        normalized.lower().endswith(".gguf")
+        and "/" in normalized
+        and not normalized.startswith(("http:", "https:"))
+    ):
         return "gguf", normalized
     if normalized.lower().endswith(".gguf"):
         return "gguf", normalized
@@ -102,7 +106,9 @@ class ModelHubSettings:
 
 class ModelHub:
     def __init__(self, *, cache_root: Path | str | None = None) -> None:
-        self._settings = ModelHubSettings(cache_root=Path(cache_root or Path.home() / ".calibra" / "model_hub"))
+        self._settings = ModelHubSettings(
+            cache_root=Path(cache_root or Path.home() / ".calibra" / "model_hub")
+        )
         self._cache = ModelManifestStore(root=self._settings.cache_root)
         self._catalog = tuple(default_catalog())
 
@@ -110,7 +116,9 @@ class ModelHub:
     def settings(self) -> ModelHubSettings:
         return self._settings
 
-    def _merge_catalog_with_cache(self, manifests: tuple[LocalModelManifest, ...]) -> tuple[LocalModelManifest, ...]:
+    def _merge_catalog_with_cache(
+        self, manifests: tuple[LocalModelManifest, ...]
+    ) -> tuple[LocalModelManifest, ...]:
         cached = {item.id: item for item in self._cache.list_all()}
         merged = []
         for item in self._catalog:
@@ -124,10 +132,18 @@ class ModelHub:
         return self._merge_catalog_with_cache(self._catalog)
 
     def installed(self) -> tuple[LocalModelManifest, ...]:
-        return tuple(item for item in self.catalog() if item.local_path and item.status in {"downloaded", "active"})
+        return tuple(
+            item
+            for item in self.catalog()
+            if item.local_path and item.status in {"downloaded", "active"}
+        )
 
     def unavailable(self) -> tuple[LocalModelManifest, ...]:
-        return tuple(item for item in self.catalog() if item.status in {"unavailable", "error", "not_downloaded"})
+        return tuple(
+            item
+            for item in self.catalog()
+            if item.status in {"unavailable", "error", "not_downloaded"}
+        )
 
     def get(self, model_id: str) -> LocalModelManifest | None:
         normalized = model_id.strip()
@@ -143,14 +159,21 @@ class ModelHub:
         self._cache.upsert(manifest)
         return manifest
 
-    def pull(self, raw_model: str, *, dry_run: bool = True, provider_hint: str | None = None) -> LocalModelManifest:
+    def pull(
+        self, raw_model: str, *, dry_run: bool = True, provider_hint: str | None = None
+    ) -> LocalModelManifest:
         manifest = self.get(raw_model) or _model_to_manifest(raw_model)
         provider_name = provider_hint or manifest.provider
         provider_name = provider_name.strip().lower() or manifest.provider
         provider = get_provider(provider_name)
         try:
             if isinstance(provider, HuggingFaceProvider):
-                manifest = provider.pull(manifest.model_id, manifest=manifest, cache_root=self._settings.cache_root, dry_run=dry_run)
+                manifest = provider.pull(
+                    manifest.model_id,
+                    manifest=manifest,
+                    cache_root=self._settings.cache_root,
+                    dry_run=dry_run,
+                )
             elif isinstance(provider, LlamaCppProvider):
                 manifest = provider.pull(
                     manifest.model_id,
@@ -214,7 +237,7 @@ class ModelHub:
 
         if selected is None:
             # Do not crash if unknown model requested; return a synthetic unavailable state.
-            now = datetime.now(timezone.utc)
+            now = datetime.now(UTC)
             selected = LocalModelManifest(
                 id=model_id,
                 name=f"unavailable:{model_id}",
@@ -251,6 +274,6 @@ class ModelHub:
             "has_active_model": self.has_active_model(),
             "providers": available_providers(),
             "status": "ok" if installed else "degraded",
-            "timestamp_utc": datetime.now(timezone.utc).isoformat(),
+            "timestamp_utc": datetime.now(UTC).isoformat(),
             "models": [m.to_dict() for m in installed],
         }

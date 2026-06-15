@@ -37,9 +37,7 @@ class PlanOnlyMissionRuntime:
         self.approval_ledger = approval_ledger or ApprovalLedger()
         self.autonomy_log = autonomy_log or AutonomyLog()
 
-    def plan(
-        self, user_goal: str, *, context: ContextPacket | None = None
-    ) -> MissionPlanResult:
+    def plan(self, user_goal: str, *, context: ContextPacket | None = None) -> MissionPlanResult:
         mission = self.planner.plan(user_goal, context=context)
         decisions: list[PolicyDecision] = []
         approvals: list[ApprovalRequest] = []

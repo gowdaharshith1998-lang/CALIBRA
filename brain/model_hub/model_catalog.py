@@ -7,7 +7,6 @@ from typing import Final
 
 from .model_manifest import LocalModelManifest
 
-
 _DEFAULT_CAPABILITIES: Final = ("chat", "generate", "extract", "summarize", "route", "verify")
 
 

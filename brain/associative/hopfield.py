@@ -72,7 +72,9 @@ class HopfieldRecaller:
         traj.append(self.energy(xi))
         return xi, w, traj
 
-    def top_matches_from_weights(self, w: np.ndarray, xi_f: np.ndarray, top_k: int = 5) -> list[HopBeliefMatch]:
+    def top_matches_from_weights(
+        self, w: np.ndarray, xi_f: np.ndarray, top_k: int = 5
+    ) -> list[HopBeliefMatch]:
         xf = np.asarray(xi_f, dtype=np.float32).reshape(-1)
         wf = np.asarray(w, dtype=np.float32).reshape(-1)
         if wf.size == 0:
@@ -85,14 +87,14 @@ class HopfieldRecaller:
             if stab < 1e-8:
                 continue
             phi = self.Phi[i].reshape(-1)
-            cc = float(
-                np.dot(phi, xf) / (np.linalg.norm(phi) * np.linalg.norm(xf) + 1e-12)
-            )
+            cc = float(np.dot(phi, xf) / (np.linalg.norm(phi) * np.linalg.norm(xf) + 1e-12))
             out.append(HopBeliefMatch(self.names[i], stab, cc))
         return out
 
 
-def hopfield_recall(tools: object, *, query: str, beta: float = 8.0, scope: str = "project") -> dict:
+def hopfield_recall(
+    tools: object, *, query: str, beta: float = 8.0, scope: str = "project"
+) -> dict:
     from brain.mcp.persistence import Scope as ScopeEnum
 
     hnet = tools.store.network(ScopeEnum(scope))
@@ -111,18 +113,21 @@ def hopfield_recall(tools: object, *, query: str, beta: float = 8.0, scope: str 
         names = [names[i] for i in picks]
 
     retr._load_encoder()
-    xi0 = retr._encoder.encode(
-        [query],
-        convert_to_numpy=True,
-        normalize_embeddings=True,
-    ).astype(np.float32).reshape(-1)
+    xi0 = (
+        retr._encoder.encode(
+            [query],
+            convert_to_numpy=True,
+            normalize_embeddings=True,
+        )
+        .astype(np.float32)
+        .reshape(-1)
+    )
 
     hf = HopfieldRecaller(Phi32, names, beta=beta)
     xf, wf, traj = hf.recall(xi0, max_iterations=5)
     ms = hf.top_matches_from_weights(wf, xf, top_k=5)
     payload = [
-        {"belief": m.name, "stability": m.stability, "cosine": m.cosine_to_state}
-        for m in ms
+        {"belief": m.name, "stability": m.stability, "cosine": m.cosine_to_state} for m in ms
     ]
     return {
         "ok": True,

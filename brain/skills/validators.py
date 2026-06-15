@@ -18,7 +18,9 @@ def validate_text_contains(text: str, required_terms: tuple[str, ...]) -> Valida
     lowered = (text or "").lower()
     missing = tuple(term for term in required_terms if term.lower() not in lowered)
     if missing:
-        return ValidationResult(False, "validate_text_contains", f"missing terms: {', '.join(missing)}")
+        return ValidationResult(
+            False, "validate_text_contains", f"missing terms: {', '.join(missing)}"
+        )
     return ValidationResult(True, "validate_text_contains", "all required terms present")
 
 
@@ -46,14 +48,18 @@ def validate_generation_success(text: str) -> ValidationResult:
     required = ("Hello", "status: ok", "local_generation: ok", "passed")
     contains_required = all(term.lower() in (text or "").lower() for term in required)
     if not contains_required:
-        return ValidationResult(False, "validate_generation_success", "missing required success phrases")
+        return ValidationResult(
+            False, "validate_generation_success", "missing required success phrases"
+        )
     exception = validate_no_exception_text(text)
     if not exception.passed:
         return ValidationResult(False, "validate_generation_success", exception.reason)
     failed = "failed" in (text or "").lower()
     if failed:
         return ValidationResult(False, "validate_generation_success", "found failure marker")
-    return ValidationResult(True, "validate_generation_success", "generation success signals present")
+    return ValidationResult(
+        True, "validate_generation_success", "generation success signals present"
+    )
 
 
 __all__ = [

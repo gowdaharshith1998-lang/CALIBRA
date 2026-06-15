@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha1
 from typing import Any
 
@@ -14,7 +14,6 @@ from brain.skills import Skill
 from .replay_event import ReplayEvent
 from .training_candidate import TrainingCandidate
 
-
 _ERROR_MARKERS = ("failed", "error", "exception", "traceback")
 _SUCCESS_MARKERS = ("fixed", "passed", "resolved")
 
@@ -23,7 +22,9 @@ def _event_id(source: str, category: str, idx: int) -> str:
     return f"replay-{category}-{source}-{idx}"
 
 
-def _extract_training_candidate(event: LearningEvent, candidate_type: str = "belief_extraction") -> TrainingCandidate:
+def _extract_training_candidate(
+    event: LearningEvent, candidate_type: str = "belief_extraction"
+) -> TrainingCandidate:
     summary_text = (event.summary or "").strip()
     return TrainingCandidate(
         id=f"tc-{sha1((event.id + summary_text).encode('utf-8')).hexdigest()[:14]}",
@@ -86,7 +87,7 @@ class ReplayScanner:
 
     def scan_graph_nodes(self, nodes: list[GraphNode]) -> list[ReplayEvent]:
         scanned: list[ReplayEvent] = []
-        now = datetime.now(timezone.utc)
+        now = datetime.now(UTC)
         for i, node in enumerate(nodes):
             reasons: list[str] = []
             if node.trust < 0.45:
@@ -120,17 +121,21 @@ class ReplayScanner:
                 continue
 
             if (
-                skill.stage == "candidate"
-                and skill.success_count >= 1
-                and skill.reliability >= 0.55
-            ) or (
-                skill.stage == "verified"
-                and skill.success_count >= 3
-                and skill.reliability >= 0.75
-            ) or (
-                skill.stage == "precise"
-                and skill.success_count >= 5
-                and skill.reliability >= 0.88
+                (
+                    skill.stage == "candidate"
+                    and skill.success_count >= 1
+                    and skill.reliability >= 0.55
+                )
+                or (
+                    skill.stage == "verified"
+                    and skill.success_count >= 3
+                    and skill.reliability >= 0.75
+                )
+                or (
+                    skill.stage == "precise"
+                    and skill.success_count >= 5
+                    and skill.reliability >= 0.88
+                )
             ):
                 scanned.append(
                     ReplayEvent(

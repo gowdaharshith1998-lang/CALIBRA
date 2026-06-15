@@ -7,8 +7,9 @@ ObservationResult per accepted triple).
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass, field
-from typing import Any, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING, Any
 
 from brain.extraction.base import Extractor, Triple
 
@@ -51,7 +52,7 @@ def _triple_to_hint(triple: Triple) -> str:
 
 
 def observe_text(
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
     text: str,
     extractor: Extractor,
     min_confidence: float = 0.6,

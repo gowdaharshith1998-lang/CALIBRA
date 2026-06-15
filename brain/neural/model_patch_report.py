@@ -1,7 +1,7 @@
 """Report for local model patch experiments."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -27,13 +27,15 @@ class PatchReport:
         object.__setattr__(self, "module", module)
         object.__setattr__(self, "requested", tuple(requested))
         object.__setattr__(self, "blocked", tuple(blocked))
-        ts = datetime.now(timezone.utc) if created_at is None else created_at
+        ts = datetime.now(UTC) if created_at is None else created_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "created_at", ts)
 
 
-def generate_patch_report(module: str, requested: tuple[str, ...], *, enabled: bool = False, dry_run: bool = True) -> PatchReport:
+def generate_patch_report(
+    module: str, requested: tuple[str, ...], *, enabled: bool = False, dry_run: bool = True
+) -> PatchReport:
     blocked: list[str] = []
     if not enabled:
         blocked = ["experiment disabled"]

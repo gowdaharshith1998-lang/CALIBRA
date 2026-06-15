@@ -6,18 +6,18 @@ import json
 import threading
 import time
 
+from brain.core.categorical_belief import CategoricalBelief
 from brain.episodic.episode import Episode, EpisodeStore, new_episode_id
+from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig
 from brain.mcp.extraction_queue import ExtractionQueue
 from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools
-from brain.extraction.regex import RegexExtractor
 from brain.sleep.contradictions import ContradictionQueue
 from brain.sleep.idle_detector import IdleDetector
 from brain.sleep.replay import sleep_replay_cycle
 from brain.sleep.snapshot import load_wm_snapshot, save_wm_snapshot, snapshot_path
 from brain.working_memory.store import WorkingMemory
-from brain.core.categorical_belief import CategoricalBelief
 
 
 def _tools_wm(tmp_path) -> tuple[CalibraTools, WorkingMemory]:
@@ -120,22 +120,26 @@ def test_replay_increments_n_confirmed_on_match(tmp_path, monkeypatch):
     )
 
     obs_text = "verify replay_target_xx categorical truth"
-    st.insert(Episode(
-        episode_id=new_episode_id(),
-        scope="project",
-        summary="t",
-        start_at=time.time(),
-        end_at=time.time(),
-        observation_count=1,
-        related_belief_ids=["replay_target_xx"],
-        raw_observations=[obs_text],
-        metadata=None,
-    ))
+    st.insert(
+        Episode(
+            episode_id=new_episode_id(),
+            scope="project",
+            summary="t",
+            start_at=time.time(),
+            end_at=time.time(),
+            observation_count=1,
+            related_belief_ids=["replay_target_xx"],
+            raw_observations=[obs_text],
+            metadata=None,
+        )
+    )
 
     def _match_recall(obs, limit=5, include_global=False):
         if "replay_target_xx" in obs:
             return {
-                "results": [{"belief": "replay_target_xx", "similarity": 0.99, "combined_score": 0.99}],
+                "results": [
+                    {"belief": "replay_target_xx", "similarity": 0.99, "combined_score": 0.99}
+                ],
             }
         return {"results": []}
 
@@ -171,24 +175,32 @@ def test_replay_logs_contradictions(tmp_path, monkeypatch):
     )
     obs = "I actually live mostly in london for city_pref"
 
-    monkeypatch.setattr(tools, "recall", lambda o, limit=5, include_global=False: {
-        "results": [{
-            "belief": "city_pref",
-            "similarity": 0.34,
-            "combined_score": 0.34,
-        }],
-    })
-    st.insert(Episode(
-        episode_id=new_episode_id(),
-        scope="project",
-        summary="travel",
-        start_at=time.time(),
-        end_at=time.time(),
-        observation_count=1,
-        related_belief_ids=[],
-        raw_observations=[obs],
-        metadata=None,
-    ))
+    monkeypatch.setattr(
+        tools,
+        "recall",
+        lambda o, limit=5, include_global=False: {
+            "results": [
+                {
+                    "belief": "city_pref",
+                    "similarity": 0.34,
+                    "combined_score": 0.34,
+                }
+            ],
+        },
+    )
+    st.insert(
+        Episode(
+            episode_id=new_episode_id(),
+            scope="project",
+            summary="travel",
+            start_at=time.time(),
+            end_at=time.time(),
+            observation_count=1,
+            related_belief_ids=[],
+            raw_observations=[obs],
+            metadata=None,
+        )
+    )
 
     rep = sleep_replay_cycle(tools, scope="project", contradiction_queue=cq)
 
@@ -216,17 +228,19 @@ def test_replay_triggers_consolidation(tmp_path):
         episode_store=st,
         contradiction_queue=cq,
     )
-    st.insert(Episode(
-        episode_id=new_episode_id(),
-        scope="project",
-        summary="minimal",
-        start_at=time.time(),
-        end_at=time.time(),
-        observation_count=1,
-        related_belief_ids=[],
-        raw_observations=["noop"],
-        metadata=None,
-    ))
+    st.insert(
+        Episode(
+            episode_id=new_episode_id(),
+            scope="project",
+            summary="minimal",
+            start_at=time.time(),
+            end_at=time.time(),
+            observation_count=1,
+            related_belief_ids=[],
+            raw_observations=["noop"],
+            metadata=None,
+        )
+    )
     spy = []
 
     def _cons(scope, **_):
@@ -276,17 +290,19 @@ def test_sleep_yields_to_observation_immediately(tmp_path):
     cq = ContradictionQueue(tmp_path / "cq5.jsonl")
     st = EpisodeStore(tmp_path / "e5.db")
     for i in range(20):
-        st.insert(Episode(
-            episode_id=new_episode_id(),
-            scope="project",
-            summary=f"s{i}",
-            start_at=time.time() + i,
-            end_at=time.time() + i + 1,
-            observation_count=1,
-            related_belief_ids=[],
-            raw_observations=[f"long observation text {i} x" * 3],
-            metadata=None,
-        ))
+        st.insert(
+            Episode(
+                episode_id=new_episode_id(),
+                scope="project",
+                summary=f"s{i}",
+                start_at=time.time() + i,
+                end_at=time.time() + i + 1,
+                observation_count=1,
+                related_belief_ids=[],
+                raw_observations=[f"long observation text {i} x" * 3],
+                metadata=None,
+            )
+        )
     cfg = CalibraConfig(
         global_dir=tmp_path / "g",
         project_dir=tmp_path / "p",

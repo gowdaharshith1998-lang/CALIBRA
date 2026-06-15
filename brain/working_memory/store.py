@@ -5,18 +5,19 @@ from __future__ import annotations
 import os
 import time
 import uuid
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import TYPE_CHECKING, Any, Mapping, Optional
+from datetime import UTC, datetime
+from typing import TYPE_CHECKING, Any
 
-from brain.working_memory.decay import decay_activation, elapsed_minutes
+from brain.working_memory.decay import decay_activation
 
 if TYPE_CHECKING:
     from brain.mcp.tools import CalibraTools
 
 
 def _utcnow() -> datetime:
-    return datetime.now(timezone.utc)
+    return datetime.now(UTC)
 
 
 @dataclass
@@ -70,7 +71,7 @@ class WorkingMemory:
     def add(
         self,
         content: str,
-        related_belief_ids: Optional[list[str]] = None,
+        related_belief_ids: list[str] | None = None,
     ) -> str:
         rid = related_belief_ids or []
         iid = str(uuid.uuid4())
@@ -100,7 +101,7 @@ class WorkingMemory:
         victim = min(pool, key=lambda x: x.activation)
         del self._items[victim.item_id]
 
-    def access(self, item_id: str) -> Optional[WorkingMemoryItem]:
+    def access(self, item_id: str) -> WorkingMemoryItem | None:
         it = self._items.get(item_id)
         if it is None:
             return None
@@ -122,7 +123,7 @@ class WorkingMemory:
     def consolidate_to_long_term(
         self,
         item_id: str,
-        tools: "CalibraTools",
+        tools: CalibraTools,
         *,
         hint: str = "working_memory_promotion",
     ) -> str:
@@ -147,16 +148,18 @@ class WorkingMemory:
     def export_items_snapshot(self) -> list[dict[str, Any]]:
         out = []
         for it in list(self._items.values()):
-            out.append({
-                "item_id": it.item_id,
-                "content": it.content,
-                "activation": it.activation,
-                "activation_clock": it.activation_clock,
-                "created_at": it.created_at.timestamp(),
-                "last_accessed_at": it.last_accessed_at.timestamp(),
-                "related_belief_ids": list(it.related_belief_ids),
-                "metadata": dict(it.metadata),
-            })
+            out.append(
+                {
+                    "item_id": it.item_id,
+                    "content": it.content,
+                    "activation": it.activation,
+                    "activation_clock": it.activation_clock,
+                    "created_at": it.created_at.timestamp(),
+                    "last_accessed_at": it.last_accessed_at.timestamp(),
+                    "related_belief_ids": list(it.related_belief_ids),
+                    "metadata": dict(it.metadata),
+                }
+            )
         return out
 
     def import_items_snapshot(self, rows: list[Mapping[str, Any]]) -> None:
@@ -164,8 +167,8 @@ class WorkingMemory:
         self._items.clear()
         for row in rows:
             try:
-                ca = datetime.fromtimestamp(float(row["created_at"]), tz=timezone.utc)
-                la = datetime.fromtimestamp(float(row["last_accessed_at"]), tz=timezone.utc)
+                ca = datetime.fromtimestamp(float(row["created_at"]), tz=UTC)
+                la = datetime.fromtimestamp(float(row["last_accessed_at"]), tz=UTC)
             except (KeyError, TypeError, ValueError, OSError):
                 ca = la = _utcnow()
             it = WorkingMemoryItem(

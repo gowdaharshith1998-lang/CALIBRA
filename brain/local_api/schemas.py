@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
+
 from pydantic import BaseModel, Field
 
 
@@ -179,7 +180,11 @@ class SecurityStatusResponse(BaseModel):
     unsafe_action_blocks: tuple[str, ...] = ()
     reward_hacking_checks: tuple[str, ...] = ("policy_gate", "quality_gate")
     policy_gates: tuple[str, ...] = ("approval_required", "local_only")
-    policy_checks: tuple[str, ...] = ("model_download_controlled", "learning_gated", "raw_param_disabled")
+    policy_checks: tuple[str, ...] = (
+        "model_download_controlled",
+        "learning_gated",
+        "raw_param_disabled",
+    )
 
 
 class SettingsPayload(BaseModel):

@@ -9,21 +9,20 @@ import queue
 import threading
 import time
 from collections.abc import AsyncIterator, Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
-
 
 GraphGetter = Callable[[], InMemoryGraphMemory | None]
 
 
 def _utc_now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _as_iso(value: datetime | None) -> str | None:
-    return value.astimezone(timezone.utc).isoformat() if value else None
+    return value.astimezone(UTC).isoformat() if value else None
 
 
 def _node_state(node: GraphNode) -> str:
@@ -39,7 +38,7 @@ def _node_state(node: GraphNode) -> str:
 
 def node_snapshot(node: GraphNode) -> dict[str, Any]:
     updated = node.updated_at or node.created_at
-    age_s = max(0.0, (datetime.now(timezone.utc) - updated).total_seconds()) if updated else 0.0
+    age_s = max(0.0, (datetime.now(UTC) - updated).total_seconds()) if updated else 0.0
     activation = node.metadata.get("activation", node.confidence + node.trust)
     if not isinstance(activation, (int, float)):
         activation = node.confidence + node.trust
@@ -70,7 +69,9 @@ def edge_snapshot(edge: GraphEdge) -> dict[str, Any]:
         "target_id": edge.target_id,
         "edge_type": edge.edge_type,
         "weight": edge.weight,
-        "effective_weight": float(effective) if isinstance(effective, (int, float)) else edge.weight,
+        "effective_weight": float(effective)
+        if isinstance(effective, (int, float))
+        else edge.weight,
         "weight_fast": float(fast) if isinstance(fast, (int, float)) else edge.weight,
         "weight_slow": float(slow) if isinstance(slow, (int, float)) else edge.weight,
         "confidence": edge.confidence,
@@ -112,7 +113,9 @@ class Heartbeat:
         self._thread: threading.Thread | None = None
         self._lock = threading.Lock()
         self._sync_queue: queue.Queue[dict[str, Any]] = queue.Queue(maxsize=max_queue_size)
-        self._subscribers: set[tuple[asyncio.AbstractEventLoop, asyncio.Queue[dict[str, Any]]]] = set()
+        self._subscribers: set[tuple[asyncio.AbstractEventLoop, asyncio.Queue[dict[str, Any]]]] = (
+            set()
+        )
         self._tick_count = 0
         self._last_tick = time.monotonic()
 
@@ -212,7 +215,9 @@ class Heartbeat:
                 self._sync_queue.get_nowait()
         self._sync_queue.put_nowait(delta)
 
-    def _offer_async(self, subscriber: asyncio.Queue[dict[str, Any]], delta: dict[str, Any]) -> None:
+    def _offer_async(
+        self, subscriber: asyncio.Queue[dict[str, Any]], delta: dict[str, Any]
+    ) -> None:
         if subscriber.full():
             with contextlib.suppress(asyncio.QueueEmpty):
                 subscriber.get_nowait()

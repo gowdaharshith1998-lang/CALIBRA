@@ -8,7 +8,6 @@ from .deps import runtime_dep
 from .schemas import AutomationJob, AutomationRequest
 from .state import LocalApiRuntime
 
-
 router = APIRouter(prefix="/automation", tags=["automation"])
 
 
@@ -19,7 +18,9 @@ def _serialize(payload: object) -> dict | list[dict] | tuple:
 
 
 @router.post("/run")
-def run_automation(payload: AutomationRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def run_automation(
+    payload: AutomationRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     report = runtime.life_runtime.auto(payload.goal)
     job = runtime.record_job(
         goal=payload.goal,

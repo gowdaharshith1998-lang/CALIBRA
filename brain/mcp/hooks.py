@@ -10,8 +10,8 @@ the hook contract is clear.
 """
 
 from __future__ import annotations
+
 from dataclasses import dataclass
-from typing import Optional
 
 from brain.mcp.tools import CalibraTools
 
@@ -20,13 +20,13 @@ from brain.mcp.tools import CalibraTools
 class HookResult:
     accepted_count: int
     queue_depth: int
-    error: Optional[str] = None
+    error: str | None = None
 
 
 def post_turn(
     tools: CalibraTools,
-    user_text: Optional[str] = None,
-    assistant_text: Optional[str] = None,
+    user_text: str | None = None,
+    assistant_text: str | None = None,
     scope: str = "project",
 ) -> HookResult:
     """Ingest one turn. Returns a small struct for logging.

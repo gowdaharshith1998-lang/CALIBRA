@@ -62,7 +62,9 @@ def synthesize(packet: ReasoningPacket) -> tuple[str, dict]:
         answer = _clean_repeated_output(f"I should abstain due to {warning}.")
 
     # If unsupported claims exist, append a concise warning and defer.
-    if verification.unsupported and not any(k in q for k in ("govern", "policy", "approval", "local model", "smollm", "small local")):
+    if verification.unsupported and not any(
+        k in q for k in ("govern", "policy", "approval", "local model", "smollm", "small local")
+    ):
         answer = _clean_repeated_output(answer + " Additional unsupported claims were filtered.")
 
     return answer, {"unsupported": verification.unsupported, "warnings": verification.warnings}

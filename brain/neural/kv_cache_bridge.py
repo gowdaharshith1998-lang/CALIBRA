@@ -2,10 +2,9 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import hashlib
 import json
-from dataclasses import field
+from dataclasses import dataclass, field
 from typing import Any
 
 
@@ -28,7 +27,11 @@ class KVCachedBridge:
         return self.validate()
 
     def cache_key(self, prompt: str, *, model_id: str | None = None, **kwargs: Any) -> str:
-        payload = {"namespace": self.cache_namespace, "model_id": model_id or self.model_id, "prompt": (prompt or "").strip()}
+        payload = {
+            "namespace": self.cache_namespace,
+            "model_id": model_id or self.model_id,
+            "prompt": (prompt or "").strip(),
+        }
         if kwargs:
             payload["metadata"] = dict(sorted(kwargs.items()))
         encoded = json.dumps(payload, sort_keys=True, separators=(",", ":"), ensure_ascii=True)

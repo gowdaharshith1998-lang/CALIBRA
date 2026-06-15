@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Literal
-from typing import get_args
-
+from datetime import UTC, datetime
+from typing import Any, Literal, get_args
 
 NodeType = Literal[
     "belief",
@@ -29,8 +27,8 @@ class GraphNode:
     node_type: str
     text: str
     confidence: float = 0.5
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    updated_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
+    updated_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     source_ids: tuple[str, ...] = ()
     metadata: dict[str, Any] = field(default_factory=dict)
     phase: float = 0.0

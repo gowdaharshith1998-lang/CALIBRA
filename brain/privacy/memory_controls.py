@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from brain.storage import MemoryPolicy
+
 from .sensitivity import SensitivityClassifier
 
 
@@ -18,7 +19,11 @@ def propose_policy_for_text(text: str, source_type: str) -> MemoryPolicy:
     if sensitivity == "high":
         return MemoryPolicy(storage_mode="cloud_sync", sensitivity="high")
 
-    medium_mode = "local_only" if source_type in {"local_terminal_log", "manual_note", "terminal_log"} else "cloud_sync"
+    medium_mode = (
+        "local_only"
+        if source_type in {"local_terminal_log", "manual_note", "terminal_log"}
+        else "cloud_sync"
+    )
     return MemoryPolicy(storage_mode=medium_mode, sensitivity="medium")
 
 

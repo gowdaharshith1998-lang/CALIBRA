@@ -1,6 +1,6 @@
 """Phase 5.5 — explicit user feedback tool tests (8 cases).
 
-Names match PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
+Names match docs/specs/PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
 """
 
 from pathlib import Path
@@ -9,8 +9,8 @@ import pytest
 
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig
-from brain.mcp.persistence import BrainStore
 from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools
 
 
@@ -98,9 +98,12 @@ def test_feedback_reliability_climbs_after_repeated_confirms(tmp_path):
 
 
 def test_feedback_mcp_tool_registered(tmp_path, monkeypatch):
-    pytest.importorskip("mcp", reason="MCP runtime is optional; install 'mcp' package to enable this test")
+    pytest.importorskip(
+        "mcp", reason="MCP runtime is optional; install 'mcp' package to enable this test"
+    )
     monkeypatch.setenv("CALIBRA_DRAIN_DISABLED", "1")
     from brain.mcp.server import build_server
+
     app, _tools = build_server()
     # FastMCP exposes registered tools via list_tools (async) or _tool_manager.
     names = set(app._tool_manager._tools.keys())

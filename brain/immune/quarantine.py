@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.graph_memory import GraphNode
 
@@ -18,7 +18,7 @@ def quarantine_node(
     metadata = dict(node.metadata or {})
     metadata["immune_state"] = "quarantined"
     metadata["quarantine_reason"] = reason
-    metadata["quarantined_at"] = datetime.now(timezone.utc).isoformat()
+    metadata["quarantined_at"] = datetime.now(UTC).isoformat()
     if profile is not None:
         metadata["immune_profile"] = {
             "state": profile.state,

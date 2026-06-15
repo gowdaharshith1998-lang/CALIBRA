@@ -23,4 +23,4 @@ class TeacherCouncil:
 
     def responses_for_task(self, task_id: str) -> list[TeacherResponse]:
         responses = self._responses_by_task.get(task_id, [])
-        return list(sorted(responses, key=lambda response: response.created_at))
+        return sorted(responses, key=lambda response: response.created_at)

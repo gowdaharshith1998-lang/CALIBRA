@@ -4,7 +4,7 @@ from .context_tools import ContextCompileTool
 from .dry_run_executor import DryRunToolExecutor
 from .memory_tools import MemorySearchTool
 from .safe_tool import SafeTool, ToolCall, ToolResult
-from .scrape_tool import ScrapeTool, ScrapedSource, scrape_urls, search_and_scrape
+from .scrape_tool import ScrapedSource, ScrapeTool, scrape_urls, search_and_scrape
 
 __all__ = [
     "ContextCompileTool",

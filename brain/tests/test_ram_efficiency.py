@@ -11,11 +11,10 @@ import numpy as np
 import pytest
 
 from brain.core.belief import Belief
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.open_categorical import OpenCategoricalBelief
-from brain.extraction.base import Triple
-from brain.extraction.base import Extractor
+from brain.extraction.base import Extractor, Triple
 from brain.llm.belief_retrieval import BeliefRetriever
 from brain.mcp.config import CalibraConfig, max_drain_concurrency
 from brain.mcp.extraction_queue import BackgroundDrainer, ExtractionQueue

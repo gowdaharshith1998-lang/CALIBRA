@@ -7,9 +7,7 @@ from .benchmark_result import BenchmarkResult
 
 
 class BenchmarkGateRunner:
-    def run(
-        self, cases: list[BenchmarkCase], outputs: dict[str, str]
-    ) -> list[BenchmarkResult]:
+    def run(self, cases: list[BenchmarkCase], outputs: dict[str, str]) -> list[BenchmarkResult]:
         return [self._evaluate(case, outputs.get(case.id, "")) for case in cases]
 
     def _evaluate(self, case: BenchmarkCase, output: str) -> BenchmarkResult:

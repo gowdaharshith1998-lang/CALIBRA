@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.autonomy import PlanOnlyMissionRuntime
 from brain.graph_memory import InMemoryGraphMemory
@@ -15,7 +15,7 @@ from .runtime_status import _build_immune_summary
 
 
 def _now_utc() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def build_overview(

@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import argparse
+from collections.abc import Callable
 from pathlib import Path
 from typing import Any
 
+import uvicorn
 from fastapi import FastAPI, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse, Response
-from typing import Callable
-import uvicorn
 
 # Browsers cache by URL and don't vary on Accept by default. The shim handlers
 # below return HTML or JSON for the same URL, so Chrome happily replays a
@@ -17,6 +17,8 @@ import uvicorn
 # Vary: Accept tells the cache to keep separate entries; no-store keeps things
 # safe for live local-runtime data.
 _SHIM_HEADERS = {"Vary": "Accept", "Cache-Control": "no-store, private"}
+
+from brain.heartbeat.runtime import Heartbeat
 
 from .deps import ensure_local_client
 from .routes_chat import router as chat_router
@@ -28,7 +30,6 @@ from .routes_models import router as model_router
 from .routes_settings import get_settings as get_settings_payload
 from .routes_skills import list_skills as list_skills_payload
 from .state import LocalApiRuntime, load_runtime
-from brain.heartbeat.runtime import Heartbeat
 
 
 def _include_api_routers(app: FastAPI) -> None:
@@ -40,8 +41,8 @@ def _include_api_routers(app: FastAPI) -> None:
 
     from .routes_agents import router as agents_router
     from .routes_automation import router as automation_router
-    from .routes_security import router as security_router
     from .routes_learning import router as learning_router
+    from .routes_security import router as security_router
     from .routes_settings import router as settings_router
     from .routes_skills import router as skill_router
 
@@ -169,9 +170,19 @@ def build_app(
     title: str = "Calibra Local API",
 ) -> FastAPI:
     app = FastAPI(title=title)
-    app.state.runtime = runtime if runtime is not None else load_runtime(root=root, model_cache_path=model_cache_path)
-    app.state.heartbeat = heartbeat if heartbeat is not None else (
-        Heartbeat(graph_getter=lambda: app.state.runtime.life_runtime.graph) if heartbeat_enabled else None
+    app.state.runtime = (
+        runtime
+        if runtime is not None
+        else load_runtime(root=root, model_cache_path=model_cache_path)
+    )
+    app.state.heartbeat = (
+        heartbeat
+        if heartbeat is not None
+        else (
+            Heartbeat(graph_getter=lambda: app.state.runtime.life_runtime.graph)
+            if heartbeat_enabled
+            else None
+        )
     )
     _add_local_only_middleware(app, local_only)
     _add_frontend_page_shims(app, frontend_dist)

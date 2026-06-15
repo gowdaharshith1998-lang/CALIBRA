@@ -3,10 +3,9 @@
 from __future__ import annotations
 
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
-
 from brain.learning import TrustedMemorySelector, TrustedTrainingExample, build_examples
 from brain.learning.dataset_export import export_jsonl
 
@@ -80,7 +79,7 @@ def test_jsonl_export_writes_deterministic_records(tmp_path):
         evidence_node_ids=("e1",),
         source_node_ids=("b1",),
         tags=("answer_from_memory",),
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
     )
     path = tmp_path / "dataset.jsonl"
     count = export_jsonl((example,), str(path))

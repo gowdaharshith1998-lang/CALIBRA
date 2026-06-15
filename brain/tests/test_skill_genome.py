@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from brain.evolution import LearningEvent
 from brain.graph_memory import GraphNode
@@ -14,9 +14,9 @@ from brain.skills import (
     graph_node_to_skill,
     skill_to_graph_node,
     validate_generation_success,
+    validate_no_exception_text,
     validate_skill_has_steps,
     validate_skill_has_triggers,
-    validate_no_exception_text,
     validate_text_contains,
 )
 
@@ -68,7 +68,7 @@ def test_skill_candidate_from_learning_event():
     event = LearningEvent(
         id="e1",
         event_type="skill_candidate",
-        created_at=datetime(2026, 1, 1, tzinfo=timezone.utc),
+        created_at=datetime(2026, 1, 1, tzinfo=UTC),
         summary="Debug run failed then fixed",
         output_text="Tests passed after retry.",
     )

@@ -4,10 +4,10 @@ from pathlib import Path
 
 from brain.core.belief import Belief
 from brain.core.hierarchy import HierarchicalNetwork
-from brain.memory.persistence import save_hierarchy
 from brain.mcp.config import CalibraConfig
 from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.sqlite_brain import load_hierarchy_sqlite, maybe_migrate_legacy_json
+from brain.memory.persistence import save_hierarchy
 
 
 def test_migration_creates_db_and_backup(tmp_path: Path) -> None:

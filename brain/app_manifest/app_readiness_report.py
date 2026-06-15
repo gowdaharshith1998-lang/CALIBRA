@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
-from brain.autonomy import ToolRegistry
 from brain.app_runtime import service
+from brain.autonomy import ToolRegistry
 from brain.life import LifeRuntime
 from brain.models import LocalModelManager
 
@@ -44,9 +44,9 @@ class AppReadinessReport:
         object.__setattr__(self, "training_safe_mode", training_safe_mode)
         object.__setattr__(self, "raw_param_disabled", raw_param_disabled)
         object.__setattr__(self, "blockers", tuple(blockers))
-        ts = datetime.now(timezone.utc) if generated_at is None else generated_at
+        ts = datetime.now(UTC) if generated_at is None else generated_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", ts)
 
 
@@ -65,7 +65,9 @@ def assess_readiness() -> AppReadinessReport:
     try:
         model_manager = LocalModelManager()
         model_health = model_manager.healthcheck()
-        local_model_ok = bool(model_health.get("safe")) and len(tuple(model_health.get("models", ()))) > 0
+        local_model_ok = (
+            bool(model_health.get("safe")) and len(tuple(model_health.get("models", ()))) > 0
+        )
         if not local_model_ok:
             blockers.append("no_model_profiles")
     except Exception as exc:

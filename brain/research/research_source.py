@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any, Literal
-
 
 ResearchSourceType = Literal[
     "web_page",
@@ -34,7 +33,7 @@ class ResearchSource:
     uri: str
     title: str
     text: str
-    fetched_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    fetched_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -54,7 +53,6 @@ class ResearchSource:
         # Enforce timezone-aware UTC for all timestamps.
         normalized = self.fetched_at
         if normalized.tzinfo is None:
-            object.__setattr__(self, "fetched_at", normalized.replace(tzinfo=timezone.utc))
+            object.__setattr__(self, "fetched_at", normalized.replace(tzinfo=UTC))
         else:
-            object.__setattr__(self, "fetched_at", normalized.astimezone(timezone.utc))
-
+            object.__setattr__(self, "fetched_at", normalized.astimezone(UTC))

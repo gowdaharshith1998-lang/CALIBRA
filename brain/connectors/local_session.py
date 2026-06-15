@@ -3,12 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from hashlib import md5
-from datetime import datetime, timezone
 
-from brain.cortex.calibra_runtime import CalibraResponse, CalibraRuntime
 from brain.context import ContextPacket, GraphContextBuilder
-from brain.ingestion import SourceDocument, IngestionResult, write_document_to_graph
+from brain.cortex.calibra_runtime import CalibraResponse, CalibraRuntime
+from brain.ingestion import IngestionResult, SourceDocument, write_document_to_graph
 from brain.storage import LocalVault, MemoryPolicy
 
 
@@ -37,7 +37,7 @@ class LocalCalibraSession:
             id=_document_id("manual", text),
             source_type=source_type,
             text=text,
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
         )
         return write_document_to_graph(doc, self.runtime.graph, policy=policy)
 

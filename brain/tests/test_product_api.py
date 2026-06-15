@@ -3,9 +3,9 @@
 from __future__ import annotations
 
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
-from brain.product_api import build_overview, build_model_summary, build_runtime_status
-from brain.product_api.runtime_status import run_smoke
 from brain.models import LocalModelManager
+from brain.product_api import build_model_summary, build_overview, build_runtime_status
+from brain.product_api.runtime_status import run_smoke
 
 
 def test_overview_includes_required_sections():

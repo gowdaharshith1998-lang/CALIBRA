@@ -10,13 +10,14 @@ ACCEPT (optionally with a hedged confidence) or REJECT (with a reason).
 """
 
 from __future__ import annotations
+
 import json
 import logging
 import re
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 from pathlib import Path
-from typing import TYPE_CHECKING, Optional
+from typing import TYPE_CHECKING
 
 from brain.extraction.base import Triple
 
@@ -68,7 +69,7 @@ def _thresholds() -> dict:
 # ─────────────────────────────────────────────────────────────────────
 
 
-class Mode(str, Enum):
+class Mode(StrEnum):
     """Adaptive governance posture.
 
     STRICT     — first-extraction (hint NOT in net.network.beliefs).
@@ -77,6 +78,7 @@ class Mode(str, Enum):
                  More forgiving; many violations hedge confidence
                  instead of vetoing.
     """
+
     STRICT = "strict"
     PERMISSIVE = "permissive"
 
@@ -91,8 +93,9 @@ class FilterResult:
             triple's confidence with this value.
         reason: human-readable explanation (always set, even on accept).
     """
+
     accept: bool
-    hedged_confidence: Optional[float] = None
+    hedged_confidence: float | None = None
     reason: str = ""
 
 
@@ -306,9 +309,7 @@ def _existing_object(net, hint: str):
     return None
 
 
-def logical_filter(
-    triple: Triple, net: "HierarchicalNetwork", mode: Mode
-) -> FilterResult:
+def logical_filter(triple: Triple, net: HierarchicalNetwork, mode: Mode) -> FilterResult:
     """Contradiction / duplicate check against the live brain.
 
     A. CONTRADICTION: a similar belief already exists at a hint within
@@ -361,10 +362,7 @@ def logical_filter(
             )
         return FilterResult(
             accept=True,
-            reason=(
-                f"duplicate of {similar_hint!r} kept for Phase 5.7 "
-                f"consolidation (permissive)"
-            ),
+            reason=(f"duplicate of {similar_hint!r} kept for Phase 5.7 consolidation (permissive)"),
         )
 
     # CONTRADICTION
@@ -405,7 +403,7 @@ def _verbs_in(text: str) -> set[str]:
 def intent_filter(
     triple: Triple,
     source_text: str,
-    conversation_history: Optional[str],
+    conversation_history: str | None,
     mode: Mode,
 ) -> FilterResult:
     """Predicate must align with a verb in source_text.
@@ -429,7 +427,7 @@ def intent_filter(
             reason=f"subject {triple.subject!r} looks like a phase name",
         )
 
-    src = (source_text or "")
+    src = source_text or ""
     if conversation_history:
         src = f"{src} {conversation_history}"
 
@@ -451,8 +449,7 @@ def intent_filter(
         return FilterResult(
             accept=False,
             reason=(
-                f"predicate {triple.predicate!r} not aligned with any verb "
-                f"in source text (strict)"
+                f"predicate {triple.predicate!r} not aligned with any verb in source text (strict)"
             ),
         )
 

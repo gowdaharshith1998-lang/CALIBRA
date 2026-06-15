@@ -20,4 +20,3 @@ class ServiceConfig:
         path = Path(self.runtime_root)
         path.mkdir(parents=True, exist_ok=True)
         return path
-

@@ -22,8 +22,16 @@ def maybe_scan_curiosity(
 
     cfg_cap = os.environ.get("CALIBRA_CURIOSITY_DAILY_CAP")
     cap_default = int(cfg_cap) if cfg_cap is not None else 50
-    thresh = float(confidence_max if confidence_max is not None else os.environ.get("CALIBRA_CURIOSITY_UNCERTAINTY", "0.62"))
-    nu_min = int(update_min if update_min is not None else os.environ.get("CALIBRA_CURIOSITY_MIN_UPDATES", "3"))
+    thresh = float(
+        confidence_max
+        if confidence_max is not None
+        else os.environ.get("CALIBRA_CURIOSITY_UNCERTAINTY", "0.62")
+    )
+    nu_min = int(
+        update_min
+        if update_min is not None
+        else os.environ.get("CALIBRA_CURIOSITY_MIN_UPDATES", "3")
+    )
     net = tools.store.project_brain
     queued = 0
     cand: list[tuple[str, float, str]] = []

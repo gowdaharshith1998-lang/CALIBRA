@@ -13,28 +13,29 @@ Concurrency: asyncio.gather + Semaphore(--concurrency, default 10).
 """
 
 from __future__ import annotations
+
 import argparse
 import asyncio
 import json
 import os
-import sys
 import tempfile
 import time
-from dataclasses import asdict, dataclass, field
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Optional
 
 from benchmarks.locomo.calibra_adapter import CalibraAdapter
 from benchmarks.locomo.claude_code_adapter import ClaudeCodeAdapter
 from benchmarks.locomo.dataset import (
-    LocomoConversation, LocomoQuestion, load_dataset, synthetic_mini,
+    LocomoConversation,
+    LocomoQuestion,
+    load_dataset,
+    synthetic_mini,
 )
 from benchmarks.locomo.methodology import equalized_calibra_prompt
 from benchmarks.locomo.scorer import (
+    LLMJudgeScorer,
     Score,
     aggregate,
-    LLMJudgeScorer,
-    score_answer,
     score_with_optional_llm_judge,
 )
 
@@ -47,7 +48,7 @@ CATEGORY_NAMES = {
     "5": "adversarial",
     "unknown": "unknown",
 }
-MAX_DRAIN_PER_CONV: Optional[int] = None
+MAX_DRAIN_PER_CONV: int | None = None
 
 
 def _cat_name(raw: str) -> str:
@@ -68,7 +69,7 @@ class RecordedAnswer:
     j: float
     category: str = "unknown"
     latency_s: float = 0.0
-    error: Optional[str] = None
+    error: str | None = None
 
 
 def baseline_prompt(conv: LocomoConversation, q: LocomoQuestion) -> str:
@@ -96,13 +97,14 @@ def calibra_prompt(context: str, q: LocomoQuestion) -> str:
 # Async arm runners
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 async def _run_baseline_arm(
     conversations: list[LocomoConversation],
     claude: ClaudeCodeAdapter,
     semaphore: asyncio.Semaphore,
     skip: set,
-    on_question: Optional[callable],
-    llm_judge: Optional[LLMJudgeScorer] = None,
+    on_question: callable | None,
+    llm_judge: LLMJudgeScorer | None = None,
 ) -> list[RecordedAnswer]:
     """All questions across all conversations in parallel."""
 
@@ -123,7 +125,10 @@ async def _run_baseline_arm(
                 question=q.text,
                 gold=q.answer,
                 pred=pred,
-                em=s.em, contains=s.contains, f1=s.f1, j=s.j,
+                em=s.em,
+                contains=s.contains,
+                f1=s.f1,
+                j=s.j,
                 category=_cat_name(q.category),
                 latency_s=round(latency, 3),
             )
@@ -134,7 +139,11 @@ async def _run_baseline_arm(
                 question_id=q.id,
                 question=q.text,
                 gold=q.answer,
-                pred="", em=0.0, contains=0.0, f1=0.0, j=0.0,
+                pred="",
+                em=0.0,
+                contains=0.0,
+                f1=0.0,
+                j=0.0,
                 category=_cat_name(q.category),
                 error=f"{type(e).__name__}: {e}",
             )
@@ -142,11 +151,7 @@ async def _run_baseline_arm(
             on_question(rec)
         return rec
 
-    tasks = [
-        process_one(conv, q)
-        for conv in conversations
-        for q in conv.questions
-    ]
+    tasks = [process_one(conv, q) for conv in conversations for q in conv.questions]
     results = await asyncio.gather(*tasks)
     return [r for r in results if r is not None]
 
@@ -156,25 +161,24 @@ async def _run_calibra_arm(
     claude: ClaudeCodeAdapter,
     semaphore: asyncio.Semaphore,
     skip: set,
-    on_question: Optional[callable],
-    max_drain_per_conv: Optional[int] = MAX_DRAIN_PER_CONV,
+    on_question: callable | None,
+    max_drain_per_conv: int | None = MAX_DRAIN_PER_CONV,
     recall_limit: int = 15,
     equalized_context: bool = False,
-    llm_judge: Optional[LLMJudgeScorer] = None,
+    llm_judge: LLMJudgeScorer | None = None,
 ) -> tuple[list[RecordedAnswer], list[dict]]:
     """Sequential conversations, parallel questions within each.
 
     Returns (answers, brain_stats_per_conv).
     """
-    extraction_model = os.environ.get(
-        "CALIBRA_EXTRACTION_MODEL", "claude-sonnet-4-6"
-    )
+    extraction_model = os.environ.get("CALIBRA_EXTRACTION_MODEL", "claude-sonnet-4-6")
     out: list[RecordedAnswer] = []
     brain_stats_log: list[dict] = []
 
     with tempfile.TemporaryDirectory(prefix="locomo_calibra_") as td:
         for conv in conversations:
             from brain.extraction.llm_adapters import ClaudeCodeExtractor
+
             extractor = ClaudeCodeExtractor(
                 model_flag=extraction_model,
                 timeout_seconds=90.0,
@@ -195,16 +199,16 @@ async def _run_calibra_arm(
             n_queued = calibra.tools.queue.depth()
             cap_s = "unlimited" if drain_cap is None else str(drain_cap)
             print(
-                f"  [{conv.conversation_id}] draining "
-                f"up to {cap_s} of {n_queued} queued items ...",
+                f"  [{conv.conversation_id}] draining up to {cap_s} of {n_queued} queued items ...",
                 flush=True,
             )
             loop = asyncio.get_event_loop()
             n_extracted = await loop.run_in_executor(
-                None, lambda: calibra.drain_and_wait(
+                None,
+                lambda c=calibra, d=drain_cap: c.drain_and_wait(
                     max_wait_s=900.0,
-                    max_items=drain_cap,
-                )
+                    max_items=d,
+                ),
             )
             stats = calibra.brain_stats()
             stats["conversation_id"] = conv.conversation_id
@@ -234,9 +238,7 @@ async def _run_calibra_arm(
                     t0 = time.monotonic()
                     pred = await claude.ask_async(prompt, semaphore)
                     latency = time.monotonic() - t0
-                    s: Score = score_with_optional_llm_judge(
-                        pred, q.answer, llm_judge=llm_judge
-                    )
+                    s: Score = score_with_optional_llm_judge(pred, q.answer, llm_judge=llm_judge)
                     rec = RecordedAnswer(
                         arm="calibra-on-claude",
                         conversation_id=conv_ref.conversation_id,
@@ -244,7 +246,10 @@ async def _run_calibra_arm(
                         question=q.text,
                         gold=q.answer,
                         pred=pred,
-                        em=s.em, contains=s.contains, f1=s.f1, j=s.j,
+                        em=s.em,
+                        contains=s.contains,
+                        f1=s.f1,
+                        j=s.j,
                         category=_cat_name(q.category),
                         latency_s=round(latency, 3),
                     )
@@ -255,7 +260,11 @@ async def _run_calibra_arm(
                         question_id=q.id,
                         question=q.text,
                         gold=q.answer,
-                        pred="", em=0.0, contains=0.0, f1=0.0, j=0.0,
+                        pred="",
+                        em=0.0,
+                        contains=0.0,
+                        f1=0.0,
+                        j=0.0,
                         category=_cat_name(q.category),
                         error=f"{type(e).__name__}: {e}",
                     )
@@ -263,9 +272,7 @@ async def _run_calibra_arm(
                     on_question(rec)
                 return rec
 
-            conv_results = await asyncio.gather(
-                *[process_one(q) for q in conv.questions]
-            )
+            conv_results = await asyncio.gather(*[process_one(q) for q in conv.questions])
             out.extend(r for r in conv_results if r is not None)
 
     return out, brain_stats_log
@@ -275,13 +282,14 @@ async def _run_calibra_arm(
 # Sync helpers (write/load results)
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def write_results(
     path: Path,
     arm: str,
     answers: list[RecordedAnswer],
     *,
     append: bool = False,
-    brain_stats: Optional[list[dict]] = None,
+    brain_stats: list[dict] | None = None,
 ) -> dict:
     existing: dict = {"arms": {}}
     if append and path.exists():
@@ -289,7 +297,8 @@ def write_results(
             existing = json.load(f)
     scored = [
         Score(em=a.em, contains=a.contains, f1=a.f1, j=a.j, pred=a.pred, gold=a.gold)
-        for a in answers if a.error is None
+        for a in answers
+        if a.error is None
     ]
 
     # Per-category breakdown
@@ -349,23 +358,32 @@ def load_skip_keys(path: Path) -> set[tuple[str, str, str]]:
 # Entry point
 # ─────────────────────────────────────────────────────────────────────────────
 
+
 def _build_parser() -> argparse.ArgumentParser:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--arm", required=True,
-                    choices=["claude-baseline", "calibra-on-claude"])
+    ap.add_argument("--arm", required=True, choices=["claude-baseline", "calibra-on-claude"])
     ap.add_argument("--output", required=True, type=Path)
-    ap.add_argument("--append", action="store_true",
-                    help="Don't overwrite existing arms in --output")
-    ap.add_argument("--resume", action="store_true",
-                    help="Skip questions already present in --output")
-    ap.add_argument("--dataset", type=Path, default=None,
-                    help="Path to a LoCoMo JSON file (overrides default discovery)")
-    ap.add_argument("--synthetic", action="store_true",
-                    help="Use the built-in 3-conv synthetic mini-dataset")
-    ap.add_argument("--limit", type=int, default=None,
-                    help="Limit to first N conversations (for smoke runs)")
-    ap.add_argument("--concurrency", type=int, default=10,
-                    help="Max concurrent claude -p calls (default 10)")
+    ap.add_argument(
+        "--append", action="store_true", help="Don't overwrite existing arms in --output"
+    )
+    ap.add_argument(
+        "--resume", action="store_true", help="Skip questions already present in --output"
+    )
+    ap.add_argument(
+        "--dataset",
+        type=Path,
+        default=None,
+        help="Path to a LoCoMo JSON file (overrides default discovery)",
+    )
+    ap.add_argument(
+        "--synthetic", action="store_true", help="Use the built-in 3-conv synthetic mini-dataset"
+    )
+    ap.add_argument(
+        "--limit", type=int, default=None, help="Limit to first N conversations (for smoke runs)"
+    )
+    ap.add_argument(
+        "--concurrency", type=int, default=10, help="Max concurrent claude -p calls (default 10)"
+    )
     ap.add_argument(
         "--max_drain_per_conv",
         type=int,
@@ -379,10 +397,7 @@ def _build_parser() -> argparse.ArgumentParser:
         "--drain-cap",
         type=int,
         default=MAX_DRAIN_PER_CONV,
-        help=(
-            "Max user turns to extract per conversation. "
-            "Default is unlimited (None)."
-        ),
+        help=("Max user turns to extract per conversation. Default is unlimited (None)."),
     )
     ap.add_argument(
         "--full-drain",
@@ -426,13 +441,13 @@ async def _main_async(args: argparse.Namespace) -> int:
     claude = ClaudeCodeAdapter()
     semaphore = asyncio.Semaphore(args.concurrency)
 
-    llm_judge: Optional[LLMJudgeScorer] = None
+    llm_judge: LLMJudgeScorer | None = None
     if not args.no_llm_judge:
         judge_adapt = ClaudeCodeAdapter(model_flag=args.judge_model)
         llm_judge = LLMJudgeScorer(judge_adapt)
 
     if args.full_drain:
-        max_drain: Optional[int] = None
+        max_drain: int | None = None
     elif args.drain_cap is not None:
         max_drain = args.drain_cap
     elif args.max_drain_per_conv is not None:
@@ -451,22 +466,26 @@ async def _main_async(args: argparse.Namespace) -> int:
     brain_stats = None
     if args.arm == "claude-baseline":
         answers = await _run_baseline_arm(
-            convs, claude, semaphore, skip,
+            convs,
+            claude,
+            semaphore,
+            skip,
             on_question=lambda r: print(
                 f"  [{r.conversation_id}] {r.question_id} "
-                f"f1={r.f1:.2f} cat={r.category}"
-                + (f" ERR={r.error[:40]}" if r.error else ""),
+                f"f1={r.f1:.2f} cat={r.category}" + (f" ERR={r.error[:40]}" if r.error else ""),
                 flush=True,
             ),
             llm_judge=llm_judge,
         )
     else:
         answers, brain_stats = await _run_calibra_arm(
-            convs, claude, semaphore, skip,
+            convs,
+            claude,
+            semaphore,
+            skip,
             on_question=lambda r: print(
                 f"  [{r.conversation_id}] {r.question_id} "
-                f"f1={r.f1:.2f} cat={r.category}"
-                + (f" ERR={r.error[:40]}" if r.error else ""),
+                f"f1={r.f1:.2f} cat={r.category}" + (f" ERR={r.error[:40]}" if r.error else ""),
                 flush=True,
             ),
             max_drain_per_conv=max_drain,
@@ -477,18 +496,26 @@ async def _main_async(args: argparse.Namespace) -> int:
 
     wall_s = time.monotonic() - t0_wall
     summary = write_results(
-        args.output, args.arm, answers,
-        append=args.append, brain_stats=brain_stats,
+        args.output,
+        args.arm,
+        answers,
+        append=args.append,
+        brain_stats=brain_stats,
     )
-    print(json.dumps({
-        "arm": args.arm,
-        "n_total": summary["n_total"],
-        "n_errored": summary["n_errored"],
-        "aggregate": summary["aggregate"],
-        "per_category": summary.get("per_category", {}),
-        "latency": summary.get("latency", {}),
-        "wall_minutes": round(wall_s / 60, 1),
-    }, indent=2))
+    print(
+        json.dumps(
+            {
+                "arm": args.arm,
+                "n_total": summary["n_total"],
+                "n_errored": summary["n_errored"],
+                "aggregate": summary["aggregate"],
+                "per_category": summary.get("per_category", {}),
+                "latency": summary.get("latency", {}),
+                "wall_minutes": round(wall_s / 60, 1),
+            },
+            indent=2,
+        )
+    )
     return 0
 
 
@@ -502,7 +529,7 @@ class _AsyncClaudeShim:
         if hasattr(self._inner, "ask_async"):
             return await self._inner.ask_async(prompt, semaphore)
         async with semaphore:
-            ask = getattr(self._inner, "ask")
+            ask = self._inner.ask
             return ask(prompt)
 
 
@@ -510,12 +537,12 @@ def run_arm(
     arm: str,
     conversations: list[LocomoConversation],
     claude: object,
-    skip: Optional[set] = None,
+    skip: set | None = None,
     *,
-    max_drain_per_conv: Optional[int] = MAX_DRAIN_PER_CONV,
+    max_drain_per_conv: int | None = MAX_DRAIN_PER_CONV,
     recall_limit: int = 15,
     equalized_context: bool = False,
-    llm_judge: Optional[LLMJudgeScorer] = None,
+    llm_judge: LLMJudgeScorer | None = None,
 ) -> list[RecordedAnswer]:
     """Synchronous wrapper for unit tests (Phase 6.x harness)."""
     skip = skip or set()
@@ -525,11 +552,19 @@ def run_arm(
     async def _go() -> list[RecordedAnswer]:
         if arm == "claude-baseline":
             return await _run_baseline_arm(
-                conversations, shim, sem, skip, on_question=None,
+                conversations,
+                shim,
+                sem,
+                skip,
+                on_question=None,
                 llm_judge=llm_judge,
             )
         out, _ = await _run_calibra_arm(
-            conversations, shim, sem, skip, on_question=None,
+            conversations,
+            shim,
+            sem,
+            skip,
+            on_question=None,
             max_drain_per_conv=max_drain_per_conv,
             recall_limit=recall_limit,
             equalized_context=equalized_context,
@@ -540,7 +575,7 @@ def run_arm(
     return asyncio.run(_go())
 
 
-def main(argv: Optional[list[str]] = None) -> int:
+def main(argv: list[str] | None = None) -> int:
     ap = _build_parser()
     args = ap.parse_args(argv)
     return asyncio.run(_main_async(args))

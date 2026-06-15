@@ -4,19 +4,19 @@ from __future__ import annotations
 
 from brain.replay import TrainingCandidate
 from brain.teachers import (
+    DatasetBuilder,
     TeacherCouncil,
     TeacherModel,
     TeacherResponse,
     TeacherTask,
     compute_consensus,
-    DatasetBuilder,
 )
+from brain.teachers.dataset_example import DatasetExample
 from brain.teachers.filters import (
     reject_if_contains_poison,
     reject_if_low_confidence,
     reject_if_not_json_when_required,
 )
-from brain.teachers.dataset_example import DatasetExample
 
 
 def test_teacher_model_validates_inputs():

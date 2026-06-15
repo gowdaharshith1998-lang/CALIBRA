@@ -4,11 +4,10 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.graph_memory import InMemoryGraphMemory
 from brain.reality.freshness import is_expired
-
 
 _SEVERITIES = ("stable", "watch", "unstable", "critical")
 
@@ -39,9 +38,7 @@ def _severity(value: float) -> str:
 
 def compute_contradiction_pressure(graph: InMemoryGraphMemory) -> HomeostasisSignal:
     edges = graph.all_edges()
-    contested = [
-        edge for edge in edges if edge.edge_type in {"contradicts", "alternative_to"}
-    ]
+    contested = [edge for edge in edges if edge.edge_type in {"contradicts", "alternative_to"}]
     value = len(contested) / max(1, len(edges))
     return HomeostasisSignal(
         name="contradiction_pressure",
@@ -65,7 +62,7 @@ def compute_low_trust_ratio(graph: InMemoryGraphMemory) -> HomeostasisSignal:
 
 def compute_memory_metabolism(graph: InMemoryGraphMemory) -> HomeostasisSignal:
     nodes = graph.all_nodes()
-    now = datetime.now(timezone.utc)
+    now = datetime.now(UTC)
     stale_or_quarantined = []
     for node in nodes:
         immune_state = node.metadata.get("immune_state")
@@ -104,7 +101,7 @@ def _is_node_stale(observed_at: datetime, freshness: str, *, now: datetime) -> b
     match = re.fullmatch(r"P(\d+)D", freshness)
     if match:
         if observed_at.tzinfo is None:
-            observed_at = observed_at.replace(tzinfo=timezone.utc)
+            observed_at = observed_at.replace(tzinfo=UTC)
         return (now - observed_at).days > int(match.group(1))
     return False
 

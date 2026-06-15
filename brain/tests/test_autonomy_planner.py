@@ -15,9 +15,7 @@ def test_research_goal_creates_read_only_research_intents():
 def test_memory_goal_creates_ingest_text_intent():
     mission = MissionPlanner().plan("remember this useful memory")
 
-    assert [action.intent.action_type for action in mission.planned_actions] == [
-        "ingest_text"
-    ]
+    assert [action.intent.action_type for action in mission.planned_actions] == ["ingest_text"]
 
 
 def test_debug_goal_creates_context_and_skill_planning_intents():
@@ -40,9 +38,7 @@ def test_train_goal_creates_critical_blocked_intent():
 def test_goal_stack_supports_add_status_and_children():
     stack = GoalStack()
     root = stack.add(Goal(id="goal-1", title="Root", description="root"))
-    child = stack.add(
-        Goal(id="goal-2", title="Child", description="child", parent_id=root.id)
-    )
+    child = stack.add(Goal(id="goal-2", title="Child", description="child", parent_id=root.id))
 
     assert stack.get(root.id) == root
     assert stack.children(root.id) == [child]

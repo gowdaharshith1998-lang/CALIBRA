@@ -6,7 +6,7 @@ OpenCategoricalBelief.
 
 import pytest
 
-from brain.core.belief import Belief, DECAY_MIN, DECAY_MAX
+from brain.core.belief import DECAY_MAX, DECAY_MIN, Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
 

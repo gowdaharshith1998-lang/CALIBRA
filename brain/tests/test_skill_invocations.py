@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import sqlite3
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -23,7 +23,7 @@ def test_recorder_creates_table_on_first_use(tmp_path: Path) -> None:
     recorder.record(
         InvocationRecord(
             skill_id="memory-quality-check",
-            invoked_at_utc=datetime.now(timezone.utc).isoformat(),
+            invoked_at_utc=datetime.now(UTC).isoformat(),
             duration_ms=12,
             outcome="success",
         )
@@ -61,9 +61,7 @@ def test_recorder_captures_error_with_error_type(tmp_path: Path) -> None:
 
     conn = sqlite3.connect(str(db))
     try:
-        row = conn.execute(
-            "SELECT outcome, error_type FROM skill_invocations"
-        ).fetchone()
+        row = conn.execute("SELECT outcome, error_type FROM skill_invocations").fetchone()
     finally:
         conn.close()
     assert row == ("error", "ValueError")
@@ -94,7 +92,7 @@ def test_fetch_metrics_returns_empty_when_db_missing(tmp_path: Path) -> None:
 def test_metrics_endpoint_shape_with_seeded_data(tmp_path: Path) -> None:
     db = tmp_path / "calibra.sqlite"
     recorder = SkillInvocationRecorder(db_path=db)
-    now = datetime.now(timezone.utc).isoformat()
+    now = datetime.now(UTC).isoformat()
     recorder.record(
         InvocationRecord(
             skill_id="memory-quality-check",

@@ -10,8 +10,8 @@ Reference:
   (Beta–Bernoulli conjugacy; posterior mean as a smoothed success-rate.)
 """
 
-from .online_beta import BetaPosterior, update, update_many
 from .feedback import record_outcome
+from .online_beta import BetaPosterior, update, update_many
 
 __all__ = [
     "BetaPosterior",
@@ -19,4 +19,3 @@ __all__ = [
     "update",
     "update_many",
 ]
-

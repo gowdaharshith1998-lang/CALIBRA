@@ -14,8 +14,8 @@ processing (Phase 6.1 wires the actual LLM caller).
 """
 
 from brain.mcp.config import CalibraConfig, default_config
-from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.tools import CalibraTools
 
 __all__ = [

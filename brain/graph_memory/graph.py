@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import re
 from collections import defaultdict
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .edge import GraphEdge
 from .node import GraphNode
@@ -24,7 +24,7 @@ class InMemoryGraphMemory:
         self._in_edges: dict[str, list[str]] = defaultdict(list)
 
     def add_node(self, node: GraphNode) -> GraphNode:
-        node.updated_at = node.updated_at or datetime.now(timezone.utc)
+        node.updated_at = node.updated_at or datetime.now(UTC)
         self._nodes[node.id] = node
         return node
 

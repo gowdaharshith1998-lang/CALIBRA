@@ -41,7 +41,9 @@ def run(args: list[str] | None = None) -> int:
 
     if parsed.command == "status":
         status = runtime.status()
-        print(f"nodes={status.node_count} edges={status.edge_count} beliefs={status.belief_count} evidence={status.evidence_count}")
+        print(
+            f"nodes={status.node_count} edges={status.edge_count} beliefs={status.belief_count} evidence={status.evidence_count}"
+        )
         return 0
 
     if parsed.command == "remember":

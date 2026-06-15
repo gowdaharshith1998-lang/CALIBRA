@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from .hf_provider import HuggingFaceProvider
-from .ollama_provider import OllamaProvider
 from .llama_cpp_provider import LlamaCppProvider
-
+from .ollama_provider import OllamaProvider
 
 _PROVIDER_FACTORIES: dict[str, Callable[[], object]] = {
     "hf": HuggingFaceProvider,

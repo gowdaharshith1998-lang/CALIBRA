@@ -12,21 +12,21 @@ Tools registered include observe, observe_text, observe_global, query, recall,
 status, list_beliefs, consolidate, forget, feedback, recall_agent, drain_queue,
 working memory / episodic / sleep / associative / curiosity MCP tools as wired.
 """
+
 import atexit
 import json
 import os
-from typing import Any, Optional
+from typing import Any
 
 from brain.extraction.base import Extractor
 from brain.extraction.llm_adapters import ClaudeCodeExtractor
-from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import default_config, max_drain_concurrency
-from brain.mcp.persistence import BrainStore
 from brain.mcp.extraction_queue import BackgroundDrainer, ExtractionQueue
+from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools, make_default_tools
 
 
-def _build_llm_extractor() -> Optional[Extractor]:
+def _build_llm_extractor() -> Extractor | None:
     """Phase 5.1b: pick the LLM extractor based on CALIBRA_EXTRACTOR.
 
     - "claude_code" (default) → ClaudeCodeExtractor (subprocess `claude -p`)
@@ -62,7 +62,7 @@ def build_server():
 
     # Phase 5.1b: wire the real LLM extractor + start background drainer.
     # Tests can disable with CALIBRA_DRAIN_DISABLED=1.
-    drainer: Optional[BackgroundDrainer] = None
+    drainer: BackgroundDrainer | None = None
     if os.environ.get("CALIBRA_DRAIN_DISABLED") != "1":
         extractor = _build_llm_extractor()
         if extractor is not None:
@@ -103,7 +103,7 @@ def build_server():
         return _json(tools.observe_global(hint, value))
 
     @app.tool()
-    def query(belief_name: str, value: Optional[Any] = None) -> str:
+    def query(belief_name: str, value: Any | None = None) -> str:
         """Calibrated query — returns CalibrationResult-shaped dict."""
         return _json(tools.query(belief_name, value))
 
@@ -152,7 +152,7 @@ def build_server():
         return _json(tools.recall_agent(task_description, limit))
 
     @app.tool()
-    def drain_queue(max_items: Optional[int] = None) -> str:
+    def drain_queue(max_items: int | None = None) -> str:
         """Synchronously drain pending queue items (Phase 5.1b on-demand)."""
         n = tools.drain_queue(max_items=max_items)
         return _json({"ok": True, "drained": int(n)})

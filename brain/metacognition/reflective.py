@@ -1,13 +1,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Optional, Union
 
 from brain.core.calibration import CalibrationResult, calibrated_query
 from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.network import BeliefNetwork
 from brain.core.open_categorical import OpenCategoricalBelief
-from brain.curiosity.interference_reasoner import InterferenceReasoningResult, detect_contention, interference_reason
+from brain.curiosity.interference_reasoner import (
+    InterferenceReasoningResult,
+    detect_contention,
+    interference_reason,
+)
 from brain.metacognition.meta_query import MetaCalibrationResult, meta_query
 
 
@@ -15,7 +18,7 @@ from brain.metacognition.meta_query import MetaCalibrationResult, meta_query
 class ReflectiveResult:
     base: CalibrationResult
     meta: MetaCalibrationResult
-    interference: Optional[InterferenceReasoningResult]
+    interference: InterferenceReasoningResult | None
     reflective_confidence: float
     reflective_state: str
     reasoning: str
@@ -32,17 +35,17 @@ def _reflective_state_from(meta_state: str, reflective_confidence: float) -> str
 
 
 def reflective_query(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     belief_id: str,
     *,
     time_s: float,
     context: str,
-    value: Optional[object] = None,
+    value: object | None = None,
 ) -> ReflectiveResult:
     base = calibrated_query(network, belief_id, value)
     meta = meta_query(network, belief_id, value=value)
 
-    interference: Optional[InterferenceReasoningResult] = None
+    interference: InterferenceReasoningResult | None = None
     reflective_confidence = float(meta.meta_confidence)
 
     # Resolve underlying belief for interference fan-out (OpenCategorical contention).

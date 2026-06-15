@@ -26,4 +26,3 @@ def _ensure_repo_root_on_syspath() -> None:
 
 
 _ensure_repo_root_on_syspath()
-

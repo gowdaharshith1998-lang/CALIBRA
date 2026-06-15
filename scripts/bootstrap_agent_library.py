@@ -9,6 +9,7 @@ existing beliefs by similarity).
 """
 
 from __future__ import annotations
+
 import argparse
 import sys
 from pathlib import Path
@@ -18,17 +19,18 @@ _REPO_ROOT = Path(__file__).resolve().parent.parent
 if str(_REPO_ROOT) not in sys.path:
     sys.path.insert(0, str(_REPO_ROOT))
 
-from brain.mcp.config import default_config
-from brain.mcp.persistence import BrainStore
-from brain.mcp.extraction_queue import ExtractionQueue
-from brain.mcp.tools import make_default_tools
 from brain.mcp.agent_library import ingest_agent_library
+from brain.mcp.config import default_config
+from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore
+from brain.mcp.tools import make_default_tools
 
 
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument(
-        "--agents-root", type=Path,
+        "--agents-root",
+        type=Path,
         default=_REPO_ROOT / ".claude" / "agents",
         help="Root directory containing agent .md files",
     )

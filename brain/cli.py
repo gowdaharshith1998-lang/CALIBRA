@@ -3,10 +3,10 @@
 from __future__ import annotations
 
 import argparse
+import webbrowser
 from argparse import Namespace
 from pathlib import Path
 from threading import Timer
-import webbrowser
 
 import uvicorn
 
@@ -19,8 +19,14 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     parser = argparse.ArgumentParser(prog="calibra")
     parser.add_argument("--host", default="127.0.0.1", help="Host interface for the local API")
     parser.add_argument("--port", type=int, default=7000, help="Preferred local API port")
-    parser.add_argument("--no-browser", action="store_true", help="Do not open a browser after startup")
-    parser.add_argument("--log-level", default="info", choices=("critical", "error", "warning", "info", "debug", "trace"))
+    parser.add_argument(
+        "--no-browser", action="store_true", help="Do not open a browser after startup"
+    )
+    parser.add_argument(
+        "--log-level",
+        default="info",
+        choices=("critical", "error", "warning", "info", "debug", "trace"),
+    )
     parser.add_argument(
         "--memory-limit-mb",
         type=int,
@@ -35,7 +41,9 @@ def parse_args(argv: list[str] | None = None) -> Namespace:
     )
     parser.add_argument("--root", type=Path, default=None, help=argparse.SUPPRESS)
     parser.add_argument("--model-cache-path", type=Path, default=None, help=argparse.SUPPRESS)
-    parser.add_argument("--no-heartbeat", action="store_true", help="Disable live memory graph heartbeat")
+    parser.add_argument(
+        "--no-heartbeat", action="store_true", help="Disable live memory graph heartbeat"
+    )
     parser.add_argument("--chat", action="store_true", help=argparse.SUPPRESS)
     return parser.parse_args(argv)
 
@@ -119,7 +127,9 @@ def run_chat_loop() -> int:
             return 0
 
         if user == "/help":
-            print("calibra> I can chat through SmolLM2, remember facts, show graph status, and show context packets.")
+            print(
+                "calibra> I can chat through SmolLM2, remember facts, show graph status, and show context packets."
+            )
             print("calibra> Try: /remember Calibra uses SmolLM2 locally with graph memory.")
             print("calibra> Then: what does Calibra use locally?")
             continue
@@ -150,14 +160,18 @@ def run_chat_loop() -> int:
             continue
 
         if user.lower() in {"hi", "hello", "hey"}:
-            print("calibra> hi - I am Calibra running with SmolLM2 and graph memory. Use /remember to teach me facts.")
+            print(
+                "calibra> hi - I am Calibra running with SmolLM2 and graph memory. Use /remember to teach me facts."
+            )
             continue
 
         response = brain.ask(user)
         answer = getattr(response, "answer", str(response)).strip()
 
         if answer.startswith("CALIBRA CONTEXT PACKET"):
-            print("calibra> I do not have enough stored graph memory to answer that yet. Use /remember to add facts.")
+            print(
+                "calibra> I do not have enough stored graph memory to answer that yet. Use /remember to add facts."
+            )
         else:
             print("calibra>", answer)
 

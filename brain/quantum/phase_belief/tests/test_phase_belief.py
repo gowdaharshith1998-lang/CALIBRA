@@ -14,12 +14,12 @@ import math
 import pytest
 
 from brain.quantum.phase_belief.belief import PhaseEncodedBelief, wrap_phase
-from brain.quantum.phase_belief.phase_derivation import derive_phase
 from brain.quantum.phase_belief.interference import (
     InterferenceMode,
     classify_interference,
     combine_amplitudes,
 )
+from brain.quantum.phase_belief.phase_derivation import derive_phase
 
 
 def test_wrap_phase_bounded_in_minus_pi_pi():
@@ -43,7 +43,9 @@ def test_phase_encoded_belief_arg_matches_phase():
 def test_phase_encoded_belief_rejects_incorrect_cached_magnitude():
     amp = complex(0.3, 0.4)  # |amp| = 0.5
     with pytest.raises(ValueError):
-        PhaseEncodedBelief(amplitude=amp, magnitude=0.51, phase=wrap_phase(math.atan2(amp.imag, amp.real)))
+        PhaseEncodedBelief(
+            amplitude=amp, magnitude=0.51, phase=wrap_phase(math.atan2(amp.imag, amp.real))
+        )
 
 
 def test_phase_encoded_belief_rejects_incorrect_cached_phase():
@@ -73,10 +75,14 @@ def test_derive_phase_output_is_bounded():
 def test_constructive_interference_same_phase_adds_amplitudes():
     a = PhaseEncodedBelief.from_polar(0.4, 0.3).amplitude
     b = PhaseEncodedBelief.from_polar(0.6, 0.3).amplitude
-    mode, dphi = classify_interference(a, b, constructive_width=1e-9, destructive_width=0.2, orthogonal_width=0.2)
+    mode, dphi = classify_interference(
+        a, b, constructive_width=1e-9, destructive_width=0.2, orthogonal_width=0.2
+    )
     assert mode == InterferenceMode.constructive
     assert abs(dphi) <= 1e-9
-    res = combine_amplitudes(a, b, constructive_width=1e-9, destructive_width=0.2, orthogonal_width=0.2)
+    res = combine_amplitudes(
+        a, b, constructive_width=1e-9, destructive_width=0.2, orthogonal_width=0.2
+    )
     assert res.keep_both is False
     assert res.combined_amplitude is not None
     assert math.isclose(abs(res.combined_amplitude), 1.0, rel_tol=1e-12, abs_tol=1e-12)
@@ -85,7 +91,9 @@ def test_constructive_interference_same_phase_adds_amplitudes():
 def test_destructive_interference_pi_out_of_phase_hedges_sum():
     a = PhaseEncodedBelief.from_polar(0.8, 0.1).amplitude
     b = PhaseEncodedBelief.from_polar(0.8, 0.1 + math.pi).amplitude
-    mode, _ = classify_interference(a, b, constructive_width=0.2, destructive_width=1e-9, orthogonal_width=0.2)
+    mode, _ = classify_interference(
+        a, b, constructive_width=0.2, destructive_width=1e-9, orthogonal_width=0.2
+    )
     assert mode == InterferenceMode.destructive
     res = combine_amplitudes(a, b, destructive_width=1e-9, destructive_hedge=0.5)
     assert res.mode == InterferenceMode.destructive
@@ -108,7 +116,9 @@ def test_destructive_interference_unequal_magnitudes_is_dampened():
 def test_orthogonal_interference_near_pi_over_two_keeps_both():
     a = PhaseEncodedBelief.from_polar(0.5, 0.0).amplitude
     b = PhaseEncodedBelief.from_polar(0.5, math.pi / 2.0).amplitude
-    mode, _ = classify_interference(a, b, orthogonal_width=1e-9, constructive_width=0.2, destructive_width=0.2)
+    mode, _ = classify_interference(
+        a, b, orthogonal_width=1e-9, constructive_width=0.2, destructive_width=0.2
+    )
     assert mode == InterferenceMode.orthogonal
     res = combine_amplitudes(a, b, orthogonal_width=1e-9)
     assert res.mode == InterferenceMode.orthogonal
@@ -119,6 +129,7 @@ def test_orthogonal_interference_near_pi_over_two_keeps_both():
 def test_numeric_stability_small_phase_noise_still_constructive():
     a = PhaseEncodedBelief.from_polar(0.3, 1.234).amplitude
     b = PhaseEncodedBelief.from_polar(0.3, 1.234 + 1e-10).amplitude
-    mode, _ = classify_interference(a, b, constructive_width=1e-6, destructive_width=0.2, orthogonal_width=0.2)
+    mode, _ = classify_interference(
+        a, b, constructive_width=1e-6, destructive_width=0.2, orthogonal_width=0.2
+    )
     assert mode == InterferenceMode.constructive
-

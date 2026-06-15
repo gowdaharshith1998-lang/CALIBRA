@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from .skill import Skill
 
@@ -20,7 +20,7 @@ class ReliabilityTracker:
             {
                 "success": bool(success),
                 "evidence": evidence,
-                "recorded_at": datetime.now(timezone.utc).isoformat(),
+                "recorded_at": datetime.now(UTC).isoformat(),
             }
         )
         skill.metadata["outcomes"] = outcomes

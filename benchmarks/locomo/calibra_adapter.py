@@ -6,16 +6,17 @@ roundtrip per turn. The MCP server is still the production deployment.
 """
 
 from __future__ import annotations
+
 import os
 import time
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Optional, Any
+from typing import Any
 
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig, max_drain_concurrency
-from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore
 from brain.mcp.tools import CalibraTools
 
 
@@ -24,9 +25,10 @@ class CalibraAdapter:
     """Per-conversation Calibra wrapper. reset() yields a fresh project brain
     at a unique tmpdir, leaving the global brain shared across conversations.
     """
+
     cfg: CalibraConfig
     tools: CalibraTools
-    _drainer: Optional[Any] = field(default=None, repr=False)
+    _drainer: Any | None = field(default=None, repr=False)
     _n_extractions: int = field(default=0, repr=False)
 
     @classmethod
@@ -35,26 +37,32 @@ class CalibraAdapter:
         tmp_dir: Path,
         *,
         llm_extractor=None,
-    ) -> "CalibraAdapter":
+    ) -> CalibraAdapter:
         cfg = CalibraConfig(
             global_dir=tmp_dir / "global",
             project_dir=tmp_dir / "proj",
-            autosave_observations=999, autosave_seconds=999.0,
+            autosave_observations=999,
+            autosave_seconds=999.0,
             load_error_log=tmp_dir / "errs.log",
         )
         store = BrainStore(cfg)
         queue = ExtractionQueue(cfg.queue_path)
         tools = CalibraTools(
-            store=store, queue=queue, regex_extractor=RegexExtractor(),
+            store=store,
+            queue=queue,
+            regex_extractor=RegexExtractor(),
             llm_extractor=llm_extractor,
         )
         drainer = None
         drain_disabled = os.environ.get("CALIBRA_DRAIN_DISABLED") == "1"
         if llm_extractor is not None and not drain_disabled:
             from brain.mcp.extraction_queue import BackgroundDrainer
+
             drainer = BackgroundDrainer(
-                queue, tools, llm_extractor,
-                poll_interval=999.0,   # don't auto-poll; we call drain_now() explicitly
+                queue,
+                tools,
+                llm_extractor,
+                poll_interval=999.0,  # don't auto-poll; we call drain_now() explicitly
                 max_concurrent=max_drain_concurrency(default=5),
                 governance_enabled=True,
                 consolidate_interval_hours=0,  # disable during benchmark
@@ -71,7 +79,7 @@ class CalibraAdapter:
     def drain_and_wait(
         self,
         max_wait_s: float = 1200.0,
-        max_items: Optional[int] = None,
+        max_items: int | None = None,
     ) -> int:
         """Drain the extraction queue synchronously. Returns n items processed.
 

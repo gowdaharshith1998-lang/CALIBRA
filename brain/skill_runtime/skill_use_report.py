@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class SkillUseReport:
         object.__setattr__(self, "context_tokens_estimate", context_tokens_estimate)
         object.__setattr__(self, "answer", answer)
         object.__setattr__(self, "verifier_result", verifier_result)
-        ts = datetime.now(timezone.utc) if generated_at is None else generated_at
+        ts = datetime.now(UTC) if generated_at is None else generated_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", ts)

@@ -35,4 +35,3 @@ def mark_active_environment(manifest: LocalModelManifest) -> dict[str, str | boo
         "local": bool(manifest.local_path and Path(manifest.local_path).exists()),
         "pid": str(os.getpid()),
     }
-

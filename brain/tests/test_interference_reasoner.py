@@ -9,8 +9,8 @@ from brain.curiosity.interference_reasoner import (
     interference_reason,
     modulated_eig,
 )
-from brain.quantum.phase_belief.interference import InterferenceMode
 from brain.quantum.phase_belief.belief import PhaseEncodedBelief
+from brain.quantum.phase_belief.interference import InterferenceMode
 
 
 def _belief_with_counts(name: str, counts: dict[str, float]) -> OpenCategoricalBelief:
@@ -56,7 +56,9 @@ def test_interference_reason_returns_none_on_no_contention():
 
 def test_default_modulation_is_no_modulation(monkeypatch):
     b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
 
     r_default = interference_reason(b, time_s=1.0, context="ctx")
     r_nomod = interference_reason(b, time_s=1.0, context="ctx", modulation="no_modulation")
@@ -114,7 +116,9 @@ def test_weighted_eig_higher_under_constructive(monkeypatch):
     b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
 
     # Constructive.
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
     r1 = interference_reason(b, time_s=1.0, context="ctx", modulation="real_interference")
     assert r1 is not None
 
@@ -153,7 +157,9 @@ def test_weighted_eig_lower_under_destructive(monkeypatch):
 
 def test_recommended_question_uses_top_hypothesis_label(monkeypatch):
     b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
     r = interference_reason(b, time_s=1.0, context="ctx", modulation="real_interference")
     assert r is not None
     assert "'job'" in r.recommended_question
@@ -175,7 +181,9 @@ def test_phase_derivation_called_deterministically(monkeypatch):
 
 def test_returns_hypothesis_per_contender(monkeypatch):
     b = _belief_with_counts("job", {"a": 5, "b": 4, "c": 1})
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
     r = interference_reason(b, time_s=1.0, context="ctx", modulation="real_interference")
     assert r is not None
     assert len(r.hypotheses) == 2
@@ -217,9 +225,11 @@ def test_modulated_eig_random_mode_is_stochastic_around_expected_range():
         eig=1.0,
     )
 
-    values = [modulated_eig(h_a, h_b, "q", base_eig=2.0, modulation="random_factor")[0] for _ in range(8)]
+    values = [
+        modulated_eig(h_a, h_b, "q", base_eig=2.0, modulation="random_factor")[0] for _ in range(8)
+    ]
     assert all(0.5 <= (v / 2.0) <= 1.5 for v in values)
-    assert len(set(round(v, 12) for v in values)) >= 2
+    assert len({round(v, 12) for v in values}) >= 2
 
 
 def test_modulated_eig_no_modulation_keeps_value():

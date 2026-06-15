@@ -9,9 +9,8 @@ import pytest
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.network import BeliefNetwork
 from brain.core.hierarchy import HierarchicalNetwork
-
+from brain.core.network import BeliefNetwork
 
 # ============================================================
 # Fixture helpers

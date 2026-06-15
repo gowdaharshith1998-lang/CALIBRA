@@ -2,9 +2,9 @@
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass
 from functools import lru_cache
-import random
 
 import numpy as np
 
@@ -147,7 +147,9 @@ def evaluate(
         ]
     )
     rng = random.Random(seed_material)
-    samples = [generate_sample(f"{query}|{answer}|{rng.random()}", temperature=0.7) for _ in range(n)]
+    samples = [
+        generate_sample(f"{query}|{answer}|{rng.random()}", temperature=0.7) for _ in range(n)
+    ]
     mean_similarity, _ = _pairwise_scores(samples)
     score = max(0.0, min(1.0, 1.0 - mean_similarity))
     return HallucinationResult(

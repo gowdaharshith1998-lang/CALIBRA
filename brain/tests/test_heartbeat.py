@@ -11,9 +11,15 @@ from brain.heartbeat.runtime import Heartbeat
 
 def _graph() -> InMemoryGraphMemory:
     graph = InMemoryGraphMemory()
-    graph.add_node(GraphNode(id="n1", node_type="belief", text="Calibra has live memory", confidence=0.8))
-    graph.add_node(GraphNode(id="n2", node_type="evidence", text="WebSocket stream test", confidence=0.7))
-    graph.add_edge(GraphEdge(id="e1", source_id="n2", target_id="n1", edge_type="supports", weight=1.0))
+    graph.add_node(
+        GraphNode(id="n1", node_type="belief", text="Calibra has live memory", confidence=0.8)
+    )
+    graph.add_node(
+        GraphNode(id="n2", node_type="evidence", text="WebSocket stream test", confidence=0.7)
+    )
+    graph.add_edge(
+        GraphEdge(id="e1", source_id="n2", target_id="n1", edge_type="supports", weight=1.0)
+    )
     return graph
 
 

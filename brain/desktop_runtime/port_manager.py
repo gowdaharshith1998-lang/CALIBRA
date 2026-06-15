@@ -29,4 +29,3 @@ def pick_port(preferred: int, host: str = "127.0.0.1", max_tries: int = 20) -> i
             return candidate
         candidate += 1
     raise RuntimeError("unable to find an available local port")
-

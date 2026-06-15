@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -30,7 +30,7 @@ class SkillDistillationReport:
         object.__setattr__(self, "baseline_score", baseline_score)
         object.__setattr__(self, "skill_score", skill_score)
         object.__setattr__(self, "improvement", improvement)
-        timestamp = datetime.now(timezone.utc) if generated_at is None else generated_at
+        timestamp = datetime.now(UTC) if generated_at is None else generated_at
         if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
+            timestamp = timestamp.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", timestamp)

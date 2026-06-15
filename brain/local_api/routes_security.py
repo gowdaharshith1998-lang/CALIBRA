@@ -12,7 +12,6 @@ from .deps import runtime_dep
 from .schemas import SecurityScanRequest, SecurityScanResponse, SecurityStatusResponse
 from .state import LocalApiRuntime
 
-
 router = APIRouter(prefix="/security", tags=["security"])
 
 

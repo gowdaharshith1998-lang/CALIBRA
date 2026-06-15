@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -16,14 +16,16 @@ class ModelHubReport:
     generated_at_utc: str
 
     @classmethod
-    def build(cls, action: str, model_id: str, provider: str, status: str, message: str) -> "ModelHubReport":
+    def build(
+        cls, action: str, model_id: str, provider: str, status: str, message: str
+    ) -> ModelHubReport:
         return cls(
             action=action,
             model_id=model_id,
             provider=provider,
             status=status,
             message=message,
-            generated_at_utc=datetime.now(timezone.utc).isoformat(),
+            generated_at_utc=datetime.now(UTC).isoformat(),
         )
 
     def as_dict(self) -> dict:

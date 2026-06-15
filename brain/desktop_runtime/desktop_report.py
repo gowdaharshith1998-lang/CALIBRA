@@ -21,4 +21,3 @@ class DesktopRuntimeReport:
             "host": self.host,
             "running": self.running,
         }
-

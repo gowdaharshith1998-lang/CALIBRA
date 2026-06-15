@@ -13,15 +13,17 @@ the Gaussian distribution".
 """
 
 from __future__ import annotations
+
 import math
+
 import pytest
 
-from brain.core.belief import Belief, EPSILON
-
+from brain.core.belief import EPSILON, Belief
 
 # ============================================================
 # Backward compatibility: existing Belief still works
 # ============================================================
+
 
 def test_existing_belief_without_niw_params_uses_simple_update():
     """A Belief constructed without kappa/nu/sigma_sq should behave exactly
@@ -59,6 +61,7 @@ def test_existing_belief_field_defaults_unchanged():
 # NIG basic activation
 # ============================================================
 
+
 def test_niw_activates_when_all_three_params_set():
     b = Belief(name="x", mu=0.0, kappa=1.0, nu=3.0, sigma_sq=1.0)
     assert b._is_niw()
@@ -83,6 +86,7 @@ def test_niw_does_not_activate_when_kappa_or_nu_zero():
 # ============================================================
 # Layer 1: Hardcoded expected values from paper derivation
 # ============================================================
+
 
 def test_niw_single_observation_known_inputs():
     """Reference derivation:
@@ -141,6 +145,7 @@ def test_niw_two_sequential_observations():
 # ============================================================
 # Layer 2: Algebraic property checks
 # ============================================================
+
 
 def test_niw_kappa_increases_by_one_per_observation():
     """Property: each update adds exactly 1 to kappa (one pseudo-observation)."""
@@ -215,6 +220,7 @@ def test_niw_tau_consistent_with_sigma_sq():
 # NIG plays nicely with the rest of the system
 # ============================================================
 
+
 def test_niw_belief_predict_returns_sane_values():
     """predict() should still work for NIG beliefs. Returns (mu, sigma)."""
     b = Belief(name="x", mu=5.0, kappa=10.0, nu=10.0, sigma_sq=4.0)
@@ -247,6 +253,7 @@ def test_niw_belief_confidence_grows_with_observations():
 # ============================================================
 # Backward compat for serialization (key concern from design)
 # ============================================================
+
 
 def test_old_serialized_belief_loads_without_niw_fields():
     """An old serialized Belief (no NIG fields) should round-trip cleanly.

@@ -118,4 +118,3 @@ def test_runner_concurrent_dispatch():
     claude = FakeClaudeConcurrent(out="0.5")
     _ = run_arm("claude-baseline", _examples(40), claude, concurrency=5)
     assert claude.max_active <= 5
-

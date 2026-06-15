@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Mapping
 
 import numpy as np
 
@@ -40,11 +40,7 @@ def compute_amplitude(
     Magnitude follows the legacy weighted score; phase is set by temporal
     position (phase = ``2π * recency``).
     """
-    magnitude = (
-        0.35 * _to_float(relevance)
-        + 0.20 * _to_float(trust)
-        + 0.15 * _to_float(recency)
-    )
+    magnitude = 0.35 * _to_float(relevance) + 0.20 * _to_float(trust) + 0.15 * _to_float(recency)
     if magnitude < 0.0:
         magnitude = 0.0
     phase = float(_to_float(recency) % 1.0)

@@ -12,22 +12,23 @@ OpenCategorical merges arrive in 4b.2; sweep arrives in 4b.3.
 """
 
 from __future__ import annotations
+
 import math
+
 import pytest
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
-from brain.core.network import BeliefNetwork
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.bmr import (
-    propose_merge,
-    apply_merge,
-    MergeProposal,
     DEFAULT_F_EPSILON,
+    MergeProposal,
     _merge_nig,
+    apply_merge,
+    propose_merge,
 )
-
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.network import BeliefNetwork
+from brain.core.open_categorical import OpenCategoricalBelief
 
 # ============================================================
 # Helpers — build NIG beliefs we can verify by hand
@@ -127,9 +128,7 @@ def test_merge_log_likelihood_sum_is_additive():
     a = make_nig("a", [1.0, 2.0, 3.0])
     b = make_nig("b", [4.0, 5.0])
     merged = _merge_nig(a, b, merged_name="m")
-    assert merged.log_likelihood_sum == pytest.approx(
-        a.log_likelihood_sum + b.log_likelihood_sum
-    )
+    assert merged.log_likelihood_sum == pytest.approx(a.log_likelihood_sum + b.log_likelihood_sum)
 
 
 # ============================================================
@@ -140,16 +139,17 @@ def test_merge_log_likelihood_sum_is_additive():
 def test_propose_merge_two_redundant_beliefs_lowers_f():
     """Two beliefs sampling from the same underlying distribution should
     have a merge that lowers total F."""
-    net = make_network_with_nigs({
-        "user_age_v1": [30.0] * 20,
-        "user_age_v2": [30.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "user_age_v1": [30.0] * 20,
+            "user_age_v2": [30.0] * 20,
+        }
+    )
 
     proposal = propose_merge(net, "user_age_v1", "user_age_v2")
 
     assert proposal.delta_f < 0, (
-        f"Redundant beliefs should yield delta_f < 0, "
-        f"got {proposal.delta_f}"
+        f"Redundant beliefs should yield delta_f < 0, got {proposal.delta_f}"
     )
     assert proposal.accepted, proposal.reason
     assert proposal.belief_a == "user_age_v1"
@@ -163,10 +163,12 @@ def test_propose_merge_unrelated_beliefs_does_not_lower_f():
     """Two beliefs about clearly different things should NOT merge —
     delta_f should be >= 0 (or fall within epsilon noise, but must
     not be a clear improvement)."""
-    net = make_network_with_nigs({
-        "user_age": [30.0] * 30,
-        "user_height_cm": [175.0] * 30,
-    })
+    net = make_network_with_nigs(
+        {
+            "user_age": [30.0] * 30,
+            "user_height_cm": [175.0] * 30,
+        }
+    )
 
     proposal = propose_merge(net, "user_age", "user_height_cm")
 
@@ -174,18 +176,19 @@ def test_propose_merge_unrelated_beliefs_does_not_lower_f():
     # accuracy term suffers — F should rise OR stay flat (not be
     # an improvement).
     assert not proposal.accepted, (
-        f"Unrelated beliefs should NOT merge, but proposal says: "
-        f"{proposal.reason}"
+        f"Unrelated beliefs should NOT merge, but proposal says: {proposal.reason}"
     )
 
 
 def test_propose_merge_winner_has_higher_confidence():
     """The winner_name should be the higher-confidence belief."""
     # belief A: 5 observations (low confidence), belief B: 50 (high)
-    net = make_network_with_nigs({
-        "low_conf": [10.0] * 5,
-        "high_conf": [10.0] * 50,
-    })
+    net = make_network_with_nigs(
+        {
+            "low_conf": [10.0] * 5,
+            "high_conf": [10.0] * 50,
+        }
+    )
 
     proposal = propose_merge(net, "low_conf", "high_conf")
     assert proposal.winner_name == "high_conf"
@@ -194,10 +197,12 @@ def test_propose_merge_winner_has_higher_confidence():
 
 def test_propose_merge_tie_breaks_alphabetically():
     """When confidences tie, winner is alphabetically first."""
-    net = make_network_with_nigs({
-        "zebra": [5.0] * 20,
-        "apple": [5.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "zebra": [5.0] * 20,
+            "apple": [5.0] * 20,
+        }
+    )
     # Both have same n_updates and same data → identical confidence
     proposal = propose_merge(net, "zebra", "apple")
     assert proposal.winner_name == "apple"
@@ -229,9 +234,6 @@ def test_propose_merge_negative_epsilon_raises():
         propose_merge(net, "a", "b", epsilon=-0.5)
 
 
-
-
-
 # ============================================================
 # Group 4 — Epsilon threshold behavior
 # ============================================================
@@ -242,10 +244,12 @@ def test_marginal_f_decrease_rejected_under_default_epsilon():
     to prevent merge-thrashing."""
     # Two beliefs differing slightly in mu — merge will lower F a little
     # but not by a lot. The threshold rejects this.
-    net = make_network_with_nigs({
-        "a": [10.0] * 30,
-        "b": [10.05] * 30,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [10.0] * 30,
+            "b": [10.05] * 30,
+        }
+    )
 
     # First, see what the actual delta is
     proposal_loose = propose_merge(net, "a", "b", epsilon=0.0)
@@ -257,10 +261,12 @@ def test_marginal_f_decrease_rejected_under_default_epsilon():
 
 def test_zero_epsilon_accepts_any_strict_decrease():
     """With epsilon=0, any negative delta accepts."""
-    net = make_network_with_nigs({
-        "a": [30.0] * 20,
-        "b": [30.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [30.0] * 20,
+            "b": [30.0] * 20,
+        }
+    )
     proposal = propose_merge(net, "a", "b", epsilon=0.0)
     if proposal.delta_f < 0:
         assert proposal.accepted
@@ -272,10 +278,12 @@ def test_zero_epsilon_accepts_any_strict_decrease():
 
 
 def test_apply_accepted_merge_replaces_originals():
-    net = make_network_with_nigs({
-        "user_age_v1": [30.0] * 20,
-        "user_age_v2": [30.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "user_age_v1": [30.0] * 20,
+            "user_age_v2": [30.0] * 20,
+        }
+    )
     proposal = propose_merge(net, "user_age_v1", "user_age_v2")
     assert proposal.accepted
 
@@ -292,10 +300,12 @@ def test_apply_accepted_merge_replaces_originals():
 
 
 def test_apply_rejected_proposal_raises():
-    net = make_network_with_nigs({
-        "a": [10.0] * 30,
-        "b": [50.0] * 30,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [10.0] * 30,
+            "b": [50.0] * 30,
+        }
+    )
     proposal = propose_merge(net, "a", "b")
     if not proposal.accepted:
         with pytest.raises(ValueError, match="rejected"):
@@ -305,10 +315,12 @@ def test_apply_rejected_proposal_raises():
 def test_apply_after_belief_removed_raises():
     """Race condition: the proposal was computed, then someone deleted
     a belief, then apply was called. Must error cleanly."""
-    net = make_network_with_nigs({
-        "a": [30.0] * 20,
-        "b": [30.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [30.0] * 20,
+            "b": [30.0] * 20,
+        }
+    )
     proposal = propose_merge(net, "a", "b")
     assert proposal.accepted
 
@@ -347,9 +359,9 @@ def test_apply_merge_works_on_hierarchical_network():
 def test_unknown_network_type_raises():
     class Fake:
         pass
+
     with pytest.raises(TypeError, match="Unknown network type"):
         propose_merge(Fake(), "a", "b")
-
 
 
 # ============================================================
@@ -394,53 +406,56 @@ def test_merge_categorical_n_updates_and_lls_additive():
     a = make_categorical("a", ["x", "y", "z"])
     b = make_categorical("b", ["w", "v"])
     from brain.core.bmr import _merge_categorical
+
     merged = _merge_categorical(a, b, merged_name="m")
     assert merged.n_updates == a.n_updates + b.n_updates
-    assert merged.log_likelihood_sum == pytest.approx(
-        a.log_likelihood_sum + b.log_likelihood_sum
-    )
+    assert merged.log_likelihood_sum == pytest.approx(a.log_likelihood_sum + b.log_likelihood_sum)
 
 
 def test_merge_categorical_evidence_log_concatenated():
     a = make_categorical("a", ["x", "y"])
     b = make_categorical("b", ["z"])
     from brain.core.bmr import _merge_categorical
+
     merged = _merge_categorical(a, b, merged_name="m")
     assert merged.evidence_log == ["x", "y", "z"]
 
 
 def test_propose_merge_two_redundant_categoricals_lowers_f():
     """Two CategoricalBeliefs over similar distributions should merge."""
-    net = make_network_with_categoricals({
-        "user_role_v1": ["dentist"] * 20,
-        "user_role_v2": ["dentist"] * 20,
-    })
+    net = make_network_with_categoricals(
+        {
+            "user_role_v1": ["dentist"] * 20,
+            "user_role_v2": ["dentist"] * 20,
+        }
+    )
     proposal = propose_merge(net, "user_role_v1", "user_role_v2")
     assert proposal.delta_f < 0, (
-        f"Redundant categoricals should yield delta_f < 0, "
-        f"got {proposal.delta_f}"
+        f"Redundant categoricals should yield delta_f < 0, got {proposal.delta_f}"
     )
     assert proposal.accepted, proposal.reason
 
 
 def test_propose_merge_two_unrelated_categoricals_does_not_lower_f():
     """Two CategoricalBeliefs over very different distributions should NOT merge."""
-    net = make_network_with_categoricals({
-        "user_job":  ["dentist"] * 20,
-        "user_food": ["pizza"] * 20,
-    })
+    net = make_network_with_categoricals(
+        {
+            "user_job": ["dentist"] * 20,
+            "user_food": ["pizza"] * 20,
+        }
+    )
     proposal = propose_merge(net, "user_job", "user_food")
     # Merged belief assigns mass to both alphabets; joint_lls drops.
-    assert not proposal.accepted, (
-        f"Unrelated categoricals should NOT merge, got: {proposal.reason}"
-    )
+    assert not proposal.accepted, f"Unrelated categoricals should NOT merge, got: {proposal.reason}"
 
 
 def test_apply_categorical_merge_replaces_originals():
-    net = make_network_with_categoricals({
-        "a": ["x"] * 20,
-        "b": ["x"] * 20,
-    })
+    net = make_network_with_categoricals(
+        {
+            "a": ["x"] * 20,
+            "b": ["x"] * 20,
+        }
+    )
     proposal = propose_merge(net, "a", "b")
     if proposal.accepted:
         merged = apply_merge(net, proposal)
@@ -454,8 +469,9 @@ def test_apply_categorical_merge_replaces_originals():
 # ============================================================
 
 
-def make_open_categorical(name: str, observations: list[str],
-                          threshold: float = 0.80) -> OpenCategoricalBelief:
+def make_open_categorical(
+    name: str, observations: list[str], threshold: float = 0.80
+) -> OpenCategoricalBelief:
     """Build an OpenCategoricalBelief and feed it the observation list."""
     b = OpenCategoricalBelief(name=name, value_match_threshold=threshold)
     for s in observations:
@@ -494,12 +510,13 @@ def test_merge_two_open_categoricals_with_overlap_reclusters():
     assert len(merged.canonicals) == 1
     head = merged.canonicals[0]
     # Counts should sum
-    assert head["count"] == pytest.approx(a.canonicals[0]["count"]
-                                          + b.canonicals[0]["count"])
+    assert head["count"] == pytest.approx(a.canonicals[0]["count"] + b.canonicals[0]["count"])
     # Whichever wasn't picked as canonical_text becomes an alias
-    other_text = ("software developer"
-                  if head["canonical_text"] == "software engineer"
-                  else "software engineer")
+    other_text = (
+        "software developer"
+        if head["canonical_text"] == "software engineer"
+        else "software engineer"
+    )
     assert other_text in head["aliases"]
 
 
@@ -518,6 +535,7 @@ def test_merge_open_categorical_evidence_log_concatenated():
     a = make_open_categorical("a", ["x"])
     b = make_open_categorical("b", ["y"])
     from brain.core.bmr import _merge_open_categorical
+
     merged = _merge_open_categorical(a, b, merged_name="m")
     assert merged.evidence_log == ["x", "y"]
 
@@ -526,6 +544,7 @@ def test_merge_open_categorical_n_updates_and_lls_additive():
     a = make_open_categorical("a", ["x", "y"])
     b = make_open_categorical("b", ["z"])
     from brain.core.bmr import _merge_open_categorical
+
     merged = _merge_open_categorical(a, b, merged_name="m")
     assert merged.n_updates == a.n_updates + b.n_updates
 
@@ -541,7 +560,7 @@ def test_propose_merge_two_redundant_open_categoricals_lowers_f():
 
 def test_propose_merge_two_unrelated_open_categoricals_does_not_lower_f():
     net = BeliefNetwork()
-    net.add_belief(make_open_categorical("user_job",  ["dentist"] * 20))
+    net.add_belief(make_open_categorical("user_job", ["dentist"] * 20))
     net.add_belief(make_open_categorical("user_food", ["pizza"] * 20))
     proposal = propose_merge(net, "user_job", "user_food")
     assert not proposal.accepted
@@ -627,16 +646,15 @@ def test_classify_pair_helper_returns_correct_kinds():
     assert _classify_pair(nig_a, oc_a) == "cross_type"
 
 
-
 # ============================================================
 # Phase 4b.3 — bmr_sweep tests
 # ============================================================
 
 from brain.core.bmr import (
-    bmr_sweep,
     BMRSweepResult,
-    _rewrite_edges_after_merge,
     _find_merge_candidates,
+    _rewrite_edges_after_merge,
+    bmr_sweep,
 )
 
 
@@ -660,27 +678,31 @@ def test_bmr_sweep_single_belief_is_no_op():
 
 def test_bmr_sweep_finds_and_applies_redundant_pair():
     """One redundant pair in the network should get merged."""
-    net = make_network_with_nigs({
-        "user_age_v1": [30.0] * 20,
-        "user_age_v2": [30.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "user_age_v1": [30.0] * 20,
+            "user_age_v2": [30.0] * 20,
+        }
+    )
     initial_count = len(net.beliefs)
     result = bmr_sweep(net, seed=42)
     assert result.n_merges_applied >= 1
     assert len(net.beliefs) < initial_count
     # Audit trail captures it
     assert len(result.merges) == result.n_merges_applied
-    for winner, loser, delta_f in result.merges:
+    for _winner, _loser, delta_f in result.merges:
         assert delta_f < 0
 
 
 def test_bmr_sweep_does_not_merge_unrelated_beliefs():
     """Network with no good merge candidates: zero merges applied."""
-    net = make_network_with_nigs({
-        "user_age": [30.0] * 30,
-        "user_height_cm": [175.0] * 30,
-        "user_weight_kg": [70.0] * 30,
-    })
+    net = make_network_with_nigs(
+        {
+            "user_age": [30.0] * 30,
+            "user_height_cm": [175.0] * 30,
+            "user_weight_kg": [70.0] * 30,
+        }
+    )
     initial_count = len(net.beliefs)
     result = bmr_sweep(net, seed=42)
     assert result.n_merges_applied == 0
@@ -712,11 +734,13 @@ def test_bmr_sweep_handles_mixed_belief_types():
 def test_bmr_sweep_idempotent_on_clean_network():
     """Running sweep twice on a network with no good merges should be
     a no-op the second time."""
-    net = make_network_with_nigs({
-        "a": [10.0] * 30,
-        "b": [50.0] * 30,
-        "c": [100.0] * 30,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [10.0] * 30,
+            "b": [50.0] * 30,
+            "c": [100.0] * 30,
+        }
+    )
 
     result1 = bmr_sweep(net, seed=42)
     state_after_1 = set(net.beliefs.keys())
@@ -747,11 +771,13 @@ def test_bmr_sweep_returns_bmrsweepresult():
 
 def test_edge_rewriting_redirects_incoming_edges():
     """Edges from C to (loser) should redirect to (winner)."""
-    net = make_network_with_nigs({
-        "a": [30.0] * 20,
-        "b": [30.0] * 20,
-        "c": [100.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [30.0] * 20,
+            "b": [30.0] * 20,
+            "c": [100.0] * 20,
+        }
+    )
     # c connects to b
     net.connect("c", "b", weight=0.5)
     assert net.edges["c"]["b"] == 0.5
@@ -773,11 +799,13 @@ def test_edge_rewriting_redirects_incoming_edges():
 
 def test_edge_rewriting_sums_weights_on_collision():
     """If both winner and loser had edges to C, post-merge weight is sum."""
-    net = make_network_with_nigs({
-        "a": [30.0] * 20,
-        "b": [30.0] * 20,
-        "c": [100.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [30.0] * 20,
+            "b": [30.0] * 20,
+            "c": [100.0] * 20,
+        }
+    )
     net.connect("a", "c", weight=0.3)
     net.connect("b", "c", weight=0.5)
     assert net.edges["a"]["c"] == 0.3
@@ -796,10 +824,12 @@ def test_edge_rewriting_sums_weights_on_collision():
 def test_edge_rewriting_drops_self_loops():
     """If winner and loser had an edge between them, that edge is dropped
     (not preserved as a self-loop on the merged belief)."""
-    net = make_network_with_nigs({
-        "a": [30.0] * 20,
-        "b": [30.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "a": [30.0] * 20,
+            "b": [30.0] * 20,
+        }
+    )
     net.connect("a", "b", weight=0.7)  # a-b edge will become self-loop after merge
     assert net.edges["a"]["b"] == 0.7
 
@@ -814,11 +844,13 @@ def test_edge_rewriting_drops_self_loops():
 
 
 def test_find_merge_candidates_returns_pairs_for_simple_network():
-    net = make_network_with_nigs({
-        "user_age_v1": [30.0] * 20,
-        "user_age_v2": [30.0] * 20,
-        "user_height": [175.0] * 20,
-    })
+    net = make_network_with_nigs(
+        {
+            "user_age_v1": [30.0] * 20,
+            "user_age_v2": [30.0] * 20,
+            "user_height": [175.0] * 20,
+        }
+    )
     candidates = _find_merge_candidates(net, k_random=2, seed=42)
     # Should contain at least one valid pair
     assert len(candidates) > 0

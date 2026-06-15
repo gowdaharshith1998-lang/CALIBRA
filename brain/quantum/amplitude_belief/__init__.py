@@ -13,8 +13,8 @@ Citations (plain text):
 
 from __future__ import annotations
 
+from .bridge import from_categorical, from_probabilities, to_categorical, to_probabilities
 from .quantum_belief import QuantumBelief
-from .bridge import from_probabilities, from_categorical, to_probabilities, to_categorical
 from .unitary import unitary_update
 
 __all__ = [
@@ -25,4 +25,3 @@ __all__ = [
     "to_categorical",
     "unitary_update",
 ]
-

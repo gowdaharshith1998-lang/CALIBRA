@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from brain.eval_gate.reward_hacking.loop_detector import detect as detect_loop
 from brain.eval_gate.reward_hacking.certainty_inflation import detect as detect_certainty
+from brain.eval_gate.reward_hacking.loop_detector import detect as detect_loop
 from brain.eval_gate.reward_hacking.sycophancy import detect as detect_sycophancy
 from brain.eval_gate.reward_hacking_eval import score
 

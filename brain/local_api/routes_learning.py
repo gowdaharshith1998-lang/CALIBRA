@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 
 from fastapi import APIRouter, Depends
@@ -12,7 +12,6 @@ from fastapi import APIRouter, Depends
 from .deps import runtime_dep
 from .schemas import AdapterDryRunRequest, ExportDatasetRequest, LearningAdapterResponse
 from .state import LocalApiRuntime
-
 
 router = APIRouter(prefix="/learning", tags=["learning"])
 
@@ -58,10 +57,12 @@ def learning_status(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
 
 
 @router.post("/export-dataset")
-def export_dataset(payload: ExportDatasetRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def export_dataset(
+    payload: ExportDatasetRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     default_root = Path.home() / ".calibra" / "datasets"
     default_root.mkdir(parents=True, exist_ok=True)
-    default_name = f"calibra_dataset_{datetime.now(timezone.utc).strftime('%Y%m%d%H%M%S')}.jsonl"
+    default_name = f"calibra_dataset_{datetime.now(UTC).strftime('%Y%m%d%H%M%S')}.jsonl"
     target = Path(payload.path or (default_root / default_name))
     target = target.expanduser()
     if payload.dry_run:
@@ -79,12 +80,16 @@ def export_dataset(payload: ExportDatasetRequest, runtime: LocalApiRuntime = Dep
         "message": f"dataset exported to {target}",
         "dataset_size": len(lines),
         "path": str(target),
-        "dataset_hash": hashlib.sha1(target.read_bytes()).hexdigest()[:12] if target.exists() else "",
+        "dataset_hash": hashlib.sha1(target.read_bytes()).hexdigest()[:12]
+        if target.exists()
+        else "",
     }
 
 
 @router.post("/adapter-dry-run")
-def adapter_dry_run(payload: AdapterDryRunRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def adapter_dry_run(
+    payload: AdapterDryRunRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     payload_dict = payload.model_dump() if hasattr(payload, "model_dump") else payload.dict()
     if payload.allow_raw_parameter_update and not runtime.settings.raw_param_enabled:
         accepted = False

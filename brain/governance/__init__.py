@@ -13,13 +13,13 @@ single entrypoint is `apply_governance(triple, source_text, net, mode)`.
 """
 
 from brain.governance.filters import (
-    Mode,
     FilterResult,
+    Mode,
     evidence_filter,
-    logical_filter,
     intent_filter,
+    logical_filter,
 )
-from brain.governance.pipeline import apply_governance, GovernanceResult
+from brain.governance.pipeline import GovernanceResult, apply_governance
 
 __all__ = [
     "Mode",

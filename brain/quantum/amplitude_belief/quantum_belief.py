@@ -13,9 +13,9 @@ Citations (plain text):
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import math
-from typing import Iterable, Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass
 
 import numpy as np
 
@@ -63,7 +63,7 @@ class QuantumObservable:
     projectors: Mapping[object, np.ndarray]
 
     @classmethod
-    def from_basis_labels(cls, labels: Sequence[str]) -> "QuantumObservable":
+    def from_basis_labels(cls, labels: Sequence[str]) -> QuantumObservable:
         basis = tuple(str(x) for x in labels)
         if not basis:
             raise ValueError("labels must be non-empty")
@@ -77,9 +77,9 @@ class QuantumMeasurement:
     """Projective measurement result with a chainable ``then_measure``."""
 
     outcome: object
-    state: "QuantumBelief"
+    state: QuantumBelief
 
-    def then_measure(self, observable: QuantumObservable) -> tuple[object, "QuantumBelief"]:
+    def then_measure(self, observable: QuantumObservable) -> tuple[object, QuantumBelief]:
         return self.state.measure(observable)
 
     def __iter__(self):
@@ -127,7 +127,7 @@ class QuantumBelief:
         probs = probs / total
         probs = np.clip(probs, 0.0, 1.0)
         probs = probs / float(probs.sum())
-        return {lbl: float(p) for lbl, p in zip(self.basis_labels, probs)}
+        return {lbl: float(p) for lbl, p in zip(self.basis_labels, probs, strict=False)}
 
     def measure(self, observable: QuantumObservable | None = None):
         """
@@ -175,7 +175,7 @@ class QuantumBelief:
 
         return QuantumMeasurement(outcome=best_outcome, state=best_state)
 
-    def inner_product(self, other: "QuantumBelief") -> complex:
+    def inner_product(self, other: QuantumBelief) -> complex:
         if not isinstance(other, QuantumBelief):
             raise TypeError(f"other must be QuantumBelief, got {type(other)!r}")
         if self.n != other.n:
@@ -186,7 +186,7 @@ class QuantumBelief:
         probs = np.abs(self.state_vector) ** 2
         return self.basis_labels[int(np.argmax(probs))]
 
-    def with_expanded_basis(self, new_labels: Iterable[str]) -> "QuantumBelief":
+    def with_expanded_basis(self, new_labels: Iterable[str]) -> QuantumBelief:
         """
         Return a new belief with appended zero-amplitude basis labels.
 

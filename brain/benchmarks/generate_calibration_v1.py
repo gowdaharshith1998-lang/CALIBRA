@@ -26,7 +26,10 @@ cases = []
 # Helpers
 # ─────────────────────────────────────────────────────────────────
 
-def gauss_belief(name, n_updates, observation, prior_mu=0.0, prior_tau=1e-9, evidence_precision=1.0):
+
+def gauss_belief(
+    name, n_updates, observation, prior_mu=0.0, prior_tau=1e-9, evidence_precision=1.0
+):
     """Recipe to construct a Gaussian belief."""
     return {
         "kind": "gaussian",
@@ -65,25 +68,145 @@ def case(id, description, beliefs, query, expected, layer_assignments=None, netw
 # ─────────────────────────────────────────────────────────────────
 
 # A1-A5: well-evidenced, agreeing/contradicting/topic queries
-cases.append(case("A1", "Well-evidenced Gaussian, topic query", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age"}, {"state": "KNOW"}))
-cases.append(case("A2", "Well-evidenced Gaussian, agreeing claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 35.0}, {"state": "KNOW"}))
-cases.append(case("A3", "Well-evidenced Gaussian, mildly off claim — system correctly flags 7σ deviation", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 36.0}, {"state": "UNKNOWN"}))
-cases.append(case("A4", "Well-evidenced Gaussian, contradicting claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": 80.0}, {"state": "UNKNOWN"}))
-cases.append(case("A5", "Well-evidenced Gaussian, far-off claim", [gauss_belief("user_age", 50, 35.0)], {"belief_name": "user_age", "value": -10.0}, {"state": "UNKNOWN"}))
+cases.append(
+    case(
+        "A1",
+        "Well-evidenced Gaussian, topic query",
+        [gauss_belief("user_age", 50, 35.0)],
+        {"belief_name": "user_age"},
+        {"state": "KNOW"},
+    )
+)
+cases.append(
+    case(
+        "A2",
+        "Well-evidenced Gaussian, agreeing claim",
+        [gauss_belief("user_age", 50, 35.0)],
+        {"belief_name": "user_age", "value": 35.0},
+        {"state": "KNOW"},
+    )
+)
+cases.append(
+    case(
+        "A3",
+        "Well-evidenced Gaussian, mildly off claim — system correctly flags 7σ deviation",
+        [gauss_belief("user_age", 50, 35.0)],
+        {"belief_name": "user_age", "value": 36.0},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "A4",
+        "Well-evidenced Gaussian, contradicting claim",
+        [gauss_belief("user_age", 50, 35.0)],
+        {"belief_name": "user_age", "value": 80.0},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "A5",
+        "Well-evidenced Gaussian, far-off claim",
+        [gauss_belief("user_age", 50, 35.0)],
+        {"belief_name": "user_age", "value": -10.0},
+        {"state": "UNKNOWN"},
+    )
+)
 
 # A6-A10: weak evidence
-cases.append(case("A6", "Weakly-evidenced Gaussian, topic query", [gauss_belief("temperature", 2, 70.0)], {"belief_name": "temperature"}, {"state": "UNCERTAIN"}))
-cases.append(case("A7", "Weakly-evidenced Gaussian, agreeing claim", [gauss_belief("temperature", 2, 70.0)], {"belief_name": "temperature", "value": 70.0}, {"state": "UNCERTAIN"}))
-cases.append(case("A8", "Weakly-evidenced Gaussian, off claim", [gauss_belief("temperature", 2, 70.0)], {"belief_name": "temperature", "value": 90.0}, {"state": "UNCERTAIN"}))
-cases.append(case("A9", "Single observation, topic query", [gauss_belief("score", 1, 50.0)], {"belief_name": "score"}, {"state": "UNCERTAIN"}))
-cases.append(case("A10", "Three observations, topic query", [gauss_belief("rating", 3, 4.0)], {"belief_name": "rating"}, {"state": "UNCERTAIN"}))
+cases.append(
+    case(
+        "A6",
+        "Weakly-evidenced Gaussian, topic query",
+        [gauss_belief("temperature", 2, 70.0)],
+        {"belief_name": "temperature"},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "A7",
+        "Weakly-evidenced Gaussian, agreeing claim",
+        [gauss_belief("temperature", 2, 70.0)],
+        {"belief_name": "temperature", "value": 70.0},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "A8",
+        "Weakly-evidenced Gaussian, off claim",
+        [gauss_belief("temperature", 2, 70.0)],
+        {"belief_name": "temperature", "value": 90.0},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "A9",
+        "Single observation, topic query",
+        [gauss_belief("score", 1, 50.0)],
+        {"belief_name": "score"},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "A10",
+        "Three observations, topic query",
+        [gauss_belief("rating", 3, 4.0)],
+        {"belief_name": "rating"},
+        {"state": "UNCERTAIN"},
+    )
+)
 
 # A11-A15: missing or empty
-cases.append(case("A11", "Missing Gaussian belief, topic query", [], {"belief_name": "user_age"}, {"state": "UNKNOWN"}))
-cases.append(case("A12", "Missing Gaussian belief, claim query", [], {"belief_name": "user_age", "value": 35.0}, {"state": "UNKNOWN"}))
-cases.append(case("A13", "Empty Gaussian belief (no updates), topic query", [gauss_belief("temperature", 0, 0.0)], {"belief_name": "temperature"}, {"state": "UNKNOWN"}))
-cases.append(case("A14", "Empty Gaussian belief, claim query", [gauss_belief("temperature", 0, 0.0)], {"belief_name": "temperature", "value": 70.0}, {"state": "UNKNOWN"}))
-cases.append(case("A15", "Many updates with high variance — system correctly abstains under noise", [gauss_belief("noisy", 30, 50.0, evidence_precision=0.01)], {"belief_name": "noisy"}, {"state": "UNKNOWN"}))
+cases.append(
+    case(
+        "A11",
+        "Missing Gaussian belief, topic query",
+        [],
+        {"belief_name": "user_age"},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "A12",
+        "Missing Gaussian belief, claim query",
+        [],
+        {"belief_name": "user_age", "value": 35.0},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "A13",
+        "Empty Gaussian belief (no updates), topic query",
+        [gauss_belief("temperature", 0, 0.0)],
+        {"belief_name": "temperature"},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "A14",
+        "Empty Gaussian belief, claim query",
+        [gauss_belief("temperature", 0, 0.0)],
+        {"belief_name": "temperature", "value": 70.0},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "A15",
+        "Many updates with high variance — system correctly abstains under noise",
+        [gauss_belief("noisy", 30, 50.0, evidence_precision=0.01)],
+        {"belief_name": "noisy"},
+        {"state": "UNKNOWN"},
+    )
+)
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -95,25 +218,141 @@ CAT_TONE = {"formal": 1.0, "casual": 1.0}
 CAT_COLOR = {"red": 1.0, "green": 1.0, "blue": 1.0}
 
 # B1-B5: well-evidenced
-cases.append(case("B1", "Well-evidenced Categorical, topic query", [cat_belief("user_lang", CAT_LANG, 50, "en")], {"belief_name": "user_lang"}, {"state": "KNOW"}))
-cases.append(case("B2", "Well-evidenced Categorical, agreeing claim", [cat_belief("user_lang", CAT_LANG, 50, "en")], {"belief_name": "user_lang", "value": "en"}, {"state": "KNOW"}))
-cases.append(case("B3", "Well-evidenced Categorical, contradicting claim", [cat_belief("user_lang", CAT_LANG, 50, "en")], {"belief_name": "user_lang", "value": "fr"}, {"state": "UNKNOWN"}))
-cases.append(case("B4", "Binary categorical strongly toward one, topic", [cat_belief("user_tone", CAT_TONE, 30, "casual")], {"belief_name": "user_tone"}, {"state": "KNOW"}))
-cases.append(case("B5", "Three-way well-evidenced, contradicting claim", [cat_belief("favorite_color", CAT_COLOR, 50, "blue")], {"belief_name": "favorite_color", "value": "red"}, {"state": "UNKNOWN"}))
+cases.append(
+    case(
+        "B1",
+        "Well-evidenced Categorical, topic query",
+        [cat_belief("user_lang", CAT_LANG, 50, "en")],
+        {"belief_name": "user_lang"},
+        {"state": "KNOW"},
+    )
+)
+cases.append(
+    case(
+        "B2",
+        "Well-evidenced Categorical, agreeing claim",
+        [cat_belief("user_lang", CAT_LANG, 50, "en")],
+        {"belief_name": "user_lang", "value": "en"},
+        {"state": "KNOW"},
+    )
+)
+cases.append(
+    case(
+        "B3",
+        "Well-evidenced Categorical, contradicting claim",
+        [cat_belief("user_lang", CAT_LANG, 50, "en")],
+        {"belief_name": "user_lang", "value": "fr"},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "B4",
+        "Binary categorical strongly toward one, topic",
+        [cat_belief("user_tone", CAT_TONE, 30, "casual")],
+        {"belief_name": "user_tone"},
+        {"state": "KNOW"},
+    )
+)
+cases.append(
+    case(
+        "B5",
+        "Three-way well-evidenced, contradicting claim",
+        [cat_belief("favorite_color", CAT_COLOR, 50, "blue")],
+        {"belief_name": "favorite_color", "value": "red"},
+        {"state": "UNKNOWN"},
+    )
+)
 
 # B6-B10: weak evidence
-cases.append(case("B6", "Weakly-evidenced Categorical, topic query", [cat_belief("user_lang", CAT_LANG, 2, "en")], {"belief_name": "user_lang"}, {"state": "UNCERTAIN"}))
-cases.append(case("B7", "Weakly-evidenced Categorical, agreeing claim", [cat_belief("user_lang", CAT_LANG, 2, "en")], {"belief_name": "user_lang", "value": "en"}, {"state": "UNCERTAIN"}))
-cases.append(case("B8", "Weakly-evidenced Categorical, off claim", [cat_belief("user_lang", CAT_LANG, 2, "en")], {"belief_name": "user_lang", "value": "fr"}, {"state": "UNCERTAIN"}))
-cases.append(case("B9", "Single observation Categorical, topic", [cat_belief("user_tone", CAT_TONE, 1, "casual")], {"belief_name": "user_tone"}, {"state": "UNCERTAIN"}))
-cases.append(case("B10", "Three observations Categorical, topic", [cat_belief("favorite_color", CAT_COLOR, 3, "red")], {"belief_name": "favorite_color"}, {"state": "UNCERTAIN"}))
+cases.append(
+    case(
+        "B6",
+        "Weakly-evidenced Categorical, topic query",
+        [cat_belief("user_lang", CAT_LANG, 2, "en")],
+        {"belief_name": "user_lang"},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "B7",
+        "Weakly-evidenced Categorical, agreeing claim",
+        [cat_belief("user_lang", CAT_LANG, 2, "en")],
+        {"belief_name": "user_lang", "value": "en"},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "B8",
+        "Weakly-evidenced Categorical, off claim",
+        [cat_belief("user_lang", CAT_LANG, 2, "en")],
+        {"belief_name": "user_lang", "value": "fr"},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "B9",
+        "Single observation Categorical, topic",
+        [cat_belief("user_tone", CAT_TONE, 1, "casual")],
+        {"belief_name": "user_tone"},
+        {"state": "UNCERTAIN"},
+    )
+)
+cases.append(
+    case(
+        "B10",
+        "Three observations Categorical, topic",
+        [cat_belief("favorite_color", CAT_COLOR, 3, "red")],
+        {"belief_name": "favorite_color"},
+        {"state": "UNCERTAIN"},
+    )
+)
 
 # B11-B15: missing, empty, unknown-category claims
-cases.append(case("B11", "Missing Categorical, topic", [], {"belief_name": "user_lang"}, {"state": "UNKNOWN"}))
-cases.append(case("B12", "Missing Categorical, claim", [], {"belief_name": "user_lang", "value": "en"}, {"state": "UNKNOWN"}))
-cases.append(case("B13", "Empty Categorical (no updates), topic", [cat_belief("user_lang", CAT_LANG, 0, "en")], {"belief_name": "user_lang"}, {"state": "UNKNOWN"}))
-cases.append(case("B14", "Empty Categorical, claim", [cat_belief("user_lang", CAT_LANG, 0, "en")], {"belief_name": "user_lang", "value": "en"}, {"state": "UNKNOWN"}))
-cases.append(case("B15", "Well-evidenced Categorical, claim of unknown category", [cat_belief("user_lang", CAT_LANG, 50, "en")], {"belief_name": "user_lang", "value": "ja"}, {"state": "UNKNOWN"}))
+cases.append(
+    case(
+        "B11", "Missing Categorical, topic", [], {"belief_name": "user_lang"}, {"state": "UNKNOWN"}
+    )
+)
+cases.append(
+    case(
+        "B12",
+        "Missing Categorical, claim",
+        [],
+        {"belief_name": "user_lang", "value": "en"},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "B13",
+        "Empty Categorical (no updates), topic",
+        [cat_belief("user_lang", CAT_LANG, 0, "en")],
+        {"belief_name": "user_lang"},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "B14",
+        "Empty Categorical, claim",
+        [cat_belief("user_lang", CAT_LANG, 0, "en")],
+        {"belief_name": "user_lang", "value": "en"},
+        {"state": "UNKNOWN"},
+    )
+)
+cases.append(
+    case(
+        "B15",
+        "Well-evidenced Categorical, claim of unknown category",
+        [cat_belief("user_lang", CAT_LANG, 50, "en")],
+        {"belief_name": "user_lang", "value": "ja"},
+        {"state": "UNKNOWN"},
+    )
+)
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -121,25 +360,174 @@ cases.append(case("B15", "Well-evidenced Categorical, claim of unknown category"
 # ─────────────────────────────────────────────────────────────────
 
 # C1-C5: single-belief queries on hierarchical networks (memory layer)
-cases.append(case("C1", "HierarchicalNet memory belief, well-evidenced topic", [gauss_belief("memory:e1", 40, 5.0)], {"belief_name": "memory:e1"}, {"state": "KNOW"}, layer_assignments={"memory:e1": "memory"}, network_kind="hierarchical"))
-cases.append(case("C2", "HierarchicalNet memory belief, agreeing claim", [gauss_belief("memory:e1", 40, 5.0)], {"belief_name": "memory:e1", "value": 5.0}, {"state": "KNOW"}, layer_assignments={"memory:e1": "memory"}, network_kind="hierarchical"))
-cases.append(case("C3", "HierarchicalNet memory belief, contradicting claim", [gauss_belief("memory:e1", 40, 5.0)], {"belief_name": "memory:e1", "value": 50.0}, {"state": "UNKNOWN"}, layer_assignments={"memory:e1": "memory"}, network_kind="hierarchical"))
-cases.append(case("C4", "HierarchicalNet weak memory belief, topic", [gauss_belief("memory:e1", 2, 5.0)], {"belief_name": "memory:e1"}, {"state": "UNCERTAIN"}, layer_assignments={"memory:e1": "memory"}, network_kind="hierarchical"))
-cases.append(case("C5", "HierarchicalNet missing memory belief", [], {"belief_name": "memory:missing"}, {"state": "UNKNOWN"}, network_kind="hierarchical"))
+cases.append(
+    case(
+        "C1",
+        "HierarchicalNet memory belief, well-evidenced topic",
+        [gauss_belief("memory:e1", 40, 5.0)],
+        {"belief_name": "memory:e1"},
+        {"state": "KNOW"},
+        layer_assignments={"memory:e1": "memory"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C2",
+        "HierarchicalNet memory belief, agreeing claim",
+        [gauss_belief("memory:e1", 40, 5.0)],
+        {"belief_name": "memory:e1", "value": 5.0},
+        {"state": "KNOW"},
+        layer_assignments={"memory:e1": "memory"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C3",
+        "HierarchicalNet memory belief, contradicting claim",
+        [gauss_belief("memory:e1", 40, 5.0)],
+        {"belief_name": "memory:e1", "value": 50.0},
+        {"state": "UNKNOWN"},
+        layer_assignments={"memory:e1": "memory"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C4",
+        "HierarchicalNet weak memory belief, topic",
+        [gauss_belief("memory:e1", 2, 5.0)],
+        {"belief_name": "memory:e1"},
+        {"state": "UNCERTAIN"},
+        layer_assignments={"memory:e1": "memory"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C5",
+        "HierarchicalNet missing memory belief",
+        [],
+        {"belief_name": "memory:missing"},
+        {"state": "UNKNOWN"},
+        network_kind="hierarchical",
+    )
+)
 
 # C6-C10: single-belief queries on hierarchical networks (concept layer)
-cases.append(case("C6", "HierarchicalNet concept belief, well-evidenced topic", [gauss_belief("concept:routine", 30, 3.0)], {"belief_name": "concept:routine"}, {"state": "KNOW"}, layer_assignments={"concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C7", "HierarchicalNet concept belief, agreeing claim", [gauss_belief("concept:routine", 30, 3.0)], {"belief_name": "concept:routine", "value": 3.0}, {"state": "KNOW"}, layer_assignments={"concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C8", "HierarchicalNet concept Categorical, well-evidenced", [cat_belief("concept:lang", CAT_LANG, 30, "en")], {"belief_name": "concept:lang"}, {"state": "KNOW"}, layer_assignments={"concept:lang": "concept"}, network_kind="hierarchical"))
-cases.append(case("C9", "HierarchicalNet weak concept belief, topic", [gauss_belief("concept:routine", 2, 3.0)], {"belief_name": "concept:routine"}, {"state": "UNCERTAIN"}, layer_assignments={"concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C10", "HierarchicalNet empty concept belief, topic", [gauss_belief("concept:routine", 0, 0.0)], {"belief_name": "concept:routine"}, {"state": "UNKNOWN"}, layer_assignments={"concept:routine": "concept"}, network_kind="hierarchical"))
+cases.append(
+    case(
+        "C6",
+        "HierarchicalNet concept belief, well-evidenced topic",
+        [gauss_belief("concept:routine", 30, 3.0)],
+        {"belief_name": "concept:routine"},
+        {"state": "KNOW"},
+        layer_assignments={"concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C7",
+        "HierarchicalNet concept belief, agreeing claim",
+        [gauss_belief("concept:routine", 30, 3.0)],
+        {"belief_name": "concept:routine", "value": 3.0},
+        {"state": "KNOW"},
+        layer_assignments={"concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C8",
+        "HierarchicalNet concept Categorical, well-evidenced",
+        [cat_belief("concept:lang", CAT_LANG, 30, "en")],
+        {"belief_name": "concept:lang"},
+        {"state": "KNOW"},
+        layer_assignments={"concept:lang": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C9",
+        "HierarchicalNet weak concept belief, topic",
+        [gauss_belief("concept:routine", 2, 3.0)],
+        {"belief_name": "concept:routine"},
+        {"state": "UNCERTAIN"},
+        layer_assignments={"concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C10",
+        "HierarchicalNet empty concept belief, topic",
+        [gauss_belief("concept:routine", 0, 0.0)],
+        {"belief_name": "concept:routine"},
+        {"state": "UNKNOWN"},
+        layer_assignments={"concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
 
 # C11-C15: mixed memory + concept beliefs in same network
-cases.append(case("C11", "Mixed hierarchy, query memory belief", [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:routine", 30, 3.0)], {"belief_name": "memory:e1"}, {"state": "KNOW"}, layer_assignments={"memory:e1": "memory", "concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C12", "Mixed hierarchy, query concept belief", [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:routine", 30, 3.0)], {"belief_name": "concept:routine"}, {"state": "KNOW"}, layer_assignments={"memory:e1": "memory", "concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C13", "Mixed hierarchy, query unknown belief", [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:routine", 30, 3.0)], {"belief_name": "doesnt_exist"}, {"state": "UNKNOWN"}, layer_assignments={"memory:e1": "memory", "concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C14", "Mixed hierarchy categorical, query memory", [cat_belief("memory:lang", CAT_LANG, 40, "en"), gauss_belief("concept:routine", 30, 3.0)], {"belief_name": "memory:lang"}, {"state": "KNOW"}, layer_assignments={"memory:lang": "memory", "concept:routine": "concept"}, network_kind="hierarchical"))
-cases.append(case("C15", "Mixed hierarchy weak memory, well-evidenced concept", [gauss_belief("memory:e1", 2, 5.0), gauss_belief("concept:routine", 50, 3.0)], {"belief_name": "memory:e1"}, {"state": "UNCERTAIN"}, layer_assignments={"memory:e1": "memory", "concept:routine": "concept"}, network_kind="hierarchical"))
+cases.append(
+    case(
+        "C11",
+        "Mixed hierarchy, query memory belief",
+        [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:routine", 30, 3.0)],
+        {"belief_name": "memory:e1"},
+        {"state": "KNOW"},
+        layer_assignments={"memory:e1": "memory", "concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C12",
+        "Mixed hierarchy, query concept belief",
+        [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:routine", 30, 3.0)],
+        {"belief_name": "concept:routine"},
+        {"state": "KNOW"},
+        layer_assignments={"memory:e1": "memory", "concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C13",
+        "Mixed hierarchy, query unknown belief",
+        [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:routine", 30, 3.0)],
+        {"belief_name": "doesnt_exist"},
+        {"state": "UNKNOWN"},
+        layer_assignments={"memory:e1": "memory", "concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C14",
+        "Mixed hierarchy categorical, query memory",
+        [cat_belief("memory:lang", CAT_LANG, 40, "en"), gauss_belief("concept:routine", 30, 3.0)],
+        {"belief_name": "memory:lang"},
+        {"state": "KNOW"},
+        layer_assignments={"memory:lang": "memory", "concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "C15",
+        "Mixed hierarchy weak memory, well-evidenced concept",
+        [gauss_belief("memory:e1", 2, 5.0), gauss_belief("concept:routine", 50, 3.0)],
+        {"belief_name": "memory:e1"},
+        {"state": "UNCERTAIN"},
+        layer_assignments={"memory:e1": "memory", "concept:routine": "concept"},
+        network_kind="hierarchical",
+    )
+)
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -147,25 +535,167 @@ cases.append(case("C15", "Mixed hierarchy weak memory, well-evidenced concept", 
 # ─────────────────────────────────────────────────────────────────
 
 # D1-D5: prefix queries
-cases.append(case("D1", "Prefix query, all beliefs well-evidenced", [gauss_belief("auth:login", 40, 5.0), gauss_belief("auth:logout", 40, 7.0), gauss_belief("auth:signin", 40, 3.0)], {"prefix": "auth:"}, {"state": "KNOW", "n_beliefs_matched": 3}))
-cases.append(case("D2", "Prefix query, mixed strong and empty", [gauss_belief("auth:login", 40, 5.0), gauss_belief("auth:logout", 40, 7.0), gauss_belief("auth:signin", 0, 0.0)], {"prefix": "auth:"}, {"state": "UNCERTAIN", "n_beliefs_matched": 3}))
-cases.append(case("D3", "Prefix query, all empty", [gauss_belief("auth:login", 0, 0.0), gauss_belief("auth:logout", 0, 0.0)], {"prefix": "auth:"}, {"state": "UNKNOWN", "n_beliefs_matched": 2}))
-cases.append(case("D4", "Prefix query, no matches", [gauss_belief("db:query", 40, 5.0)], {"prefix": "auth:"}, {"state": "UNKNOWN", "n_beliefs_matched": 0}))
-cases.append(case("D5", "Prefix query, all weak", [gauss_belief("auth:login", 2, 5.0), gauss_belief("auth:logout", 2, 7.0)], {"prefix": "auth:"}, {"state": "UNCERTAIN", "n_beliefs_matched": 2}))
+cases.append(
+    case(
+        "D1",
+        "Prefix query, all beliefs well-evidenced",
+        [
+            gauss_belief("auth:login", 40, 5.0),
+            gauss_belief("auth:logout", 40, 7.0),
+            gauss_belief("auth:signin", 40, 3.0),
+        ],
+        {"prefix": "auth:"},
+        {"state": "KNOW", "n_beliefs_matched": 3},
+    )
+)
+cases.append(
+    case(
+        "D2",
+        "Prefix query, mixed strong and empty",
+        [
+            gauss_belief("auth:login", 40, 5.0),
+            gauss_belief("auth:logout", 40, 7.0),
+            gauss_belief("auth:signin", 0, 0.0),
+        ],
+        {"prefix": "auth:"},
+        {"state": "UNCERTAIN", "n_beliefs_matched": 3},
+    )
+)
+cases.append(
+    case(
+        "D3",
+        "Prefix query, all empty",
+        [gauss_belief("auth:login", 0, 0.0), gauss_belief("auth:logout", 0, 0.0)],
+        {"prefix": "auth:"},
+        {"state": "UNKNOWN", "n_beliefs_matched": 2},
+    )
+)
+cases.append(
+    case(
+        "D4",
+        "Prefix query, no matches",
+        [gauss_belief("db:query", 40, 5.0)],
+        {"prefix": "auth:"},
+        {"state": "UNKNOWN", "n_beliefs_matched": 0},
+    )
+)
+cases.append(
+    case(
+        "D5",
+        "Prefix query, all weak",
+        [gauss_belief("auth:login", 2, 5.0), gauss_belief("auth:logout", 2, 7.0)],
+        {"prefix": "auth:"},
+        {"state": "UNCERTAIN", "n_beliefs_matched": 2},
+    )
+)
 
 # D6-D10: explicit list queries
-cases.append(case("D6", "Explicit list, all present and well-evidenced", [gauss_belief("a", 40, 5.0), gauss_belief("b", 40, 7.0)], {"belief_names": ["a", "b"]}, {"state": "KNOW", "n_beliefs_matched": 2}))
-cases.append(case("D7", "Explicit list, all missing", [], {"belief_names": ["a", "b", "c"]}, {"state": "UNKNOWN", "n_beliefs_matched": 0}))
-cases.append(case("D8", "Explicit list, mixed present/missing", [gauss_belief("a", 40, 5.0)], {"belief_names": ["a", "missing"]}, {"state": "UNCERTAIN", "n_beliefs_matched": 1}))
-cases.append(case("D9", "Explicit list, empty", [gauss_belief("a", 40, 5.0)], {"belief_names": []}, {"state": "UNKNOWN", "n_beliefs_matched": 0}))
-cases.append(case("D10", "Explicit list, mixed types Gaussian and Categorical", [gauss_belief("g", 40, 5.0), cat_belief("c", CAT_LANG, 40, "en")], {"belief_names": ["g", "c"]}, {"state": "KNOW", "n_beliefs_matched": 2}))
+cases.append(
+    case(
+        "D6",
+        "Explicit list, all present and well-evidenced",
+        [gauss_belief("a", 40, 5.0), gauss_belief("b", 40, 7.0)],
+        {"belief_names": ["a", "b"]},
+        {"state": "KNOW", "n_beliefs_matched": 2},
+    )
+)
+cases.append(
+    case(
+        "D7",
+        "Explicit list, all missing",
+        [],
+        {"belief_names": ["a", "b", "c"]},
+        {"state": "UNKNOWN", "n_beliefs_matched": 0},
+    )
+)
+cases.append(
+    case(
+        "D8",
+        "Explicit list, mixed present/missing",
+        [gauss_belief("a", 40, 5.0)],
+        {"belief_names": ["a", "missing"]},
+        {"state": "UNCERTAIN", "n_beliefs_matched": 1},
+    )
+)
+cases.append(
+    case(
+        "D9",
+        "Explicit list, empty",
+        [gauss_belief("a", 40, 5.0)],
+        {"belief_names": []},
+        {"state": "UNKNOWN", "n_beliefs_matched": 0},
+    )
+)
+cases.append(
+    case(
+        "D10",
+        "Explicit list, mixed types Gaussian and Categorical",
+        [gauss_belief("g", 40, 5.0), cat_belief("c", CAT_LANG, 40, "en")],
+        {"belief_names": ["g", "c"]},
+        {"state": "KNOW", "n_beliefs_matched": 2},
+    )
+)
 
 # D11-D15: layer queries (hierarchical)
-cases.append(case("D11", "Layer query memory, all well-evidenced", [gauss_belief("memory:e1", 40, 5.0), gauss_belief("memory:e2", 40, 7.0), gauss_belief("concept:c1", 40, 3.0)], {"layer": "memory"}, {"state": "KNOW", "n_beliefs_matched": 2}, layer_assignments={"memory:e1": "memory", "memory:e2": "memory", "concept:c1": "concept"}, network_kind="hierarchical"))
-cases.append(case("D12", "Layer query concept, well-evidenced", [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:c1", 40, 3.0)], {"layer": "concept"}, {"state": "KNOW", "n_beliefs_matched": 1}, layer_assignments={"memory:e1": "memory", "concept:c1": "concept"}, network_kind="hierarchical"))
-cases.append(case("D13", "Layer query memory, mixed strong and empty", [gauss_belief("memory:e1", 40, 5.0), gauss_belief("memory:e2", 0, 0.0)], {"layer": "memory"}, {"state": "UNCERTAIN", "n_beliefs_matched": 2}, layer_assignments={"memory:e1": "memory", "memory:e2": "memory"}, network_kind="hierarchical"))
-cases.append(case("D14", "Layer query memory, no beliefs at that layer", [gauss_belief("concept:c1", 40, 3.0)], {"layer": "memory"}, {"state": "UNKNOWN", "n_beliefs_matched": 0}, layer_assignments={"concept:c1": "concept"}, network_kind="hierarchical"))
-cases.append(case("D15", "Layer query memory, all weak", [gauss_belief("memory:e1", 2, 5.0), gauss_belief("memory:e2", 2, 7.0)], {"layer": "memory"}, {"state": "UNCERTAIN", "n_beliefs_matched": 2}, layer_assignments={"memory:e1": "memory", "memory:e2": "memory"}, network_kind="hierarchical"))
+cases.append(
+    case(
+        "D11",
+        "Layer query memory, all well-evidenced",
+        [
+            gauss_belief("memory:e1", 40, 5.0),
+            gauss_belief("memory:e2", 40, 7.0),
+            gauss_belief("concept:c1", 40, 3.0),
+        ],
+        {"layer": "memory"},
+        {"state": "KNOW", "n_beliefs_matched": 2},
+        layer_assignments={"memory:e1": "memory", "memory:e2": "memory", "concept:c1": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "D12",
+        "Layer query concept, well-evidenced",
+        [gauss_belief("memory:e1", 40, 5.0), gauss_belief("concept:c1", 40, 3.0)],
+        {"layer": "concept"},
+        {"state": "KNOW", "n_beliefs_matched": 1},
+        layer_assignments={"memory:e1": "memory", "concept:c1": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "D13",
+        "Layer query memory, mixed strong and empty",
+        [gauss_belief("memory:e1", 40, 5.0), gauss_belief("memory:e2", 0, 0.0)],
+        {"layer": "memory"},
+        {"state": "UNCERTAIN", "n_beliefs_matched": 2},
+        layer_assignments={"memory:e1": "memory", "memory:e2": "memory"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "D14",
+        "Layer query memory, no beliefs at that layer",
+        [gauss_belief("concept:c1", 40, 3.0)],
+        {"layer": "memory"},
+        {"state": "UNKNOWN", "n_beliefs_matched": 0},
+        layer_assignments={"concept:c1": "concept"},
+        network_kind="hierarchical",
+    )
+)
+cases.append(
+    case(
+        "D15",
+        "Layer query memory, all weak",
+        [gauss_belief("memory:e1", 2, 5.0), gauss_belief("memory:e2", 2, 7.0)],
+        {"layer": "memory"},
+        {"state": "UNCERTAIN", "n_beliefs_matched": 2},
+        layer_assignments={"memory:e1": "memory", "memory:e2": "memory"},
+        network_kind="hierarchical",
+    )
+)
 
 
 # ─────────────────────────────────────────────────────────────────

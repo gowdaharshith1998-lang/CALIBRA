@@ -5,11 +5,10 @@ from __future__ import annotations
 
 import argparse
 import json
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 from urllib.parse import quote
-
 
 PLATFORM_PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
     ("darwin-aarch64", (".app.tar.gz", ".dmg")),
@@ -45,14 +44,14 @@ def _extract_changelog_notes(path: Path, version: str) -> str:
         return ""
     lines = path.read_text(encoding="utf-8").splitlines()
     heading_indexes = [
-        index
-        for index, line in enumerate(lines)
-        if line.startswith("## ") and version in line
+        index for index, line in enumerate(lines) if line.startswith("## ") and version in line
     ]
     if not heading_indexes:
         return ""
     start = heading_indexes[0] + 1
-    end = next((index for index in range(start, len(lines)) if lines[index].startswith("## ")), len(lines))
+    end = next(
+        (index for index in range(start, len(lines)) if lines[index].startswith("## ")), len(lines)
+    )
     return "\n".join(lines[start:end]).strip()
 
 
@@ -87,7 +86,7 @@ def build_manifest(
     return {
         "version": version,
         "notes": notes,
-        "pub_date": pub_date or datetime.now(timezone.utc).isoformat(),
+        "pub_date": pub_date or datetime.now(UTC).isoformat(),
         "platforms": platforms,
     }
 

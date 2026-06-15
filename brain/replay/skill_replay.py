@@ -2,12 +2,11 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha1
 
 from brain.skills import Skill
 
-from .replay_event import ReplayEvent
 from .replay_result import ReplayResult
 from .replay_scanner import ReplayScanner
 
@@ -34,7 +33,7 @@ class SkillReplay:
 
         return ReplayResult(
             id=_result_id("skill", str(len(skills))),
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             events=tuple(events),
             recommended_actions=tuple(dict.fromkeys(recommendations)),
             metadata={"skill_count": len(skills), "event_count": len(events)},

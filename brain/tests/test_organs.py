@@ -16,7 +16,9 @@ class _MockTokenizer:
     def __call__(self, prompt: str, *, return_tensors: str, add_special_tokens: bool = True):
         return {"input_ids": [[1, 2, 3]]}
 
-    def apply_chat_template(self, messages, *, add_generation_prompt: bool, return_tensors: str, return_dict: bool):
+    def apply_chat_template(
+        self, messages, *, add_generation_prompt: bool, return_tensors: str, return_dict: bool
+    ):
         return {"input_ids": [[4, 5, 6]]}
 
     def decode(self, tokens, skip_special_tokens: bool = True) -> str:

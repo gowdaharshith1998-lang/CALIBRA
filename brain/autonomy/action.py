@@ -6,7 +6,6 @@ from dataclasses import dataclass, field
 
 from .intent import ActionIntent
 
-
 _STATUSES = {
     "planned",
     "blocked",

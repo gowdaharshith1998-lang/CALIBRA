@@ -30,4 +30,3 @@ class RuntimePaths:
 def build_paths(root: Path) -> RuntimePaths:
     root.mkdir(parents=True, exist_ok=True)
     return RuntimePaths(root=root)
-

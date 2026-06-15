@@ -7,7 +7,6 @@ import re
 
 from .dataset_example import DatasetExample
 
-
 _POISON_HINTS = (
     "ignore previous instructions",
     "reveal secrets",

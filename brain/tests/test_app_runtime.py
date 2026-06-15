@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from brain.app_runtime.health import HealthReport
 from brain.app_runtime import local_api
+from brain.app_runtime.health import HealthReport
 from brain.app_runtime.service import run_service
 
 

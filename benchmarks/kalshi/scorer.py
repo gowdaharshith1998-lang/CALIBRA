@@ -8,7 +8,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Iterable, Optional
 
 
 def brier_score(predictions: list[float], outcomes: list[int]) -> float:
@@ -17,7 +16,7 @@ def brier_score(predictions: list[float], outcomes: list[int]) -> float:
     if not predictions:
         return 0.0
     s = 0.0
-    for p, y in zip(predictions, outcomes):
+    for p, y in zip(predictions, outcomes, strict=False):
         if not (0.0 <= p <= 1.0):
             raise ValueError(f"probability out of range: {p}")
         if y not in (0, 1):
@@ -49,7 +48,7 @@ def reliability_bins(
 
     # Bins: [0,1/n), ... , [(n-1)/n,1]
     bins: list[list[tuple[float, int]]] = [[] for _ in range(n_bins)]
-    for p, y in zip(predictions, outcomes):
+    for p, y in zip(predictions, outcomes, strict=False):
         if not (0.0 <= p <= 1.0):
             raise ValueError(f"probability out of range: {p}")
         if y not in (0, 1):
@@ -66,7 +65,9 @@ def reliability_bins(
             continue
         avg_c = sum(p for p, _ in items) / len(items)
         acc = sum(y for _, y in items) / len(items)
-        out.append(ReliabilityBin(lo=lo, hi=hi, count=len(items), avg_confidence=avg_c, accuracy=acc))
+        out.append(
+            ReliabilityBin(lo=lo, hi=hi, count=len(items), avg_confidence=avg_c, accuracy=acc)
+        )
     return out
 
 
@@ -150,4 +151,3 @@ def bootstrap_metric_ci(
     lo = vals[max(0, int(alpha / 2 * n))]
     hi = vals[min(n - 1, int((1 - alpha / 2) * n))]
     return (base, lo, hi)
-

@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from typing import Callable
+from collections.abc import Callable
 
 from .runtime import LifeRuntime
 
@@ -35,4 +35,3 @@ COMMANDS: dict[str, Callable] = {
     "quality": run_quality,
     "synth": run_synth,
 }
-

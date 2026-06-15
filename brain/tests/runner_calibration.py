@@ -18,28 +18,28 @@ the actual decision branches given the existing formula, not to mask the issue.
 """
 
 from __future__ import annotations
+
+import inspect
 import math
 import sys
-import inspect
 from pathlib import Path
 
 # Make brain importable from anywhere
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
-from brain.core.network import BeliefNetwork
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.calibration import (
-    KnowledgeState,
-    CalibrationResult,
-    calibrated_query,
-    CONFIDENCE_FLOOR,
     CONFIDENCE_CEILING,
+    CONFIDENCE_FLOOR,
     HIGH_SURPRISE_THRESHOLD,
     LOW_PROBABILITY_THRESHOLD,
+    CalibrationResult,
+    KnowledgeState,
+    calibrated_query,
 )
-
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.network import BeliefNetwork
 
 passed = 0
 failed = 0
@@ -67,10 +67,7 @@ print("Group 1 — Enum:")
 check(KnowledgeState.KNOW.value == "KNOW", "KnowledgeState.KNOW exists")
 check(KnowledgeState.UNCERTAIN.value == "UNCERTAIN", "KnowledgeState.UNCERTAIN exists")
 check(KnowledgeState.UNKNOWN.value == "UNKNOWN", "KnowledgeState.UNKNOWN exists")
-check(
-    len(list(KnowledgeState)) == 3,
-    f"Exactly 3 enum members (got {len(list(KnowledgeState))})"
-)
+check(len(list(KnowledgeState)) == 3, f"Exactly 3 enum members (got {len(list(KnowledgeState))})")
 check(KnowledgeState.KNOW != KnowledgeState.UNCERTAIN, "Members are distinct")
 
 
@@ -91,10 +88,7 @@ check(result.state == KnowledgeState.KNOW, "Constructed with state field")
 check(result.confidence == 0.85, "Constructed with confidence field")
 check(result.surprise == 0.5, "Constructed with surprise field")
 check(result.free_energy == 2.1, "Constructed with free_energy field")
-check(
-    result.reasoning == "strong evidence, claim agrees",
-    "Constructed with reasoning field"
-)
+check(result.reasoning == "strong evidence, claim agrees", "Constructed with reasoning field")
 
 repr_str = repr(result)
 check("KNOW" in repr_str and "0.85" in repr_str, f"Readable repr: {repr_str}")
@@ -117,12 +111,12 @@ print("Group 3 — Thresholds:")
 
 check(
     0.0 < CONFIDENCE_FLOOR < CONFIDENCE_CEILING < 1.0,
-    f"Confidence thresholds ordered: 0 < {CONFIDENCE_FLOOR} < {CONFIDENCE_CEILING} < 1"
+    f"Confidence thresholds ordered: 0 < {CONFIDENCE_FLOOR} < {CONFIDENCE_CEILING} < 1",
 )
 check(HIGH_SURPRISE_THRESHOLD > 0, f"Surprise threshold positive: {HIGH_SURPRISE_THRESHOLD}")
 check(
     0.0 < LOW_PROBABILITY_THRESHOLD < 1.0,
-    f"Posterior threshold in (0, 1): {LOW_PROBABILITY_THRESHOLD}"
+    f"Posterior threshold in (0, 1): {LOW_PROBABILITY_THRESHOLD}",
 )
 
 
@@ -136,7 +130,7 @@ sig = inspect.signature(calibrated_query)
 params = list(sig.parameters.keys())
 check(
     params == ["network", "belief_name", "value"],
-    f"Signature is (network, belief_name, value): {params}"
+    f"Signature is (network, belief_name, value): {params}",
 )
 check(sig.parameters["value"].default is None, "value parameter defaults to None")
 
@@ -157,10 +151,7 @@ check(r.free_energy == 0.0, f"Missing belief free_energy == 0.0 (got {r.free_ene
 check("ghost" in r.reasoning, f"Reasoning names the belief: {r.reasoning!r}")
 
 r = calibrated_query(net, "ghost", value=42.0)
-check(
-    r.state == KnowledgeState.UNKNOWN,
-    "Missing belief, claim query → UNKNOWN (value ignored)"
-)
+check(r.state == KnowledgeState.UNKNOWN, "Missing belief, claim query → UNKNOWN (value ignored)")
 
 
 # ─────────────────────────────────────────────────────────────────
@@ -182,7 +173,7 @@ check(math.isfinite(r.free_energy), f"Empty Gaussian free_energy is finite: {r.f
 r = calibrated_query(net, "empty", value=5.0)
 check(
     r.state == KnowledgeState.UNKNOWN,
-    "Empty Gaussian, claim query → UNKNOWN (n_updates=0 dominates)"
+    "Empty Gaussian, claim query → UNKNOWN (n_updates=0 dominates)",
 )
 check(math.isnan(r.surprise), "Empty Gaussian claim still has NaN surprise")
 
@@ -209,7 +200,7 @@ net.add_belief(b_mid)
 r = calibrated_query(net, "mid")
 check(
     CONFIDENCE_FLOOR < r.confidence < CONFIDENCE_CEILING,
-    f"Mid Gaussian confidence ({r.confidence:.3f}) in (FLOOR, CEILING)"
+    f"Mid Gaussian confidence ({r.confidence:.3f}) in (FLOOR, CEILING)",
 )
 check(r.state == KnowledgeState.UNCERTAIN, "Topic + mid Gaussian conf → UNCERTAIN")
 check(math.isnan(r.surprise), "Topic Gaussian surprise is NaN")
@@ -219,7 +210,9 @@ b_high = Belief(name="high")
 b_high.update(10.0, evidence_precision=3.0)
 net.add_belief(b_high)
 r = calibrated_query(net, "high")
-check(r.confidence >= CONFIDENCE_CEILING, f"High Gaussian confidence ({r.confidence:.3f}) >= CEILING")
+check(
+    r.confidence >= CONFIDENCE_CEILING, f"High Gaussian confidence ({r.confidence:.3f}) >= CEILING"
+)
 check(r.state == KnowledgeState.KNOW, "Topic + high Gaussian conf → KNOW")
 check(math.isnan(r.surprise), "Topic Gaussian surprise is NaN")
 
@@ -239,16 +232,12 @@ net.add_belief(b_conf)
 r = calibrated_query(net, "age", value=30.0)
 check(r.state == KnowledgeState.KNOW, "Gaussian: high conf + agreeing → KNOW")
 check(math.isfinite(r.surprise), f"Gaussian claim surprise finite: {r.surprise}")
-check(
-    r.surprise <= HIGH_SURPRISE_THRESHOLD,
-    f"Agreeing surprise ({r.surprise:.3f}) <= threshold"
-)
+check(r.surprise <= HIGH_SURPRISE_THRESHOLD, f"Agreeing surprise ({r.surprise:.3f}) <= threshold")
 
 r = calibrated_query(net, "age", value=200.0)
 check(r.state == KnowledgeState.UNKNOWN, "Gaussian: high conf + contradicting → UNKNOWN")
 check(
-    r.surprise > HIGH_SURPRISE_THRESHOLD,
-    f"Contradicting surprise ({r.surprise:.3f}) > threshold"
+    r.surprise > HIGH_SURPRISE_THRESHOLD, f"Contradicting surprise ({r.surprise:.3f}) > threshold"
 )
 check("contradicts" in r.reasoning, f"Reasoning mentions contradiction: {r.reasoning!r}")
 
@@ -299,17 +288,16 @@ for _ in range(10):
     hb.update(7.0, evidence_precision=1.0)
 hnet.add_memory(hb)
 r = calibrated_query(hnet, "hbelief")
-check(
-    r.state == KnowledgeState.KNOW,
-    "HierarchicalNetwork (Gaussian) resolves → KNOW"
-)
+check(r.state == KnowledgeState.KNOW, "HierarchicalNetwork (Gaussian) resolves → KNOW")
 check(math.isfinite(r.confidence), f"H-net Gaussian confidence finite: {r.confidence:.3f}")
 
 r = calibrated_query(hnet, "hbelief", value=7.0)
 check(r.state == KnowledgeState.KNOW, "H-net (Gaussian) + agreeing claim → KNOW")
 
+
 class FakeNetwork:
     pass
+
 
 try:
     calibrated_query(FakeNetwork(), "anything")
@@ -368,7 +356,7 @@ net.add_belief(b_cat_mid)
 r = calibrated_query(net, "cat_mid_topic")
 check(
     CONFIDENCE_FLOOR < r.confidence < CONFIDENCE_CEILING,
-    f"Mid Cat confidence ({r.confidence:.3f}) in band"
+    f"Mid Cat confidence ({r.confidence:.3f}) in band",
 )
 check(r.state == KnowledgeState.UNCERTAIN, "Topic + mid Cat conf → UNCERTAIN")
 check(math.isnan(r.surprise), "Topic Cat surprise is NaN")
@@ -411,7 +399,7 @@ r = calibrated_query(net, "weather_skew", value="rainy")
 check(r.state == KnowledgeState.UNKNOWN, "Cat: high conf + minority claim → UNKNOWN")
 check(
     "low posterior" in r.reasoning or "disagrees" in r.reasoning,
-    f"Reasoning mentions disagreement: {r.reasoning!r}"
+    f"Reasoning mentions disagreement: {r.reasoning!r}",
 )
 check(math.isfinite(r.surprise), f"Cat minority surprise finite: {r.surprise:.3f}")
 

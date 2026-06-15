@@ -15,18 +15,20 @@ Covers:
 """
 
 from __future__ import annotations
+
 import math
+
 import pytest
 
 from brain.core.open_categorical import (
-    OpenCategoricalBelief,
     DEFAULT_VALUE_MATCH_THRESHOLD,
+    OpenCategoricalBelief,
 )
-
 
 # ============================================================
 # Empty belief and first observation
 # ============================================================
+
 
 def test_empty_belief_has_no_canonicals():
     b = OpenCategoricalBelief(name="user_job")
@@ -52,6 +54,7 @@ def test_first_observation_spawns_canonical():
 # ============================================================
 # Clustering: similar observations vote, dissimilar spawn
 # ============================================================
+
 
 def test_similar_observations_cluster_into_one_canonical():
     """Two phrasings of the same job should cluster.
@@ -118,6 +121,7 @@ def test_exact_duplicate_does_not_create_alias():
 # Threshold tuning
 # ============================================================
 
+
 def test_lower_threshold_clusters_more_aggressively():
     """At a very low threshold, even unrelated terms might cluster."""
     b_strict = OpenCategoricalBelief(name="x", value_match_threshold=0.95)
@@ -136,6 +140,7 @@ def test_lower_threshold_clusters_more_aggressively():
 # ============================================================
 # Confidence and predict
 # ============================================================
+
 
 def test_confidence_grows_with_consistent_observations():
     """Repeating the same observation should increase confidence."""
@@ -162,6 +167,7 @@ def test_predict_returns_most_likely_canonical():
 # ============================================================
 # Surprise math
 # ============================================================
+
 
 def test_surprise_finite_for_known_observation():
     b = OpenCategoricalBelief(name="user_job")
@@ -190,6 +196,7 @@ def test_surprise_zero_on_empty_belief():
 # Aliases
 # ============================================================
 
+
 def test_aliases_for_returns_clustered_wordings():
     """Aliases capture alternate wordings that clustered to a canonical.
 
@@ -215,6 +222,7 @@ def test_aliases_for_unknown_canonical_returns_empty():
 # Decay
 # ============================================================
 
+
 def test_decay_shrinks_all_counts():
     b = OpenCategoricalBelief(name="x")
     b.update(category="a")
@@ -235,6 +243,7 @@ def test_decay_invalid_rate_raises():
 # ============================================================
 # Polymorphic interface
 # ============================================================
+
 
 def test_has_categorical_belief_interface():
     """OpenCategoricalBelief should have the methods CategoricalBelief has,
@@ -264,6 +273,7 @@ def test_top_k_returns_sorted_descending():
 # ============================================================
 # Sanity: negative weight rejected
 # ============================================================
+
 
 def test_negative_evidence_weight_rejected():
     b = OpenCategoricalBelief(name="x")

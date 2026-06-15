@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 from brain.graph_memory import InMemoryGraphMemory
 
@@ -23,8 +23,10 @@ def find_nodes_for_delete(graph: InMemoryGraphMemory, query: str) -> list[str]:
     return [node.id for node in graph.all_nodes() if target in node.text.lower()]
 
 
-def mark_nodes_deleted(graph: InMemoryGraphMemory, node_ids: list[str], reason: str = "") -> list[str]:
-    now = datetime.now(timezone.utc).isoformat()
+def mark_nodes_deleted(
+    graph: InMemoryGraphMemory, node_ids: list[str], reason: str = ""
+) -> list[str]:
+    now = datetime.now(UTC).isoformat()
     changed: list[str] = []
     for node_id in node_ids:
         node = graph.get_node(node_id)

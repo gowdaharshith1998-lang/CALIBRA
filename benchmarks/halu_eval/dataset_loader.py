@@ -17,9 +17,10 @@ from __future__ import annotations
 import json
 import os
 import subprocess
+from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Iterable, Optional
+from typing import Any
 
 
 @dataclass(frozen=True)
@@ -89,12 +90,25 @@ def _iter_examples(rows: Iterable[dict[str, Any]], *, source_repo: str) -> list[
             prompt = _row_get(row, "input", "").strip()
         if not prompt:
             continue
-        ref = _row_get(row, "reference", "").strip() or _row_get(row, "ground_truth", "").strip() or _row_get(row, "answer", "").strip()
+        ref = (
+            _row_get(row, "reference", "").strip()
+            or _row_get(row, "ground_truth", "").strip()
+            or _row_get(row, "answer", "").strip()
+        )
         ctx = _row_get(row, "context", "").strip() or _row_get(row, "knowledge", "").strip()
         rid = _row_get(row, "id", "").strip() or _row_get(row, "qid", "").strip()
         if not rid:
             rid = f"row_{len(out)}"
-        out.append(HaluExample(id=rid, task_type=task, prompt=prompt, reference=ref, context=ctx, source_repo=source_repo))
+        out.append(
+            HaluExample(
+                id=rid,
+                task_type=task,
+                prompt=prompt,
+                reference=ref,
+                context=ctx,
+                source_repo=source_repo,
+            )
+        )
     return out
 
 
@@ -124,6 +138,7 @@ def _guess_dataset_files(repo_dir: Path) -> list[Path]:
             candidates.append(p)
         for p in base.rglob("*.json"):
             candidates.append(p)
+
     # Prefer larger-ish non-test files by name heuristic.
     def score(p: Path) -> tuple[int, int]:
         name = p.name.lower()
@@ -141,7 +156,7 @@ def _guess_dataset_files(repo_dir: Path) -> list[Path]:
 
 def load_halueval(
     *,
-    dataset_path: Optional[Path] = None,
+    dataset_path: Path | None = None,
     prefer_repo: str = "RUCAIBox/HaluEval",
     seed: int = 42,
 ) -> list[HaluExample]:
@@ -150,20 +165,28 @@ def load_halueval(
     if dataset_path is not None:
         if not dataset_path.exists():
             raise DatasetUnavailable(f"Dataset path not found: {dataset_path}")
-        rows = _read_jsonl(dataset_path) if dataset_path.suffix.lower() == ".jsonl" else _read_json(dataset_path)
+        rows = (
+            _read_jsonl(dataset_path)
+            if dataset_path.suffix.lower() == ".jsonl"
+            else _read_json(dataset_path)
+        )
         exs = _iter_examples(rows, source_repo=str(dataset_path))
         rng = random.Random(seed)
         rng.shuffle(exs)
         return exs
 
-    cache_root = Path(os.environ.get("CALIBRA_DATASET_CACHE", str(Path.home() / ".calibra" / "datasets")))
+    cache_root = Path(
+        os.environ.get("CALIBRA_DATASET_CACHE", str(Path.home() / ".calibra" / "datasets"))
+    )
     try:
         repo_dir = cache_root / "halueval" / prefer_repo.replace("/", "__")
         _clone_repo(prefer_repo, dest=repo_dir)
         dataset_files = _guess_dataset_files(repo_dir)
         if not dataset_files:
-            raise DatasetUnavailable(f"No *.json or *.jsonl dataset candidates found in {prefer_repo}")
-        last_err: Optional[Exception] = None
+            raise DatasetUnavailable(
+                f"No *.json or *.jsonl dataset candidates found in {prefer_repo}"
+            )
+        last_err: Exception | None = None
         for fp in dataset_files:
             try:
                 rows = _read_jsonl(fp) if fp.suffix.lower() == ".jsonl" else _read_json(fp)
@@ -173,7 +196,8 @@ def load_halueval(
             except Exception as e:
                 last_err = e
                 continue
-        raise DatasetUnavailable(f"Failed to parse any dataset candidates in {prefer_repo}: {last_err}")
+        raise DatasetUnavailable(
+            f"Failed to parse any dataset candidates in {prefer_repo}: {last_err}"
+        )
     except Exception as e:
         raise DatasetUnavailable(str(e)) from e
-

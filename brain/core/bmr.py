@@ -30,21 +30,19 @@ distribution" §3 for the closed-form NIG merge.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
-from typing import Optional, Union, List, Tuple
-import math
-import random
 
-from brain.core.belief import Belief, EPSILON
+import random
+from dataclasses import dataclass
+
+from brain.core.belief import EPSILON, Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.network import BeliefNetwork
 from brain.core.open_categorical import (
     OpenCategoricalBelief,
-    _encode_one,
     _cosine,
+    _encode_one,
 )
-from brain.core.network import BeliefNetwork
-from brain.core.hierarchy import HierarchicalNetwork
-
 
 # Default minimum F-decrease required to accept a merge. Smaller values
 # than this are treated as numerical noise and the merge is rejected to
@@ -75,6 +73,7 @@ class MergeProposal:
                     the merged belief's merged_from field for audit.
         reason: human-readable explanation.
     """
+
     belief_a: str
     belief_b: str
     accepted: bool
@@ -82,8 +81,8 @@ class MergeProposal:
     f_after: float
     delta_f: float
     epsilon: float
-    winner_name: Optional[str]
-    loser_name: Optional[str]
+    winner_name: str | None
+    loser_name: str | None
     reason: str
 
 
@@ -92,7 +91,7 @@ class MergeProposal:
 # ============================================================
 
 
-def _resolve_network(network: Union[BeliefNetwork, HierarchicalNetwork]) -> BeliefNetwork:
+def _resolve_network(network: BeliefNetwork | HierarchicalNetwork) -> BeliefNetwork:
     """Return the underlying BeliefNetwork. Mirrors calibration.py's pattern."""
     if isinstance(network, HierarchicalNetwork):
         return network.network
@@ -107,12 +106,7 @@ def _both_nig_gaussian(a, b) -> bool:
     Kept for backward compatibility — _classify_pair below is the
     richer helper used by 4b.2 dispatch.
     """
-    return (
-        isinstance(a, Belief)
-        and isinstance(b, Belief)
-        and a._is_niw()
-        and b._is_niw()
-    )
+    return isinstance(a, Belief) and isinstance(b, Belief) and a._is_niw() and b._is_niw()
 
 
 def _classify_pair(a, b) -> str:
@@ -131,8 +125,7 @@ def _classify_pair(a, b) -> str:
     silently coerced.
     """
     # NIG + NIG
-    if (isinstance(a, Belief) and isinstance(b, Belief)
-            and a._is_niw() and b._is_niw()):
+    if isinstance(a, Belief) and isinstance(b, Belief) and a._is_niw() and b._is_niw():
         return "nig"
 
     # Both Belief but at least one is plain Gaussian (no NIG params)
@@ -229,8 +222,9 @@ def _merge_nig(a: Belief, b: Belief, merged_name: str) -> Belief:
     return merged
 
 
-def _merge_categorical(a: CategoricalBelief, b: CategoricalBelief,
-                       merged_name: str) -> CategoricalBelief:
+def _merge_categorical(
+    a: CategoricalBelief, b: CategoricalBelief, merged_name: str
+) -> CategoricalBelief:
     """Closed-form merge of two Dirichlet-Categorical beliefs.
 
     Math: under conjugate Dirichlet combination, the posterior alphas
@@ -281,9 +275,9 @@ def _merge_categorical(a: CategoricalBelief, b: CategoricalBelief,
     return merged
 
 
-def _merge_open_categorical(a: OpenCategoricalBelief,
-                            b: OpenCategoricalBelief,
-                            merged_name: str) -> OpenCategoricalBelief:
+def _merge_open_categorical(
+    a: OpenCategoricalBelief, b: OpenCategoricalBelief, merged_name: str
+) -> OpenCategoricalBelief:
     """Merge of two OpenCategoricalBelief instances.
 
     Algorithm:
@@ -300,19 +294,23 @@ def _merge_open_categorical(a: OpenCategoricalBelief,
     # Step 1: concat
     candidates = []
     for c in a.canonicals:
-        candidates.append({
-            "canonical_text": c["canonical_text"],
-            "count": float(c["count"]),
-            "embedding": c["embedding"],
-            "aliases": list(c["aliases"]),
-        })
+        candidates.append(
+            {
+                "canonical_text": c["canonical_text"],
+                "count": float(c["count"]),
+                "embedding": c["embedding"],
+                "aliases": list(c["aliases"]),
+            }
+        )
     for c in b.canonicals:
-        candidates.append({
-            "canonical_text": c["canonical_text"],
-            "count": float(c["count"]),
-            "embedding": c["embedding"],
-            "aliases": list(c["aliases"]),
-        })
+        candidates.append(
+            {
+                "canonical_text": c["canonical_text"],
+                "count": float(c["count"]),
+                "embedding": c["embedding"],
+                "aliases": list(c["aliases"]),
+            }
+        )
 
     # Step 2-3: greedy re-cluster
     threshold = max(a.value_match_threshold, b.value_match_threshold)
@@ -395,11 +393,12 @@ def _total_free_energy(network: BeliefNetwork) -> float:
     """Network-level variational free energy via joint_free_energy.
 
     Phase 4b.1: switched from sum-of-per-belief-F to the proper
-    network-level F shipped in 4b.0. See LAB_NOTEBOOK.md May 1 entry
+    network-level F shipped in 4b.0. See docs/research/LAB_NOTEBOOK.md May 1 entry
     for the diagnosis of why per-belief F doesn't compose for merge
     decisions.
     """
     from brain.core.inference import joint_free_energy
+
     return joint_free_energy(network)
 
 
@@ -409,7 +408,7 @@ def _total_free_energy(network: BeliefNetwork) -> float:
 
 
 def propose_merge(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     name_a: str,
     name_b: str,
     epsilon: float = DEFAULT_F_EPSILON,
@@ -439,9 +438,7 @@ def propose_merge(
     if epsilon < 0:
         raise ValueError(f"epsilon must be >= 0, got {epsilon}")
     if name_a == name_b:
-        raise ValueError(
-            f"Cannot merge a belief with itself: {name_a!r}"
-        )
+        raise ValueError(f"Cannot merge a belief with itself: {name_a!r}")
 
     net = _resolve_network(network)
 
@@ -506,10 +503,7 @@ def propose_merge(
     accepted = delta_f < -epsilon
 
     if accepted:
-        reason = (
-            f"Merge would lower total F by {-delta_f:.4f} "
-            f"(epsilon={epsilon}). Accepted."
-        )
+        reason = f"Merge would lower total F by {-delta_f:.4f} (epsilon={epsilon}). Accepted."
     else:
         reason = (
             f"Merge would change total F by {delta_f:+.4f} "
@@ -537,7 +531,7 @@ def propose_merge(
 
 
 def apply_merge(
-    network: Union[BeliefNetwork, HierarchicalNetwork],
+    network: BeliefNetwork | HierarchicalNetwork,
     proposal: MergeProposal,
 ) -> Belief:
     """Apply an accepted MergeProposal. Mutates the network.
@@ -563,9 +557,7 @@ def apply_merge(
         NotImplementedError: as in propose_merge, for non-NIG pairs.
     """
     if not proposal.accepted:
-        raise ValueError(
-            f"Cannot apply rejected proposal. {proposal.reason}"
-        )
+        raise ValueError(f"Cannot apply rejected proposal. {proposal.reason}")
 
     net = _resolve_network(network)
 
@@ -573,13 +565,9 @@ def apply_merge(
     name_b = proposal.belief_b
 
     if name_a not in net.beliefs:
-        raise ValueError(
-            f"Belief {name_a!r} no longer in network — race with another mutation."
-        )
+        raise ValueError(f"Belief {name_a!r} no longer in network — race with another mutation.")
     if name_b not in net.beliefs:
-        raise ValueError(
-            f"Belief {name_b!r} no longer in network — race with another mutation."
-        )
+        raise ValueError(f"Belief {name_b!r} no longer in network — race with another mutation.")
 
     a = net.beliefs[name_a]
     b = net.beliefs[name_b]
@@ -595,12 +583,11 @@ def apply_merge(
 
     if pair_kind == "plain_gaussian":
         raise ValueError(
-            f"Cannot merge plain (non-NIG) Gaussian beliefs — types "
-            f"changed between propose and apply (race condition)."
+            "Cannot merge plain (non-NIG) Gaussian beliefs — types "
+            "changed between propose and apply (race condition)."
         )
 
     winner_name = proposal.winner_name
-    loser_name = proposal.loser_name
 
     if pair_kind == "nig":
         merged = _merge_nig(a, b, merged_name=winner_name)
@@ -654,6 +641,7 @@ class BMRSweepResult:
             (one of the names was already merged away)
         merges: list of (winner, loser, delta_f) tuples in apply order
     """
+
     n_candidates_evaluated: int
     n_merges_applied: int
     n_rejected: int
@@ -757,7 +745,9 @@ def _find_merge_candidates(
     # the retriever cache, we fall back to comparing canonical_text /
     # name embeddings via the open_categorical _encode_one helper.
     try:
-        from brain.llm.belief_retrieval import BeliefRetriever
+        from brain.llm.belief_retrieval import (
+            BeliefRetriever,  # noqa: F401 (availability probe; ImportError handled)
+        )
 
         # If we have a HierarchicalNetwork, use its lazy retriever
         if isinstance(network, HierarchicalNetwork):
@@ -877,15 +867,15 @@ def bmr_sweep(
 
         if proposal.accepted:
             apply_merge(network, proposal)
-            _rewrite_edges_after_merge(
-                net, proposal.winner_name, proposal.loser_name
-            )
+            _rewrite_edges_after_merge(net, proposal.winner_name, proposal.loser_name)
             n_applied += 1
-            merges.append((
-                proposal.winner_name,
-                proposal.loser_name,
-                proposal.delta_f,
-            ))
+            merges.append(
+                (
+                    proposal.winner_name,
+                    proposal.loser_name,
+                    proposal.delta_f,
+                )
+            )
         else:
             n_rejected += 1
 

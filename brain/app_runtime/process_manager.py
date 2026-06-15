@@ -5,7 +5,7 @@ from __future__ import annotations
 import subprocess
 import threading
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
 
@@ -64,7 +64,7 @@ def start_process(
     if not dry_run and not resolved_command:
         raise ValueError("non-dry-run start requires a concrete command")
 
-    started_at = datetime.now(timezone.utc)
+    started_at = datetime.now(UTC)
 
     proc: subprocess.Popen[Any] | None = None
     pid = _next_pid()

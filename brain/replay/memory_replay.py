@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
+from datetime import UTC, datetime
 from hashlib import sha1
-from datetime import datetime, timezone
 
 from brain.evolution import EvolutionLog
 from brain.graph_memory import InMemoryGraphMemory
@@ -48,8 +48,8 @@ class MemoryReplay:
             recommendations.append("no_action")
 
         return ReplayResult(
-            id=_result_id("memory", str(len(graph_nodes)), str(datetime.now(timezone.utc).isoformat())),
-            created_at=datetime.now(timezone.utc),
+            id=_result_id("memory", str(len(graph_nodes)), str(datetime.now(UTC).isoformat())),
+            created_at=datetime.now(UTC),
             events=tuple(events),
             recommended_actions=tuple(dict.fromkeys(recommendations)),
             metadata={"graph_nodes": len(graph_nodes), "event_count": len(events)},

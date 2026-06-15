@@ -26,7 +26,9 @@ class BetaPosterior:
 
     def __post_init__(self) -> None:
         if self.alpha <= 0 or self.beta <= 0:
-            raise ValueError(f"alpha and beta must be > 0, got alpha={self.alpha}, beta={self.beta}")
+            raise ValueError(
+                f"alpha and beta must be > 0, got alpha={self.alpha}, beta={self.beta}"
+            )
 
     @property
     def mean(self) -> float:
@@ -50,4 +52,3 @@ def update_many(prior: BetaPosterior, *, n_confirmed: int, n_contradicted: int) 
     if n_confirmed < 0 or n_contradicted < 0:
         raise ValueError("n_confirmed and n_contradicted must be >= 0")
     return BetaPosterior(prior.alpha + float(n_confirmed), prior.beta + float(n_contradicted))
-

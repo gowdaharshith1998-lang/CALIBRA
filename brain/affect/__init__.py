@@ -9,7 +9,7 @@ References:
   Human Brain*. — Somatic markers guiding decision-quality.
 """
 
-from brain.affect.registry import AffectRegistry, AffectTag
 from brain.affect.persistence import load_registry, save_registry
+from brain.affect.registry import AffectRegistry, AffectTag
 
 __all__ = ["AffectTag", "AffectRegistry", "load_registry", "save_registry"]

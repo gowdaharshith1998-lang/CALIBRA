@@ -38,7 +38,7 @@ class ReplayReport:
 
 def _classify_observation(
     observation: str,
-    tools: "CalibraTools",
+    tools: CalibraTools,
     scope: str,
     contradiction_queue: ContradictionQueue,
     *,
@@ -78,21 +78,23 @@ def _classify_observation(
             if cat == top_cat:
                 continue
             if str(cat).lower() in obs_l and str(cat).lower() not in top_cat.lower():
-                contradiction_queue.append({
-                    "ts": time.time(),
-                    "scope": scope,
-                    "observation": observation,
-                    "belief": name,
-                    "reason": "Replay text emphasizes non-dominant category",
-                    "recall_similarity": combined,
-                })
+                contradiction_queue.append(
+                    {
+                        "ts": time.time(),
+                        "scope": scope,
+                        "observation": observation,
+                        "belief": name,
+                        "reason": "Replay text emphasizes non-dominant category",
+                        "recall_similarity": combined,
+                    }
+                )
                 return "contradict", str(name)
 
     return "skip", None
 
 
 def sleep_replay_cycle(
-    tools: "CalibraTools",
+    tools: CalibraTools,
     *,
     scope: str = "project",
     episode_count: int | None = None,
@@ -102,7 +104,11 @@ def sleep_replay_cycle(
 ) -> ReplayReport:
     import random
 
-    n_ep = episode_count if episode_count is not None else int(os.environ.get("CALIBRA_REPLAY_EPISODES", "10"))
+    n_ep = (
+        episode_count
+        if episode_count is not None
+        else int(os.environ.get("CALIBRA_REPLAY_EPISODES", "10"))
+    )
     n_ep = max(1, min(n_ep, 10))
 
     report = ReplayReport(
@@ -138,7 +144,10 @@ def sleep_replay_cycle(
                 continue
             report.observations_processed += 1
             kind, bname = _classify_observation(
-                txt, tools, scope, contradiction_queue,
+                txt,
+                tools,
+                scope,
+                contradiction_queue,
             )
             if kind == "confirm" and bname:
                 rr = record_feedback(tools, bname, "confirm", scope=scope, weight=1.0)

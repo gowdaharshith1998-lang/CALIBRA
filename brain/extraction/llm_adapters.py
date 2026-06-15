@@ -23,15 +23,15 @@ Prompt templates below are READY TO USE — they're written following the
 """
 
 from __future__ import annotations
+
 import json
 import logging
 import subprocess
 import time
+from collections.abc import Callable
 from pathlib import Path
-from typing import Callable, Optional
 
-from brain.extraction.base import Extractor, ExtractionError, Triple
-
+from brain.extraction.base import ExtractionError, Extractor, Triple
 
 # ============================================================
 # Prompt templates — ready for 5.1b to consume.
@@ -159,8 +159,8 @@ class ClaudeCodeExtractor(Extractor):
         claude_binary: str = "claude",
         timeout_seconds: float = 60.0,
         max_retries: int = 2,
-        model_flag: Optional[str] = None,
-        error_log_path: Optional[Path] = None,
+        model_flag: str | None = None,
+        error_log_path: Path | None = None,
         runner: Callable = subprocess.run,
     ):
         self.claude_binary = claude_binary
@@ -184,11 +184,16 @@ class ClaudeCodeExtractor(Extractor):
         try:
             self.error_log_path.parent.mkdir(parents=True, exist_ok=True)
             with open(self.error_log_path, "a") as f:
-                f.write(json.dumps({
-                    "ts": time.time(),
-                    "text": text[:200],
-                    "error": detail[:500],
-                }) + "\n")
+                f.write(
+                    json.dumps(
+                        {
+                            "ts": time.time(),
+                            "text": text[:200],
+                            "error": detail[:500],
+                        }
+                    )
+                    + "\n"
+                )
         except OSError:
             logging.getLogger(__name__).warning("could not write extraction_errors.log")
 
@@ -216,13 +221,15 @@ class ClaudeCodeExtractor(Extractor):
                 continue
             conf = max(0.0, min(1.0, conf))
             try:
-                triples.append(Triple(
-                    subject=str(obj["subject"]),
-                    predicate=str(obj["predicate"]),
-                    object=obj["object"],
-                    confidence=conf,
-                    source_text=source_text[:200],
-                ))
+                triples.append(
+                    Triple(
+                        subject=str(obj["subject"]),
+                        predicate=str(obj["predicate"]),
+                        object=obj["object"],
+                        confidence=conf,
+                        source_text=source_text[:200],
+                    )
+                )
             except ValueError as e:
                 self._log_error(source_text, f"triple validation: {e}")
         return triples
@@ -243,20 +250,18 @@ class ClaudeCodeExtractor(Extractor):
                 last_error = f"timeout after {self.timeout_seconds}s"
                 self._log_error(text, last_error)
                 if attempt < self.max_retries:
-                    time.sleep(min(2 ** attempt, 8))
+                    time.sleep(min(2**attempt, 8))
                     continue
                 return []
             except FileNotFoundError as e:
                 # `claude` not on PATH — permanent failure, do not retry.
-                raise ExtractionError(
-                    f"claude binary not found: {self.claude_binary}"
-                ) from e
+                raise ExtractionError(f"claude binary not found: {self.claude_binary}") from e
 
             if result.returncode != 0:
                 last_error = (result.stderr or "").strip() or f"exit {result.returncode}"
                 self._log_error(text, last_error)
                 if attempt < self.max_retries:
-                    time.sleep(min(2 ** attempt, 8))
+                    time.sleep(min(2**attempt, 8))
                     continue
                 return []
 

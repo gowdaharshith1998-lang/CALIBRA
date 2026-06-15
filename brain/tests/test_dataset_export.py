@@ -86,9 +86,7 @@ def test_jsonl_export_load_round_trips(tmp_path):
 
 
 def test_quality_filter_rejects_low_quality_example():
-    low_quality = CalibraDatasetExample(
-        "ex-1", "belief_extraction", "input", "target", 0.3
-    )
+    low_quality = CalibraDatasetExample("ex-1", "belief_extraction", "input", "target", 0.3)
     short = CalibraDatasetExample("ex-2", "belief_extraction", "in", "x", 0.9)
 
     assert keep_high_quality(low_quality, threshold=0.65) is False

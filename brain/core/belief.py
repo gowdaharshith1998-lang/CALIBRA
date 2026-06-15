@@ -16,12 +16,11 @@ literature. Friston (2010), the Free Energy Principle.
 """
 
 from __future__ import annotations
-from dataclasses import dataclass, field
-from enum import Enum
-from typing import Optional
+
 import math
 import time
-
+from dataclasses import dataclass, field
+from enum import Enum
 
 # Numerical floor — precision below this is treated as "no information"
 EPSILON = 1e-9
@@ -43,7 +42,7 @@ class MatchOutcome(Enum):
 # (often contradicted) decay fast. See LLM-DSaR (March 2026) and
 # EvoReasoner (September 2025) for motivation.
 DECAY_MIN = 0.01  # very slow forgetting for stable beliefs
-DECAY_MAX = 0.5   # fast forgetting for volatile beliefs
+DECAY_MAX = 0.5  # fast forgetting for volatile beliefs
 
 
 # NIG-Gaussian thresholds: surprise = -log p, so e.g. log(2.0) ≈ 0.69
@@ -57,12 +56,12 @@ _NIG_CONTRADICT_SURPRISE_MIN = math.log(20.0)
 @dataclass(slots=True)
 class Belief:
     """A single belief: a Gaussian over a continuous-valued concept."""
-    
-    name: str                          # what this belief is about, e.g. "user_age"
-    mu: float = 0.0                    # current best estimate
-    tau: float = EPSILON               # precision (1/variance). Low = uncertain.
+
+    name: str  # what this belief is about, e.g. "user_age"
+    mu: float = 0.0  # current best estimate
+    tau: float = EPSILON  # precision (1/variance). Low = uncertain.
     last_update: float = field(default_factory=time.time)
-    n_updates: int = 0                 # how many evidence updates received
+    n_updates: int = 0  # how many evidence updates received
     # Prior snapshot — captured at construction. Used for textbook
     # variational free energy: F = KL(posterior || prior) - accuracy.
     prior_mu: float = 0.0
@@ -94,11 +93,11 @@ class Belief:
     #   sigma_sq = current best estimate of the variance
     # See Murphy (2007) "Conjugate Bayesian analysis of the Gaussian
     # distribution" for the canonical reference.
-    kappa: Optional[float] = None
-    nu: Optional[float] = None
-    sigma_sq: Optional[float] = None
+    kappa: float | None = None
+    nu: float | None = None
+    sigma_sq: float | None = None
     # BMR audit trail (Phase 4b); optional so slots stay closed
-    merged_from: Optional[list[str]] = field(default=None, repr=False)
+    merged_from: list[str] | None = field(default=None, repr=False)
 
     def _is_niw(self) -> bool:
         """True if this belief uses Normal-Inverse-Gamma conjugate updates."""
@@ -202,64 +201,64 @@ class Belief:
         # Keep tau (used by surprise/predict) consistent with NIG variance estimate.
         # tau = 1/sigma_sq is the posterior point estimate of precision.
         self.tau = 1.0 / self.sigma_sq
-    
+
     def surprise(self, observation: float) -> float:
         """
         Free energy contribution: -log P(observation | belief).
-        
+
         For a Gaussian: surprise = 0.5 * tau * (obs - mu)^2 - 0.5 * log(tau / 2*pi)
-        
+
         Higher surprise = observation was less expected.
         Surprise is the learning signal in active inference.
         """
         if self.tau < EPSILON:
             # Belief has no information; everything is equally surprising/unsurprising.
             return 0.0
-        
+
         prediction_error = observation - self.mu
-        squared_error = prediction_error ** 2
+        squared_error = prediction_error**2
         # The full Gaussian surprise; we keep the log term for proper free energy.
         return 0.5 * self.tau * squared_error - 0.5 * math.log(self.tau / (2 * math.pi))
-    
+
     def decay(self, rate: float = 0.99) -> None:
         """
         Decay precision over time — uncertainty grows when not reinforced.
-        
+
         rate=0.99 means precision drops by 1% per call.
         Real brains do this; memories fade unless reinforced.
         """
         if not 0 < rate <= 1:
             raise ValueError(f"decay rate must be in (0, 1], got {rate}")
         self.tau = max(EPSILON, self.tau * rate)
-    
+
     def predict(self) -> tuple[float, float]:
         """
         Return (best_estimate, uncertainty_one_sigma).
-        
+
         Brain's current best guess plus how uncertain it is.
         """
         if self.tau < EPSILON:
-            return (self.mu, float('inf'))
+            return (self.mu, float("inf"))
         sigma = 1.0 / math.sqrt(self.tau)
         return (self.mu, sigma)
-    
+
     def confidence(self) -> float:
         """
         Return a 0-1 score of how confident the belief is.
-        
+
         This is for human-interpretable reporting (e.g. "I'm 0.8 sure of this").
         Maps precision to (0, 1) via tau / (tau + 1).
         Easy interpretation: tau=1 → confidence=0.5. tau=10 → confidence=0.91.
         """
         return self.tau / (self.tau + 1.0)
-    
+
     def is_uncertain(self, threshold: float = 0.5) -> bool:
         """
         Returns True if confidence is below threshold.
         Used by the curiosity engine to decide what the brain should ask about.
         """
         return self.confidence() < threshold
-    
+
     def __repr__(self) -> str:
         mu, sigma = self.predict()
         conf = self.confidence()

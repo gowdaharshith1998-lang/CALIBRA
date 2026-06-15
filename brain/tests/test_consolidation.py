@@ -1,6 +1,6 @@
 """Phase 5.7 — belief consolidation tests (10 cases).
 
-Names match PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
+Names match docs/specs/PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
 
 Notes on test construction:
   - We construct beliefs whose names are intentionally near-duplicate
@@ -14,11 +14,11 @@ from __future__ import annotations
 
 import pytest
 
+from brain.consolidation import consolidate_brain
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.network import BeliefNetwork
-from brain.consolidation import consolidate_brain
 
 
 def _net() -> HierarchicalNetwork:
@@ -76,10 +76,18 @@ def test_consolidate_canonical_picked_by_reliability_times_confidence():
     """Within a cluster, the highest reliability × confidence wins."""
     net = _net()
     _add_categorical(
-        net, _PAIR_A, {"30": 1}, n_confirmed=0, n_contradicted=2,
+        net,
+        _PAIR_A,
+        {"30": 1},
+        n_confirmed=0,
+        n_contradicted=2,
     )
     _add_categorical(
-        net, _PAIR_B, {"30": 20}, n_confirmed=10, n_contradicted=0,
+        net,
+        _PAIR_B,
+        {"30": 20},
+        n_confirmed=10,
+        n_contradicted=0,
     )
     consolidate_brain(net, similarity_threshold=0.83)
     # The strong belief survives.
@@ -117,10 +125,18 @@ def test_consolidate_weighted_average_gaussian():
 def test_consolidate_sums_track_record():
     net = _net()
     _add_categorical(
-        net, _PAIR_A, {"30": 2}, n_confirmed=3, n_contradicted=1,
+        net,
+        _PAIR_A,
+        {"30": 2},
+        n_confirmed=3,
+        n_contradicted=1,
     )
     _add_categorical(
-        net, _PAIR_B, {"30": 4}, n_confirmed=5, n_contradicted=2,
+        net,
+        _PAIR_B,
+        {"30": 4},
+        n_confirmed=5,
+        n_contradicted=2,
     )
     consolidate_brain(net, similarity_threshold=0.83)
     survivor = next(iter(net.network.beliefs.values()))

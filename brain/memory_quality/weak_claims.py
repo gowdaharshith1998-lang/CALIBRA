@@ -4,11 +4,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from brain.immune import evaluate_poison_text, is_quarantined
 from brain.graph_memory import InMemoryGraphMemory
-
+from brain.immune import is_quarantined
 from brain.research.claim_quality import is_boilerplate, is_too_short
-
 
 LOW_TRUST_THRESHOLD = 0.45
 

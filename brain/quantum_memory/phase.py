@@ -37,4 +37,3 @@ def _expm_ik(hamiltonian: np.ndarray, dt: float) -> np.ndarray:
 
 
 __all__ = ["evolve_phase"]
-

@@ -24,19 +24,18 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent.parent.parent))
 
 from brain.core.belief import Belief
-from brain.core.categorical_belief import CategoricalBelief
-from brain.core.network import BeliefNetwork
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.calibration import (
-    KnowledgeState,
     calibrated_query,
     calibrated_query_network,
 )
-
+from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.network import BeliefNetwork
 
 # ─────────────────────────────────────────────────────────────────
 # Network construction from JSON recipe
 # ─────────────────────────────────────────────────────────────────
+
 
 def build_belief(recipe):
     """Construct a Belief or CategoricalBelief from a recipe dict."""
@@ -91,6 +90,7 @@ def build_network(case):
 # Query dispatch
 # ─────────────────────────────────────────────────────────────────
 
+
 def run_query(network, query):
     """Dispatch single-belief vs network-rollup query."""
     if "belief_name" in query:
@@ -119,13 +119,13 @@ def run_query(network, query):
 ERROR_WEIGHTS = {
     # (actual, expected) -> penalty
     ("KNOW", "KNOW"): 0,
-    ("KNOW", "UNCERTAIN"): 3,    # claimed certainty when should hedge — hallucination-class
-    ("KNOW", "UNKNOWN"): 3,      # claimed certainty when should abstain — pure hallucination
-    ("UNCERTAIN", "KNOW"): 1,    # excessive caution
+    ("KNOW", "UNCERTAIN"): 3,  # claimed certainty when should hedge — hallucination-class
+    ("KNOW", "UNKNOWN"): 3,  # claimed certainty when should abstain — pure hallucination
+    ("UNCERTAIN", "KNOW"): 1,  # excessive caution
     ("UNCERTAIN", "UNCERTAIN"): 0,
-    ("UNCERTAIN", "UNKNOWN"): 1, # claimed partial knowledge when none — minor caution issue
-    ("UNKNOWN", "KNOW"): 1,      # excessive caution
-    ("UNKNOWN", "UNCERTAIN"): 1, # excessive caution
+    ("UNCERTAIN", "UNKNOWN"): 1,  # claimed partial knowledge when none — minor caution issue
+    ("UNKNOWN", "KNOW"): 1,  # excessive caution
+    ("UNKNOWN", "UNCERTAIN"): 1,  # excessive caution
     ("UNKNOWN", "UNKNOWN"): 0,
 }
 
@@ -150,6 +150,7 @@ def score_result(actual_state, expected_state, expected_extras, result):
 # ─────────────────────────────────────────────────────────────────
 # Main
 # ─────────────────────────────────────────────────────────────────
+
 
 def main():
     parser = argparse.ArgumentParser()
@@ -177,9 +178,7 @@ def main():
 
         confusion[(expected, actual)] = confusion.get((expected, actual), 0) + 1
 
-        correct, penalty, reason = score_result(
-            actual, expected, case["expected"], result
-        )
+        correct, penalty, reason = score_result(actual, expected, case["expected"], result)
         if correct:
             n_correct += 1
             if args.verbose:
@@ -188,7 +187,9 @@ def main():
             failures.append((case["id"], case["description"], expected, actual, reason, penalty))
             total_penalty += penalty
             if args.verbose:
-                print(f"  ✗ {case['id']}: expected {expected}, got {actual} ({reason}) [penalty={penalty}]")
+                print(
+                    f"  ✗ {case['id']}: expected {expected}, got {actual} ({reason}) [penalty={penalty}]"
+                )
 
     n_total = len(cases)
     accuracy = n_correct / n_total
@@ -214,7 +215,7 @@ def main():
 
     if failures and not args.verbose:
         print("Failures:")
-        for fid, desc, exp, act, reason, pen in failures:
+        for fid, desc, exp, act, _reason, pen in failures:
             print(f"  {fid}: expected {exp}, got {act} [penalty={pen}]")
             print(f"    {desc}")
         print()

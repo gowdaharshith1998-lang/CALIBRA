@@ -72,7 +72,9 @@ def test_reflective_amplifies_under_constructive_interference(monkeypatch):
     path = os.path.join(tempfile.mkdtemp(), "meta.json")
     net.metacognition_store = MetaStore(path)  # type: ignore[attr-defined]
 
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
 
     r = reflective_query(net, "job", time_s=1.0, context="ctx")
     assert r.interference is not None
@@ -138,15 +140,22 @@ def test_reflective_state_unknown_when_destructive_pushes_below_threshold(monkey
     net.metacognition_store = store  # type: ignore[attr-defined]
 
     # Seed meta track long enough to escape UNKNOWN, with middling reliability so meta_state becomes UNCERTAIN.
-    from brain.metacognition.meta_belief import MetaBelief, MetaPredictionRecord
     import time as _time
+
+    from brain.metacognition.meta_belief import MetaBelief, MetaPredictionRecord
 
     mb = MetaBelief(target_belief_id="job")
     t = _time.time()
     for i in range(3):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed"))
+        mb.append(
+            MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed")
+        )
     for i in range(3, 6):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="contradicted"))
+        mb.append(
+            MetaPredictionRecord(
+                timestamp=t + i, state="KNOW", confidence=0.9, outcome="contradicted"
+            )
+        )
     store.upsert(mb)
 
     def fake_derive_phase(time_s, context, *, salt="calibra.phase_belief"):
@@ -169,16 +178,21 @@ def test_reflective_state_know_only_when_all_three_layers_agree(monkeypatch):
     store = MetaStore(path)
     net.metacognition_store = store  # type: ignore[attr-defined]
 
-    from brain.metacognition.meta_belief import MetaBelief, MetaPredictionRecord
     import time as _time
+
+    from brain.metacognition.meta_belief import MetaBelief, MetaPredictionRecord
 
     mb = MetaBelief(target_belief_id="job")
     t = _time.time()
     for i in range(6):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed"))
+        mb.append(
+            MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed")
+        )
     store.upsert(mb)
 
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
 
     r = reflective_query(net, "job", time_s=1.0, context="ctx")
     assert r.base.state == KnowledgeState.KNOW
@@ -212,13 +226,16 @@ def test_confidence_capped_at_1(monkeypatch):
     store = MetaStore(path)
     net.metacognition_store = store  # type: ignore[attr-defined]
 
-    from brain.metacognition.meta_belief import MetaBelief, MetaPredictionRecord
     import time as _time
+
+    from brain.metacognition.meta_belief import MetaBelief, MetaPredictionRecord
 
     mb = MetaBelief(target_belief_id="job")
     t = _time.time()
     for i in range(6):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed"))
+        mb.append(
+            MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed")
+        )
     store.upsert(mb)
 
     fake_base = CalibrationResult(
@@ -238,9 +255,13 @@ def test_confidence_capped_at_1(monkeypatch):
         ),
     )
 
-    monkeypatch.setattr("brain.metacognition.reflective.calibrated_query", lambda *args, **kwargs: fake_base)
+    monkeypatch.setattr(
+        "brain.metacognition.reflective.calibrated_query", lambda *args, **kwargs: fake_base
+    )
 
-    monkeypatch.setattr("brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0)
+    monkeypatch.setattr(
+        "brain.curiosity.interference_reasoner.derive_phase", lambda *args, **kwargs: 0.0
+    )
 
     r = reflective_query(net, "job", time_s=1.0, context="ctx")
     assert r.reflective_confidence <= 1.0 + 1e-9

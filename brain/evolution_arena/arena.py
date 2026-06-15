@@ -25,9 +25,7 @@ class EvolutionArena:
             mutate_skill_lower_risk_if_validated(skill),
         ]
 
-    def evaluate(
-        self, candidates: list[EvolutionCandidate]
-    ) -> list[EvaluationResult]:
+    def evaluate(self, candidates: list[EvolutionCandidate]) -> list[EvaluationResult]:
         return [self.evaluator.evaluate_skill_candidate(candidate) for candidate in candidates]
 
     def select(self, results: list[EvaluationResult]) -> EvaluationResult | None:

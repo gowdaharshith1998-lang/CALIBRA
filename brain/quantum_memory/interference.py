@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 from brain.graph_memory import InMemoryGraphMemory
 
 
@@ -25,7 +26,9 @@ def interfere(amp_a: complex, amp_b: complex) -> dict[str, float]:
     }
 
 
-def compute_interference(graph: InMemoryGraphMemory, node_ids: tuple[str, ...]) -> tuple[InterferenceProfile, ...]:
+def compute_interference(
+    graph: InMemoryGraphMemory, node_ids: tuple[str, ...]
+) -> tuple[InterferenceProfile, ...]:
     """Legacy compatibility helper used by legacy traversal code."""
     profiles: list[InterferenceProfile] = []
     for node_id in node_ids:
@@ -45,7 +48,9 @@ def compute_interference(graph: InMemoryGraphMemory, node_ids: tuple[str, ...]) 
 
         support_count = sum(1 for edge in outgoing + incoming if edge.edge_type == "supports")
         similar_count = sum(1 for edge in outgoing + incoming if edge.edge_type == "similar_to")
-        contradiction_count = sum(1 for edge in outgoing + incoming if edge.edge_type == "contradicts")
+        contradiction_count = sum(
+            1 for edge in outgoing + incoming if edge.edge_type == "contradicts"
+        )
 
         agreement = min(0.25, 0.08 * support_count + 0.03 * similar_count)
         contradiction = min(0.40, 0.12 * contradiction_count)
@@ -62,4 +67,3 @@ def compute_interference(graph: InMemoryGraphMemory, node_ids: tuple[str, ...]) 
 
 
 __all__ = ["InterferenceProfile", "compute_interference", "interfere"]
-

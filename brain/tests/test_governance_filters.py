@@ -1,26 +1,26 @@
 """Phase 5.2 — governance pipeline tests (18 cases).
 
 Six per filter (evidence, logical, intent) plus a pipeline-composition
-case. Names match PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
+case. Names match docs/specs/PHASES_5_2_5_5_5_7_5_8_6_3_7_0_SPEC.md exactly.
 """
 
 import json
+
 import pytest
 
-from brain.core.network import BeliefNetwork
-from brain.core.hierarchy import HierarchicalNetwork
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
+from brain.core.hierarchy import HierarchicalNetwork
+from brain.core.network import BeliefNetwork
 from brain.extraction.base import Triple
 from brain.governance import (
     Mode,
     apply_governance,
     evidence_filter,
-    logical_filter,
     intent_filter,
+    logical_filter,
 )
 from brain.governance import filters as gov_filters
-
 
 # ─────────────────────────────────────────────────────────────────────
 # Helpers
@@ -64,9 +64,7 @@ def test_evidence_strict_rejects_missing_object():
 
 
 def test_evidence_strict_rejects_unknown_predicate():
-    t = Triple(
-        subject="Paris", predicate="rhymes_with", object="city", confidence=0.9
-    )
+    t = Triple(subject="Paris", predicate="rhymes_with", object="city", confidence=0.9)
     res = evidence_filter(t, "Paris rhymes with city, sort of.", Mode.STRICT)
     assert not res.accept
     assert "allow-list" in res.reason or "predicate" in res.reason
@@ -85,9 +83,7 @@ def test_evidence_directory_path_rejected():
         object="~/brain-experiments",
         confidence=0.9,
     )
-    res = evidence_filter(
-        t, "Calibra is located in ~/brain-experiments on disk.", Mode.PERMISSIVE
-    )
+    res = evidence_filter(t, "Calibra is located in ~/brain-experiments on disk.", Mode.PERMISSIVE)
     assert not res.accept
     assert "path" in res.reason.lower()
 
@@ -155,9 +151,7 @@ def test_logical_threshold_tunable_via_config():
         _seed_categorical(net, "user_likes", "jazz")
         # With threshold raised to 0.99, 'user_likes' vs 'user_likes' (cos=1.0)
         # still matches. Lower the test by using a slightly different hint.
-        t = Triple(
-            subject="user", predicate="liked", object="jazz", confidence=0.9
-        )
+        t = Triple(subject="user", predicate="liked", object="jazz", confidence=0.9)
         res = logical_filter(t, net, Mode.STRICT)
         # 'user_liked' vs 'user_likes' cosine < 0.99 with raised threshold,
         # so NO similar-hint match, accept.
@@ -179,21 +173,15 @@ def test_intent_strict_accepts_verb_match():
 
 def test_intent_strict_rejects_inferred_predicate():
     """user_likes inferred from 'is' verb in 'my favorite X is Y'."""
-    t = Triple(
-        subject="user", predicate="likes", object="conjugate priors", confidence=0.9
-    )
+    t = Triple(subject="user", predicate="likes", object="conjugate priors", confidence=0.9)
     # Source has 'is' verb only — no 'like'/'love'/'prefer' verb.
-    res = intent_filter(
-        t, "My favorite Bayesian primitive is conjugate priors.", None, Mode.STRICT
-    )
+    res = intent_filter(t, "My favorite Bayesian primitive is conjugate priors.", None, Mode.STRICT)
     assert not res.accept
     assert "verb" in res.reason.lower() or "intent" in res.reason.lower()
 
 
 def test_intent_permissive_keeps_inferred_at_lower_confidence():
-    t = Triple(
-        subject="user", predicate="likes", object="conjugate priors", confidence=0.9
-    )
+    t = Triple(subject="user", predicate="likes", object="conjugate priors", confidence=0.9)
     res = intent_filter(
         t,
         "My favorite Bayesian primitive is conjugate priors.",
@@ -227,9 +215,7 @@ def test_intent_pipeline_composes_all_three_filters():
     """Full apply_governance run end-to-end."""
     net = _empty_net()
     # All three filters should accept this clean triple.
-    t = Triple(
-        subject="user", predicate="lives_in", object="Paris", confidence=0.9
-    )
+    t = Triple(subject="user", predicate="lives_in", object="Paris", confidence=0.9)
     verdict = apply_governance(t, "I live in Paris.", net, Mode.STRICT)
     assert verdict.accept, verdict.reason
     assert verdict.filter is None
@@ -241,8 +227,6 @@ def test_intent_pipeline_composes_all_three_filters():
         object="~/brain-experiments",
         confidence=0.9,
     )
-    verdict2 = apply_governance(
-        t2, "Calibra located_in ~/brain-experiments.", net, Mode.PERMISSIVE
-    )
+    verdict2 = apply_governance(t2, "Calibra located_in ~/brain-experiments.", net, Mode.PERMISSIVE)
     assert not verdict2.accept
     assert verdict2.filter == "evidence"

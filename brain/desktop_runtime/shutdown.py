@@ -10,4 +10,3 @@ from .vault_paths import RuntimePaths
 def stop_service(config: ServiceConfig, paths: RuntimePaths) -> bool:
     del config
     return stop_runtime_api(paths)
-

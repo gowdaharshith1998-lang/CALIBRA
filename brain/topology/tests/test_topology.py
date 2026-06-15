@@ -6,7 +6,9 @@ from brain.topology import compute_persistence
 from brain.topology.unknown import UnknownStatus, measure_unknown
 
 
-def _circle_points(n: int = 16, radius: float = 1.0, noise: float = 0.0, seed: int = 0) -> np.ndarray:
+def _circle_points(
+    n: int = 16, radius: float = 1.0, noise: float = 0.0, seed: int = 0
+) -> np.ndarray:
     rng = np.random.default_rng(seed)
     angles = np.linspace(0.0, 2.0 * math.pi, n, endpoint=False)
     pts = np.stack([radius * np.cos(angles), radius * np.sin(angles)], axis=1)
@@ -72,14 +74,18 @@ def test_persistence_invalid_points_shape_raises():
 def test_measure_unknown_known_when_close():
     B = np.vstack([_circle_points(n=8), _line_points(n=8)])
     q = B[0] + 1e-6
-    rep = measure_unknown(q, B, known_distance=1e-3, uncertain_distance=1e-2, persistence_backend="numpy")
+    rep = measure_unknown(
+        q, B, known_distance=1e-3, uncertain_distance=1e-2, persistence_backend="numpy"
+    )
     assert rep.status == UnknownStatus.KNOWN
 
 
 def test_measure_unknown_uncertain_when_mid_distance():
     B = _line_points(n=20, span=2.0)
     q = np.array([0.0, 0.5])
-    rep = measure_unknown(q, B, known_distance=0.2, uncertain_distance=0.8, persistence_backend="numpy")
+    rep = measure_unknown(
+        q, B, known_distance=0.2, uncertain_distance=0.8, persistence_backend="numpy"
+    )
     assert rep.status == UnknownStatus.UNCERTAIN
 
 
@@ -129,4 +135,3 @@ def test_gudhi_backend_if_available_smoke():
 
 
 import pytest  # isort: skip
-

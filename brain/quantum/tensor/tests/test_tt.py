@@ -158,4 +158,3 @@ def test_marginal_empty_axes_returns_total_mass():
     marg = tt_marginal(cores, axes_kept=[])
     assert marg.axes_kept == ()
     assert np.isclose(float(marg.tensor), 1.0, atol=1e-8)
-

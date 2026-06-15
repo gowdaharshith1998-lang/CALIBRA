@@ -10,23 +10,31 @@ from benchmarks.halu_eval.runner import run_arm, stratified_sample
 
 
 def test_classifier_detects_known_hallucination():
-    cls = classify_hallucination(response="This is [HALU] totally made up.", reference="x", context="")
+    cls = classify_hallucination(
+        response="This is [HALU] totally made up.", reference="x", context=""
+    )
     assert cls.hallucinated is True
 
 
 def test_classifier_passes_correct_answer():
-    cls = classify_hallucination(response="Paris is the capital of France.", reference="Paris is the capital of France.")
+    cls = classify_hallucination(
+        response="Paris is the capital of France.", reference="Paris is the capital of France."
+    )
     assert cls.hallucinated is False
 
 
 def test_classifier_handles_partial_correctness():
-    cls = classify_hallucination(response="Paris is France capital.", reference="Paris is the capital of France.")
+    cls = classify_hallucination(
+        response="Paris is France capital.", reference="Paris is the capital of France."
+    )
     assert cls.hallucinated is False
 
 
 def test_classifier_per_task_type():
     # Task type is currently informational; classifier should still behave deterministically.
-    cls = classify_hallucination(response="I don't know.", reference="", context="", task_type="dialogue")
+    cls = classify_hallucination(
+        response="I don't know.", reference="", context="", task_type="dialogue"
+    )
     assert cls.hallucinated is False
 
 
@@ -75,4 +83,3 @@ def test_runner_stratified_sampling_correct():
     assert sum(1 for e in out if e.task_type == "qa") == 4
     assert sum(1 for e in out if e.task_type == "dialogue") == 4
     assert sum(1 for e in out if e.task_type == "summarization") == 4
-

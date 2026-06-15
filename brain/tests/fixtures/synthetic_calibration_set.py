@@ -25,9 +25,33 @@ def make_synthetic_calibration_set() -> list[CalibrationExample]:
     examples: list[CalibrationExample] = []
 
     # Correct, high-confidence (KNOW-like) — 25
-    high_conf_correct = [0.95, 0.93, 0.92, 0.90, 0.88, 0.87, 0.86, 0.85,
-                         0.84, 0.83, 0.81, 0.80, 0.78, 0.77, 0.75, 0.74,
-                         0.73, 0.72, 0.70, 0.68, 0.66, 0.65, 0.62, 0.61, 0.60]
+    high_conf_correct = [
+        0.95,
+        0.93,
+        0.92,
+        0.90,
+        0.88,
+        0.87,
+        0.86,
+        0.85,
+        0.84,
+        0.83,
+        0.81,
+        0.80,
+        0.78,
+        0.77,
+        0.75,
+        0.74,
+        0.73,
+        0.72,
+        0.70,
+        0.68,
+        0.66,
+        0.65,
+        0.62,
+        0.61,
+        0.60,
+    ]
     for c in high_conf_correct:
         examples.append(CalibrationExample(confidence=c, correct=True, label="hc_correct"))
 

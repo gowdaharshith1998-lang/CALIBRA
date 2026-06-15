@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Literal
-
 
 FreshnessClass = Literal[
     "static",
@@ -34,7 +33,7 @@ def is_expired(observed_at: datetime, freshness: str, *, now: datetime | None = 
     expiry = default_expiry_seconds(freshness)
     if expiry is None:
         return False
-    current = now or datetime.now(timezone.utc)
+    current = now or datetime.now(UTC)
     if observed_at.tzinfo is None:
-        observed_at = observed_at.replace(tzinfo=timezone.utc)
+        observed_at = observed_at.replace(tzinfo=UTC)
     return (current - observed_at).total_seconds() > expiry

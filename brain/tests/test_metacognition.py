@@ -39,7 +39,9 @@ def test_meta_belief_appends_record_on_calibration_call():
 
 def test_reliability_zero_when_no_resolved_records():
     mb = MetaBelief(target_belief_id="x")
-    mb.append(MetaPredictionRecord(timestamp=time.time(), state="KNOW", confidence=0.9, outcome="pending"))
+    mb.append(
+        MetaPredictionRecord(timestamp=time.time(), state="KNOW", confidence=0.9, outcome="pending")
+    )
     assert mb.n_resolved == 0
     assert mb.reliability == 0.0
 
@@ -48,15 +50,21 @@ def test_reliability_one_when_all_predictions_confirmed():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
     mb.append(MetaPredictionRecord(timestamp=t, state="KNOW", confidence=0.9, outcome="confirmed"))
-    mb.append(MetaPredictionRecord(timestamp=t + 1, state="KNOW", confidence=0.9, outcome="confirmed"))
+    mb.append(
+        MetaPredictionRecord(timestamp=t + 1, state="KNOW", confidence=0.9, outcome="confirmed")
+    )
     assert mb.reliability == 1.0
 
 
 def test_reliability_zero_when_all_predictions_contradicted():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
-    mb.append(MetaPredictionRecord(timestamp=t, state="KNOW", confidence=0.9, outcome="contradicted"))
-    mb.append(MetaPredictionRecord(timestamp=t + 1, state="KNOW", confidence=0.9, outcome="contradicted"))
+    mb.append(
+        MetaPredictionRecord(timestamp=t, state="KNOW", confidence=0.9, outcome="contradicted")
+    )
+    mb.append(
+        MetaPredictionRecord(timestamp=t + 1, state="KNOW", confidence=0.9, outcome="contradicted")
+    )
     assert mb.reliability == 0.0
 
 
@@ -64,7 +72,9 @@ def test_reliability_partial_mixed_outcomes():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
     mb.append(MetaPredictionRecord(timestamp=t, state="KNOW", confidence=0.9, outcome="confirmed"))
-    mb.append(MetaPredictionRecord(timestamp=t + 1, state="KNOW", confidence=0.9, outcome="contradicted"))
+    mb.append(
+        MetaPredictionRecord(timestamp=t + 1, state="KNOW", confidence=0.9, outcome="contradicted")
+    )
     assert mb.reliability == pytest.approx(0.5)
 
 
@@ -115,7 +125,9 @@ def test_meta_query_meta_confidence_eq_base_times_reliability():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
     for i in range(5):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.5, outcome="confirmed"))
+        mb.append(
+            MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.5, outcome="confirmed")
+        )
     store.upsert(mb)
 
     r = meta_query(net, "x", meta_unknown_threshold=1)
@@ -137,7 +149,11 @@ def test_meta_query_meta_state_unknown_when_meta_reliability_low():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
     for i in range(6):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="contradicted"))
+        mb.append(
+            MetaPredictionRecord(
+                timestamp=t + i, state="KNOW", confidence=0.9, outcome="contradicted"
+            )
+        )
     store.upsert(mb)
 
     r = meta_query(net, "x", meta_unknown_threshold=1)
@@ -160,9 +176,15 @@ def test_meta_query_meta_state_uncertain_at_threshold():
     t = time.time()
     # 3 confirmed KNOW + 3 contradicted KNOW => reliability 0.5
     for i in range(3):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed"))
+        mb.append(
+            MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed")
+        )
     for i in range(3, 6):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="contradicted"))
+        mb.append(
+            MetaPredictionRecord(
+                timestamp=t + i, state="KNOW", confidence=0.9, outcome="contradicted"
+            )
+        )
     store.upsert(mb)
 
     r = meta_query(net, "x", meta_unknown_threshold=1)
@@ -184,7 +206,9 @@ def test_meta_query_meta_state_know_at_high_reliability():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
     for i in range(6):
-        mb.append(MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed"))
+        mb.append(
+            MetaPredictionRecord(timestamp=t + i, state="KNOW", confidence=0.9, outcome="confirmed")
+        )
     store.upsert(mb)
 
     r = meta_query(net, "x", meta_unknown_threshold=1)
@@ -202,7 +226,9 @@ def test_record_outcome_resolves_most_recent_pending():
     mb = MetaBelief(target_belief_id="x")
     t = time.time()
     mb.append(MetaPredictionRecord(timestamp=t, state="KNOW", confidence=0.5, outcome="pending"))
-    mb.append(MetaPredictionRecord(timestamp=t + 1, state="UNCERTAIN", confidence=0.4, outcome="pending"))
+    mb.append(
+        MetaPredictionRecord(timestamp=t + 1, state="UNCERTAIN", confidence=0.4, outcome="pending")
+    )
     store.upsert(mb)
 
     record_outcome(net, "x", "confirmed")
@@ -218,7 +244,11 @@ def test_record_outcome_idempotent_when_no_pending():
     net.metacognition_store = store  # type: ignore[attr-defined]
 
     mb = MetaBelief(target_belief_id="x")
-    mb.append(MetaPredictionRecord(timestamp=time.time(), state="KNOW", confidence=0.5, outcome="confirmed"))
+    mb.append(
+        MetaPredictionRecord(
+            timestamp=time.time(), state="KNOW", confidence=0.5, outcome="confirmed"
+        )
+    )
     store.upsert(mb)
 
     record_outcome(net, "x", "confirmed")
@@ -230,7 +260,9 @@ def test_meta_store_persists_across_session():
     path = os.path.join(tempfile.mkdtemp(), "meta.json")
     store1 = MetaStore(path)
     mb = MetaBelief(target_belief_id="x")
-    mb.append(MetaPredictionRecord(timestamp=1.0, state="KNOW", confidence=0.5, outcome="confirmed"))
+    mb.append(
+        MetaPredictionRecord(timestamp=1.0, state="KNOW", confidence=0.5, outcome="confirmed")
+    )
     store1.upsert(mb)
 
     store2 = MetaStore(path)

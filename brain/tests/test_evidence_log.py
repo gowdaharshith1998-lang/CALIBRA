@@ -9,12 +9,12 @@ Verifies:
 """
 
 from __future__ import annotations
+
 import pytest
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
-
 
 # ============================================================
 # NIG-Gaussian Belief
@@ -122,8 +122,8 @@ def test_belief_persistence_round_trip_preserves_evidence_log(tmp_path):
     Uses the real persistence API at brain.memory.persistence (operates
     on BeliefNetwork, not individual beliefs).
     """
-    from brain.memory.persistence import save, load
     from brain.core.network import BeliefNetwork
+    from brain.memory.persistence import load, save
 
     net = BeliefNetwork()
     b = Belief(name="age", mu=0.0, kappa=1.0, nu=1.0, sigma_sq=10.0)
@@ -145,8 +145,9 @@ def test_old_format_loads_with_empty_evidence_log(tmp_path):
     evidence_log, not crash. Validates backward compat.
     """
     import json
-    from brain.memory.persistence import save, load
+
     from brain.core.network import BeliefNetwork
+    from brain.memory.persistence import load, save
 
     # Build a network, save it, then strip the evidence_log key from
     # the on-disk JSON to simulate a pre-4b.0 save file.
@@ -161,6 +162,7 @@ def test_old_format_loads_with_empty_evidence_log(tmp_path):
 
     # Surgically remove evidence_log fields from the saved JSON
     data = json.loads(path.read_text())
+
     # Walk the structure and remove any evidence_log keys we find
     def strip_evidence_log(obj):
         if isinstance(obj, dict):
@@ -170,6 +172,7 @@ def test_old_format_loads_with_empty_evidence_log(tmp_path):
         elif isinstance(obj, list):
             for item in obj:
                 strip_evidence_log(item)
+
     strip_evidence_log(data)
     path.write_text(json.dumps(data))
 

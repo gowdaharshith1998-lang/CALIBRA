@@ -5,7 +5,6 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from hashlib import sha1
 
-
 _NORMALIZATION = str
 
 

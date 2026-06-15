@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from uuid import uuid4
 
-from .teacher_trace import TeacherTrace
 from .skill_file import SkillFile
+from .teacher_trace import TeacherTrace
 
 
 def _safe_markdown_lines(text: str, fallback: str = "") -> str:

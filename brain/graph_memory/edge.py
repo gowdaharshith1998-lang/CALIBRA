@@ -3,10 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from typing import Any, Literal
-from typing import get_args
-
+from datetime import UTC, datetime
+from typing import Any, Literal, get_args
 
 EdgeType = Literal[
     "supports",
@@ -35,7 +33,7 @@ class GraphEdge:
     edge_type: str
     weight: float = 1.0
     confidence: float = 0.5
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:

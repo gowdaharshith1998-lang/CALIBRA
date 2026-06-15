@@ -1,7 +1,7 @@
 """Learning execution receipt."""
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -22,7 +22,7 @@ class LearningReceipt:
         object.__setattr__(self, "job_id", job_id)
         object.__setattr__(self, "status", status)
         object.__setattr__(self, "outcome", outcome)
-        ts = datetime.now(timezone.utc) if generated_at is None else generated_at
+        ts = datetime.now(UTC) if generated_at is None else generated_at
         if ts.tzinfo is None:
-            ts = ts.replace(tzinfo=timezone.utc)
+            ts = ts.replace(tzinfo=UTC)
         object.__setattr__(self, "generated_at", ts)

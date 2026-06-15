@@ -14,7 +14,6 @@ from .deps import runtime_dep
 from .schemas import ModelActivateRequest, ModelPullRequest
 from .state import LocalApiRuntime
 
-
 router = APIRouter(prefix="/models", tags=["models"])
 
 
@@ -136,7 +135,9 @@ def _check_provider_enabled(runtime: LocalApiRuntime, provider: str) -> None:
 def list_models(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     return {
         "models": [_as_payload(item) for item in runtime.model_hub.catalog()],
-        "active_model_id": next((item.id for item in runtime.model_hub.catalog() if item.active), None),
+        "active_model_id": next(
+            (item.id for item in runtime.model_hub.catalog() if item.active), None
+        ),
     }
 
 
@@ -144,13 +145,16 @@ def list_models(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
 def model_catalog(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     return {"catalog": [_as_payload(item) for item in runtime.model_hub.catalog()]}
 
+
 @router.post("/pull")
 def pull_model(payload: ModelPullRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     model = runtime.model_hub.get(payload.model_id)
     provider = payload.provider or (
         model.provider
         if model
-        else payload.model_id.split(":", 1)[0] if ":" in payload.model_id else None
+        else payload.model_id.split(":", 1)[0]
+        if ":" in payload.model_id
+        else None
     )
 
     try:
@@ -168,9 +172,13 @@ def pull_model(payload: ModelPullRequest, runtime: LocalApiRuntime = Depends(run
             provider_hint=payload.provider,
         )
     except KeyError as exc:
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=f"unknown provider: {exc}") from exc
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST, detail=f"unknown provider: {exc}"
+        ) from exc
     except ValueError as exc:
-        raise HTTPException(status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)) from exc
+        raise HTTPException(
+            status_code=status.HTTP_422_UNPROCESSABLE_ENTITY, detail=str(exc)
+        ) from exc
     except HTTPException:
         raise
 
@@ -179,7 +187,9 @@ def pull_model(payload: ModelPullRequest, runtime: LocalApiRuntime = Depends(run
 
 
 @router.post("/activate")
-def activate_model(payload: ModelActivateRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
+def activate_model(
+    payload: ModelActivateRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
     result = runtime.model_hub.activate(payload.model_id)
     runtime.sync_active_model()
     return _as_payload(result)

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections import Counter
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha1
 
 from .calibra_example import CalibraDatasetExample
@@ -19,7 +19,7 @@ def summarize_dataset(examples: list[CalibraDatasetExample]) -> DatasetManifest:
     qualities = [example.quality_score for example in examples]
     return DatasetManifest(
         id=f"dataset-{digest.hexdigest()[:12]}",
-        created_at=datetime.now(timezone.utc),
+        created_at=datetime.now(UTC),
         example_count=len(examples),
         types=dict(Counter(example.example_type for example in examples)),
         min_quality=min(qualities) if qualities else 0.0,

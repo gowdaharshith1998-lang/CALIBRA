@@ -2,9 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
-from datetime import datetime, timezone
-from pathlib import Path
+from dataclasses import dataclass
+from datetime import UTC, datetime
 
 from .invocations import SkillInvocationRecorder
 from .skill_context import build_skill_context
@@ -71,6 +70,12 @@ def run_with_skills_and_report(
         context_tokens_estimate=len(context.split()),
         answer=answer,
         verifier_result=None,
-        generated_at=datetime.now(timezone.utc),
+        generated_at=datetime.now(UTC),
     )
-    return SkillRuntimeResult(query=query, selected_skills=selected, answer=answer, context_tokens_estimate=len(context.split()), report=report)
+    return SkillRuntimeResult(
+        query=query,
+        selected_skills=selected,
+        answer=answer,
+        context_tokens_estimate=len(context.split()),
+        report=report,
+    )

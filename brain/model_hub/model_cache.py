@@ -28,7 +28,7 @@ class ModelManifestStore:
         return deserialize_many(raw)
 
     def save_all(self, manifests: Iterable[LocalModelManifest]) -> None:
-        self.cache_dir
+        self.root.mkdir(parents=True, exist_ok=True)
         payload = serialize_many(tuple(manifests))
         self.path.write_text(payload, encoding="utf-8")
 
@@ -57,4 +57,3 @@ class ModelManifestStore:
 
     def replace_all(self, manifests: Iterable[LocalModelManifest]) -> None:
         self.save_all(tuple(manifests))
-

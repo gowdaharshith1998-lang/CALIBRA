@@ -2,8 +2,8 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass, field
 import json
+from dataclasses import dataclass, field
 from pathlib import Path
 from threading import Lock
 from typing import Any
@@ -96,7 +96,7 @@ class RuntimeSettings:
     telemetry_enabled: bool = False
 
     @classmethod
-    def defaults(cls) -> "RuntimeSettings":
+    def defaults(cls) -> RuntimeSettings:
         return cls()
 
     def to_payload(self) -> dict[str, Any]:
@@ -128,7 +128,9 @@ class LocalApiRuntime:
     skill_invocation_recorder: SkillInvocationRecorder | None = None
 
     @classmethod
-    def build(cls, root: Path | str | None = None, *, model_cache_path: Path | str | None = None) -> "LocalApiRuntime":
+    def build(
+        cls, root: Path | str | None = None, *, model_cache_path: Path | str | None = None
+    ) -> LocalApiRuntime:
         settings = RuntimeSettings.defaults()
         if root is not None:
             settings.vault_path = str(Path(root) / "vault")
@@ -141,7 +143,10 @@ class LocalApiRuntime:
         if settings.vault_path:
             settings.vault_path = str(Path(settings.vault_path).expanduser())
         life_runtime = LifeRuntime(vault_path=settings.vault_path)
-        hub = ModelHub(cache_root=settings.model_cache_path or (Path(root or Path.home() / ".calibra" / "model_hub")))
+        hub = ModelHub(
+            cache_root=settings.model_cache_path
+            or (Path(root or Path.home() / ".calibra" / "model_hub"))
+        )
 
         if root is not None:
             invocation_db = Path(root) / "calibra.sqlite"
@@ -184,7 +189,9 @@ class LocalApiRuntime:
             # Existing runtime model manager is intentionally best-effort.
             pass
 
-    def add_skill(self, skill_id: str, name: str, markdown: str, triggers: tuple[str, ...]) -> _SkillLike:
+    def add_skill(
+        self, skill_id: str, name: str, markdown: str, triggers: tuple[str, ...]
+    ) -> _SkillLike:
         payload = _SkillLike(
             id=skill_id,
             name=name,
@@ -230,7 +237,14 @@ class LocalApiRuntime:
 
         return {"skills": merged, "summary": metrics["summary"]}
 
-    def record_job(self, *, goal: str, actions_taken: tuple[str, ...], unsafe_actions_blocked: tuple[str, ...], weights_mutated: bool) -> dict[str, Any]:
+    def record_job(
+        self,
+        *,
+        goal: str,
+        actions_taken: tuple[str, ...],
+        unsafe_actions_blocked: tuple[str, ...],
+        weights_mutated: bool,
+    ) -> dict[str, Any]:
         job = {
             "job_id": uuid4().hex[:12],
             "goal": goal,
@@ -243,7 +257,9 @@ class LocalApiRuntime:
         return job
 
 
-def load_runtime(root: Path | str | None = None, *, model_cache_path: Path | str | None = None) -> LocalApiRuntime:
+def load_runtime(
+    root: Path | str | None = None, *, model_cache_path: Path | str | None = None
+) -> LocalApiRuntime:
     return LocalApiRuntime.build(root=root, model_cache_path=model_cache_path)
 
 

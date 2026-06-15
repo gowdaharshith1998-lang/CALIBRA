@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 from brain.evolution_arena import (
+    EvaluationResult,
     EvolutionArena,
     EvolutionCandidate,
     EvolutionEvaluator,
-    EvaluationResult,
     mutate_skill_add_step,
     mutate_skill_add_validator,
     select_winner,

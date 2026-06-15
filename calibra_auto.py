@@ -92,7 +92,9 @@ def main() -> None:
             print("calibra>", report)
             continue
 
-        print("calibra> unknown command. Use /status, /remember, /text, /file, /url, /ask, /context, /synth, /quality, /teach, /auto, /exit.")
+        print(
+            "calibra> unknown command. Use /status, /remember, /text, /file, /url, /ask, /context, /synth, /quality, /teach, /auto, /exit."
+        )
 
 
 if __name__ == "__main__":

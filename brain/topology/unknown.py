@@ -17,14 +17,14 @@ otherwise we fall back to a small NumPy implementation (see `persistence.py`).
 from __future__ import annotations
 
 from dataclasses import dataclass
-from enum import Enum
+from enum import StrEnum
 
 import numpy as np
 
 from .persistence import compute_persistence
 
 
-class UnknownStatus(str, Enum):
+class UnknownStatus(StrEnum):
     KNOWN = "KNOWN"
     UNCERTAIN = "UNCERTAIN"
     UNKNOWN_STRUCTURAL = "UNKNOWN_STRUCTURAL"
@@ -122,4 +122,3 @@ def _as_matrix(x: np.ndarray) -> np.ndarray:
     if not np.isfinite(m).all():
         raise ValueError("belief_embeddings must be finite")
     return m
-

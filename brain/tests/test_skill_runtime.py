@@ -6,9 +6,9 @@ import pytest
 
 from brain.skill_runtime import SkillLoader, run_with_skills
 from brain.skill_runtime.invocations import SkillInvocationRecorder
-from brain.skill_runtime.skill_runner import run_with_skills_and_report
 from brain.skill_runtime.skill_loader import _SkillLike
 from brain.skill_runtime.skill_matcher import match_skill
+from brain.skill_runtime.skill_runner import run_with_skills_and_report
 
 
 @pytest.fixture

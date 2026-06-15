@@ -4,11 +4,8 @@ from __future__ import annotations
 
 from typing import Literal
 
-
 ActionRisk = Literal["low", "medium", "high", "critical"]
-ActionReversibility = Literal[
-    "reversible", "partially_reversible", "irreversible", "unknown"
-]
+ActionReversibility = Literal["reversible", "partially_reversible", "irreversible", "unknown"]
 
 _RISK_RANK = {"low": 0, "medium": 1, "high": 2, "critical": 3}
 

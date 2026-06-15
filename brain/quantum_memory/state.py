@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+
 import numpy as np
 
 
@@ -43,7 +44,7 @@ class MemoryState:
 
         return np.abs(self.amplitudes) ** 2
 
-    def inner_product(self, other: "MemoryState") -> complex:
+    def inner_product(self, other: MemoryState) -> complex:
         """Return the Hilbert-space overlap ``⟨self|other⟩``."""
         if not isinstance(other, MemoryState):
             raise TypeError(f"expected MemoryState, got {type(other).__name__}")
@@ -56,4 +57,3 @@ class MemoryState:
 NodeState = MemoryState
 
 __all__ = ["MemoryState", "NodeState"]
-

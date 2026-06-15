@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from brain.graph_memory import InMemoryGraphMemory
@@ -22,7 +22,9 @@ def _fact_types(node) -> tuple[str, ...]:
     return base
 
 
-def build_examples(graph: InMemoryGraphMemory, selector: object) -> tuple[TrustedTrainingExample, ...]:
+def build_examples(
+    graph: InMemoryGraphMemory, selector: object
+) -> tuple[TrustedTrainingExample, ...]:
     selected = selector.select(graph) if hasattr(selector, "select") else ()
 
     examples: list[TrustedTrainingExample] = []
@@ -43,7 +45,7 @@ def build_examples(graph: InMemoryGraphMemory, selector: object) -> tuple[Truste
                 evidence_node_ids=evidence_ids,
                 source_node_ids=(node.id,),
                 tags=tags,
-                created_at=datetime.now(timezone.utc),
+                created_at=datetime.now(UTC),
             )
         )
 
@@ -59,7 +61,7 @@ def build_examples(graph: InMemoryGraphMemory, selector: object) -> tuple[Truste
                     evidence_node_ids=evidence_ids,
                     source_node_ids=(node.id,),
                     tags=("refuse_when_no_evidence",),
-                    created_at=datetime.now(timezone.utc),
+                    created_at=datetime.now(UTC),
                 )
             )
 
@@ -75,7 +77,7 @@ def build_examples(graph: InMemoryGraphMemory, selector: object) -> tuple[Truste
                     evidence_node_ids=evidence_ids,
                     source_node_ids=(node.id,),
                     tags=("repair_unsupported_answer",),
-                    created_at=datetime.now(timezone.utc),
+                    created_at=datetime.now(UTC),
                 )
             )
 

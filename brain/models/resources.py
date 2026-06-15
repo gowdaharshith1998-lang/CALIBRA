@@ -10,15 +10,14 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from threading import Lock
-from typing import Callable, Optional
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
 
 import psutil
-
 
 _CACHE_TTL_SECONDS = 5.0
 _OLLAMA_PS_URL = "http://127.0.0.1:11434/api/ps"
@@ -39,11 +38,11 @@ def _now() -> float:
 
 
 def _now_iso() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 def _fetch_ollama_ps(
-    fetch: Optional[Callable[[], dict]] = None,
+    fetch: Callable[[], dict] | None = None,
     timeout: float = 1.0,
 ) -> dict | None:
     if fetch is not None:
@@ -78,7 +77,7 @@ def _ollama_resources_for(
     model_id: str,
     ps_payload: dict,
     *,
-    cpu_provider: Optional[Callable[[], float | None]] = None,
+    cpu_provider: Callable[[], float | None] | None = None,
 ) -> dict:
     models = ps_payload.get("models")
     if not isinstance(models, list):
@@ -133,8 +132,8 @@ def get_runtime_resources(
     model_id: str,
     *,
     provider: str | None = None,
-    ps_fetcher: Optional[Callable[[], dict | None]] = None,
-    cpu_provider: Optional[Callable[[], float | None]] = None,
+    ps_fetcher: Callable[[], dict | None] | None = None,
+    cpu_provider: Callable[[], float | None] | None = None,
     cache: dict[str, _CachedRuntime] | None = None,
 ) -> dict:
     """Return resource usage for a model.

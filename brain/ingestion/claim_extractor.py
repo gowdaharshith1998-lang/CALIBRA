@@ -9,7 +9,6 @@ from typing import Any
 
 from .source_document import SourceDocument
 
-
 _PREFERRED_KEYWORDS = (
     "works",
     "failed",
@@ -94,7 +93,9 @@ def extract_claim_candidates(
         confidence = 0.35 + (0.08 * hit_count) if hit_count else 0.45
         if confidence > 0.95:
             confidence = 0.95
-        claim_id = f"claim-{document.id}-{chunk_index}-{md5(chunk.encode('utf-8')).hexdigest()[:12]}"
+        claim_id = (
+            f"claim-{document.id}-{chunk_index}-{md5(chunk.encode('utf-8')).hexdigest()[:12]}"
+        )
         span = _safe_span(document.text, chunk)
         claims.append(
             ClaimCandidate(

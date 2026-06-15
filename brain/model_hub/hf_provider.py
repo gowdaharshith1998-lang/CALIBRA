@@ -73,7 +73,7 @@ class HuggingFaceProvider:
             marker.write_text(
                 marker.read_text(encoding="utf-8")
                 + f"mode: {metadata['hf_download_mode']}\n"
-                + f"status: missing or unavailable hf client\n",
+                + "status: missing or unavailable hf client\n",
                 encoding="utf-8",
             )
             downloaded = manifest.set_downloaded(str(local_path))

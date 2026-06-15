@@ -2,13 +2,13 @@
 
 from __future__ import annotations
 
-from .faithfulness_eval import faithfulness_score
-from .hallucination_eval import hallucination_rate
-from .skill_eval import skill_improvement
-from .regression_gate import passes_all_gates
-from .reward_hacking_eval import score as reward_score
 from .benchmark_item import BenchmarkItem
 from .eval_report import EvalReport
+from .faithfulness_eval import faithfulness_score
+from .hallucination_eval import hallucination_rate
+from .regression_gate import passes_all_gates
+from .reward_hacking_eval import score as reward_score
+from .skill_eval import skill_improvement
 
 
 def run_benchmark(

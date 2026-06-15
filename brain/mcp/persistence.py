@@ -8,24 +8,26 @@ corrupt on load, we log to load_errors.log and start with an empty brain
 """
 
 from __future__ import annotations
-import time
+
 import threading
-from enum import Enum
+import time
+from enum import StrEnum
 from pathlib import Path
-from typing import Optional
 
 from brain.core.hierarchy import HierarchicalNetwork
 from brain.mcp.config import CalibraConfig
 
 try:
     import fcntl  # POSIX only
+
     _HAS_FCNTL = True
 except ImportError:  # pragma: no cover
     _HAS_FCNTL = False
 
 
-class Scope(str, Enum):
+class Scope(StrEnum):
     """Where a belief lives. GLOBAL = ~/.calibra/global.json; PROJECT = cwd."""
+
     GLOBAL = "global"
     PROJECT = "project"
 
@@ -79,8 +81,8 @@ class BrainStore:
     def __init__(self, config: CalibraConfig):
         self.config = config
         self._lock = threading.RLock()
-        self._global: Optional[HierarchicalNetwork] = None
-        self._project: Optional[HierarchicalNetwork] = None
+        self._global: HierarchicalNetwork | None = None
+        self._project: HierarchicalNetwork | None = None
         self._observations_since_save_global = 0
         self._observations_since_save_project = 0
         self._last_save_global = time.time()

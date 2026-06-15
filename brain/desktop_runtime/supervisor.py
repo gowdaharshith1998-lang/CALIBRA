@@ -15,7 +15,9 @@ def serve(
 ) -> dict:
     resolved = config or ServiceConfig()
     paths = build_paths(resolved.runtime_root_path)
-    return start_runtime_api(resolved, paths, dry_run=bool(dry_run if dry_run is not None else resolved.dry_run))
+    return start_runtime_api(
+        resolved, paths, dry_run=bool(dry_run if dry_run is not None else resolved.dry_run)
+    )
 
 
 def stop(config: ServiceConfig | None = None) -> bool:
@@ -28,7 +30,9 @@ def status(config: ServiceConfig | None = None) -> dict:
     resolved = config or ServiceConfig()
     paths = build_paths(resolved.runtime_root_path)
     if not paths.pid_file.exists() or not paths.port_file.exists():
-        return DesktopRuntimeReport(status="stopped", pid=None, port=None, host=None, running=False).as_dict()
+        return DesktopRuntimeReport(
+            status="stopped", pid=None, port=None, host=None, running=False
+        ).as_dict()
 
     pid = None
     port = None
@@ -37,16 +41,26 @@ def status(config: ServiceConfig | None = None) -> dict:
         port_text = paths.port_file.read_text(encoding="utf-8").strip()
         port = int(port_text)
     except ValueError:
-        return DesktopRuntimeReport(status="degraded", pid=None, port=None, host=resolved.host, running=False).as_dict()
+        return DesktopRuntimeReport(
+            status="degraded", pid=None, port=None, host=resolved.host, running=False
+        ).as_dict()
 
     if pid <= 0:
-        return DesktopRuntimeReport(status="simulated", pid=pid, port=port, host=resolved.host, running=True).as_dict()
+        return DesktopRuntimeReport(
+            status="simulated", pid=pid, port=port, host=resolved.host, running=True
+        ).as_dict()
 
     if not _pid_is_alive(pid):
         for target in (paths.pid_file, paths.port_file, paths.meta_file):
             target.unlink(missing_ok=True)
-        return DesktopRuntimeReport(status="stopped", pid=pid, port=port, host=resolved.host, running=False).as_dict()
+        return DesktopRuntimeReport(
+            status="stopped", pid=pid, port=port, host=resolved.host, running=False
+        ).as_dict()
 
     if port is None:
-        return DesktopRuntimeReport(status="degraded", pid=pid, port=None, host=resolved.host, running=False).as_dict()
-    return DesktopRuntimeReport(status="running", pid=pid, port=port, host=resolved.host, running=True).as_dict()
+        return DesktopRuntimeReport(
+            status="degraded", pid=pid, port=None, host=resolved.host, running=False
+        ).as_dict()
+    return DesktopRuntimeReport(
+        status="running", pid=pid, port=port, host=resolved.host, running=True
+    ).as_dict()

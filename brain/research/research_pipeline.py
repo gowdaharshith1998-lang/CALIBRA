@@ -3,13 +3,12 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC
 
-from brain.ingestion.claim_extractor import extract_claim_candidates
 from brain.graph_memory import InMemoryGraphMemory
-from brain.storage import MemoryPolicy
-
+from brain.ingestion.claim_extractor import extract_claim_candidates
 from brain.ingestion.graph_writer import IngestionResult, write_document_to_graph
+from brain.storage import MemoryPolicy
 
 from .claim_quality import filter_claim_candidates
 from .dedup import dedupe_claims, dedupe_sources
@@ -52,7 +51,7 @@ def ingest_research_source(
                     "source_type": source.source_type,
                     "uri": source.uri,
                     "title": source.title,
-                    "fetched_at": source.fetched_at.astimezone(timezone.utc).isoformat(),
+                    "fetched_at": source.fetched_at.astimezone(UTC).isoformat(),
                     "deduplicated": True,
                 },
             )
@@ -84,7 +83,7 @@ def ingest_research_source(
             "source_type": source.source_type,
             "uri": source.uri,
             "title": source.title,
-            "fetched_at": source.fetched_at.astimezone(timezone.utc).isoformat(),
+            "fetched_at": source.fetched_at.astimezone(UTC).isoformat(),
         },
     )
 

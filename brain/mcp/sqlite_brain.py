@@ -14,7 +14,6 @@ from brain.core.hierarchy import HierarchicalNetwork
 from brain.memory.persistence import (
     HIERARCHY_FORMAT_VERSION,
     _dict_to_hierarchy,
-    _belief_to_dict,
     _hierarchy_to_dict,
 )
 
@@ -122,7 +121,9 @@ def load_hierarchy_sqlite(db_path: Path, scope: str) -> HierarchicalNetwork:
         cur = conn.cursor()
         cur.execute("SELECT payload FROM beliefs ORDER BY hint")
         belief_dicts = [json.loads(r[0]) for r in cur.fetchall()]
-        cur.execute("SELECT n_propagations, levels_json, parents_json FROM network_meta WHERE id = 1")
+        cur.execute(
+            "SELECT n_propagations, levels_json, parents_json FROM network_meta WHERE id = 1"
+        )
         meta = cur.fetchone()
         cur.execute("SELECT src, dst, weight FROM edges")
         edge_rows = cur.fetchall()

@@ -3,8 +3,8 @@
 from __future__ import annotations
 
 import time
+from collections.abc import Callable
 from dataclasses import dataclass
-from typing import Callable, Optional
 
 from brain.episodic.episode import Episode, EpisodeStore, new_episode_id
 
@@ -22,7 +22,7 @@ def consolidate_episodes(
     *,
     min_gap_s: float = 300.0,
     max_gap_s: float = 1800.0,
-    summary_fn: Optional[Callable[[list[str]], str]] = None,
+    summary_fn: Callable[[list[str]], str] | None = None,
 ) -> ConsolidationReport:
     """Cluster by time gaps; optional ``summary_fn`` for LLM summaries (Haiku in prod)."""
     if len(observations) < 3:
@@ -30,7 +30,7 @@ def consolidate_episodes(
     observations = sorted(observations, key=lambda x: x[0])
     clusters: list[list[tuple[float, str, list[str]]]] = []
     cur: list[tuple[float, str, list[str]]] = [observations[0]]
-    for prev, nxt in zip(observations, observations[1:]):
+    for prev, nxt in zip(observations, observations[1:], strict=False):
         dt = nxt[0] - prev[0]
         if dt <= min_gap_s or (dt <= max_gap_s and set(prev[2]) & set(nxt[2])):
             cur.append(nxt)

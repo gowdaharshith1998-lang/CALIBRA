@@ -4,11 +4,9 @@ from __future__ import annotations
 
 import json
 import sqlite3
-import time
 import uuid
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Optional
 
 
 @dataclass
@@ -21,7 +19,7 @@ class Episode:
     observation_count: int
     related_belief_ids: list[str]
     raw_observations: list[str]
-    metadata: Optional[dict] = None
+    metadata: dict | None = None
 
 
 class EpisodeStore:

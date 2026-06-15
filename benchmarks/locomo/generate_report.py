@@ -5,8 +5,8 @@ Run after both arms complete:
 """
 
 from __future__ import annotations
+
 import json
-import time
 from datetime import datetime
 from pathlib import Path
 
@@ -34,10 +34,16 @@ def load_arm(path: Path, arm_name: str) -> dict:
     return data["arms"][arm_name]
 
 
-def build_paired_f1(bl_answers: list[dict], cal_answers: list[dict]) -> tuple[list[float], list[float]]:
+def build_paired_f1(
+    bl_answers: list[dict], cal_answers: list[dict]
+) -> tuple[list[float], list[float]]:
     """Match answers by (conversation_id, question_id), return parallel (bl_f1, cal_f1) lists."""
-    bl_map = {(a["conversation_id"], a["question_id"]): a for a in bl_answers if a.get("error") is None}
-    cal_map = {(a["conversation_id"], a["question_id"]): a for a in cal_answers if a.get("error") is None}
+    bl_map = {
+        (a["conversation_id"], a["question_id"]): a for a in bl_answers if a.get("error") is None
+    }
+    cal_map = {
+        (a["conversation_id"], a["question_id"]): a for a in cal_answers if a.get("error") is None
+    }
     keys = sorted(set(bl_map) & set(cal_map))
     bl_f1 = [bl_map[k]["f1"] for k in keys]
     cal_f1 = [cal_map[k]["f1"] for k in keys]
@@ -126,8 +132,16 @@ def generate_report() -> None:
     # ── Adversarial scoring caveat ─────────────────────────────────────────────
     # Adversarial questions have gold="" → contains_match always True → J=1.0.
     # Exclude from non-adversarial J-score computation.
-    bl_j_nonadv = [a["j"] for a in bl_answers if a.get("error") is None and a.get("category", "") != "adversarial"]
-    cal_j_nonadv = [a["j"] for a in cal_answers if a.get("error") is None and a.get("category", "") != "adversarial"]
+    bl_j_nonadv = [
+        a["j"]
+        for a in bl_answers
+        if a.get("error") is None and a.get("category", "") != "adversarial"
+    ]
+    cal_j_nonadv = [
+        a["j"]
+        for a in cal_answers
+        if a.get("error") is None and a.get("category", "") != "adversarial"
+    ]
     bl_j_nonadv_mean = sum(bl_j_nonadv) / len(bl_j_nonadv) if bl_j_nonadv else 0.0
     cal_j_nonadv_mean = sum(cal_j_nonadv) / len(cal_j_nonadv) if cal_j_nonadv else 0.0
 
@@ -139,7 +153,9 @@ def generate_report() -> None:
     lines.append("# LoCoMo Phase 6.4 Benchmark Report")
     lines.append(f"\n**Generated:** {now}  ")
     lines.append("**Branch:** active-inference  ")
-    lines.append("**Dataset:** Maharana et al. NAACL 2024 (arxiv:2402.17753), stratified 500-Q sample  ")
+    lines.append(
+        "**Dataset:** Maharana et al. NAACL 2024 (arxiv:2402.17753), stratified 500-Q sample  "
+    )
     lines.append("**Answering model (both arms):** claude-sonnet-4-6  ")
     lines.append("**Extraction model (calibra arm):** claude-sonnet-4-6  ")
 
@@ -148,10 +164,16 @@ def generate_report() -> None:
     lines.append("## 1. Headline Results")
     lines.append("\n| Metric | Sonnet-baseline | Calibra-on-Sonnet | Δ (calibra − baseline) |")
     lines.append("|--------|----------------|-------------------|-------------------------|")
-    lines.append(f"| F1 | {bl_f1_mean:.4f} ({fmt_ci(bl_f1_lo, bl_f1_hi)}) | {cal_f1_mean:.4f} ({fmt_ci(cal_f1_lo, cal_f1_hi)}) | {delta_mean:+.4f} ({fmt_ci(delta_lo, delta_hi)}) |")
+    lines.append(
+        f"| F1 | {bl_f1_mean:.4f} ({fmt_ci(bl_f1_lo, bl_f1_hi)}) | {cal_f1_mean:.4f} ({fmt_ci(cal_f1_lo, cal_f1_hi)}) | {delta_mean:+.4f} ({fmt_ci(delta_lo, delta_hi)}) |"
+    )
     lines.append(f"| EM | {bl_em_mean:.4f} | {cal_em_mean:.4f} | {cal_em_mean - bl_em_mean:+.4f} |")
-    lines.append(f"| J-score (all) | {bl_j_mean:.4f} ({fmt_ci(bl_j_lo, bl_j_hi)}) | {cal_j_mean:.4f} ({fmt_ci(cal_j_lo, cal_j_hi)}) | {cal_j_mean - bl_j_mean:+.4f} |")
-    lines.append(f"| J-score (excl. adversarial) | {bl_j_nonadv_mean:.4f} | {cal_j_nonadv_mean:.4f} | {cal_j_nonadv_mean - bl_j_nonadv_mean:+.4f} |")
+    lines.append(
+        f"| J-score (all) | {bl_j_mean:.4f} ({fmt_ci(bl_j_lo, bl_j_hi)}) | {cal_j_mean:.4f} ({fmt_ci(cal_j_lo, cal_j_hi)}) | {cal_j_mean - bl_j_mean:+.4f} |"
+    )
+    lines.append(
+        f"| J-score (excl. adversarial) | {bl_j_nonadv_mean:.4f} | {cal_j_nonadv_mean:.4f} | {cal_j_nonadv_mean - bl_j_nonadv_mean:+.4f} |"
+    )
     lines.append(f"| N (answered) | {len(bl_f1_all)} | {len(cal_f1_all)} | — |")
     lines.append(f"| N (errors) | {bl['n_errored']} | {cal['n_errored']} | — |")
 
@@ -181,21 +203,39 @@ def generate_report() -> None:
         cal_mean = sum(cal_vals) / len(cal_vals) if cal_vals else 0.0
         delta = cal_mean - bl_mean
         note = " ⚠️" if cat == "adversarial" else ""
-        lines.append(f"| {cat}{note} | {bl_mean:.4f} | {cal_mean:.4f} | {delta:+.4f} | {len(bl_vals)} | {len(cal_vals)} |")
-    lines.append("\n⚠️ Adversarial questions have `gold=\"\"` in this dataset. `contains_match(\"\", pred)` is always True,")
-    lines.append("so J-score=1.0 for all adversarial questions regardless of answer quality. F1=0.0 because")
-    lines.append("no overlap with empty string. Adversarial F1/J are not interpretable; treat as 0 useful signal.")
+        lines.append(
+            f"| {cat}{note} | {bl_mean:.4f} | {cal_mean:.4f} | {delta:+.4f} | {len(bl_vals)} | {len(cal_vals)} |"
+        )
+    lines.append(
+        '\n⚠️ Adversarial questions have `gold=""` in this dataset. `contains_match("", pred)` is always True,'
+    )
+    lines.append(
+        "so J-score=1.0 for all adversarial questions regardless of answer quality. F1=0.0 because"
+    )
+    lines.append(
+        "no overlap with empty string. Adversarial F1/J are not interpretable; treat as 0 useful signal."
+    )
 
     # ── Section 4: Latency ────────────────────────────────────────────────────
     lines.append("\n---\n")
     lines.append("## 4. Latency")
     lines.append("\n| Arm | Median (s) | p95 (s) | Note |")
     lines.append("|-----|-----------|---------|------|")
-    lines.append(f"| Sonnet-baseline | {bl_lat.get('median_s', 0):.1f} | {bl_lat.get('p95_s', 0):.1f} | Includes semaphore wait time |")
-    lines.append(f"| Calibra-on-Sonnet | {cal_lat.get('median_s', 0):.1f} | {cal_lat.get('p95_s', 0):.1f} | Sequential per conversation |")
-    lines.append("\n**Note:** Latency measured from task creation to completion (before `async with semaphore`).")
-    lines.append("With concurrency=10 and 500 questions enqueued simultaneously, tasks near the tail of the")
-    lines.append("semaphore queue accumulate hundreds of seconds of wait time. Median ~463s for baseline")
+    lines.append(
+        f"| Sonnet-baseline | {bl_lat.get('median_s', 0):.1f} | {bl_lat.get('p95_s', 0):.1f} | Includes semaphore wait time |"
+    )
+    lines.append(
+        f"| Calibra-on-Sonnet | {cal_lat.get('median_s', 0):.1f} | {cal_lat.get('p95_s', 0):.1f} | Sequential per conversation |"
+    )
+    lines.append(
+        "\n**Note:** Latency measured from task creation to completion (before `async with semaphore`)."
+    )
+    lines.append(
+        "With concurrency=10 and 500 questions enqueued simultaneously, tasks near the tail of the"
+    )
+    lines.append(
+        "semaphore queue accumulate hundreds of seconds of wait time. Median ~463s for baseline"
+    )
     lines.append("reflects queue wait, not actual LLM response time (which is typically 15–30s).")
 
     # ── Section 5: Brain state stats ─────────────────────────────────────────
@@ -221,7 +261,9 @@ def generate_report() -> None:
         lines.append(f"\n**Total extractions:** {total_extractions}  ")
         lines.append(f"**Mean beliefs per conversation:** {avg_beliefs:.1f}  ")
         lines.append(f"**Mean confidence:** {avg_conf:.3f}  ")
-        lines.append(f"\n**Max drain per conversation:** 50 items (see §8 Limitations for rationale).")
+        lines.append(
+            "\n**Max drain per conversation:** 50 items (see §8 Limitations for rationale)."
+        )
     else:
         lines.append("\nNo brain stats logged (calibra arm may have run without LLM extractor).")
 
@@ -233,11 +275,15 @@ def generate_report() -> None:
     if bl_errs:
         lines.append("\n### Baseline errors (first 5):")
         for e in bl_errs[:5]:
-            lines.append(f"- `{e['conversation_id']}/{e['question_id']}`: {e.get('error', '')[:120]}")
+            lines.append(
+                f"- `{e['conversation_id']}/{e['question_id']}`: {e.get('error', '')[:120]}"
+            )
     if cal_errs:
         lines.append("\n### Calibra errors (first 5):")
         for e in cal_errs[:5]:
-            lines.append(f"- `{e['conversation_id']}/{e['question_id']}`: {e.get('error', '')[:120]}")
+            lines.append(
+                f"- `{e['conversation_id']}/{e['question_id']}`: {e.get('error', '')[:120]}"
+            )
     if not bl_errs and not cal_errs:
         lines.append("\nNo errors in either arm.")
 
@@ -250,7 +296,9 @@ def generate_report() -> None:
             lines.append(f"\n**Q:** {bl_a['question']}")
             lines.append(f"**Gold:** {bl_a['gold']}")
             lines.append(f"**Baseline:** {bl_a['pred'][:200]} _(F1={bl_a['f1']:.2f})_")
-            lines.append(f"**Calibra:** {cal_a['pred'][:200]} _(F1={cal_a['f1']:.2f}, Δ={delta:+.2f})_")
+            lines.append(
+                f"**Calibra:** {cal_a['pred'][:200]} _(F1={cal_a['f1']:.2f}, Δ={delta:+.2f})_"
+            )
             lines.append(f"**Category:** {bl_a.get('category', 'unknown')}")
     else:
         lines.append("\nNo cases with Δ F1 > 0.2 found in paired questions.")
@@ -261,7 +309,9 @@ def generate_report() -> None:
             lines.append(f"\n**Q:** {bl_a['question']}")
             lines.append(f"**Gold:** {bl_a['gold']}")
             lines.append(f"**Baseline:** {bl_a['pred'][:200]} _(F1={bl_a['f1']:.2f})_")
-            lines.append(f"**Calibra:** {cal_a['pred'][:200]} _(F1={cal_a['f1']:.2f}, Δ={delta:+.2f})_")
+            lines.append(
+                f"**Calibra:** {cal_a['pred'][:200]} _(F1={cal_a['f1']:.2f}, Δ={delta:+.2f})_"
+            )
             lines.append(f"**Category:** {bl_a.get('category', 'unknown')}")
     else:
         lines.append("\nNo cases with Δ F1 < -0.2 found in paired questions.")

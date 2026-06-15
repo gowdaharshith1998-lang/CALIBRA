@@ -3,10 +3,12 @@
 from __future__ import annotations
 
 from brain.amplifier.reasoning_packet import ReasoningPacket
-from brain.amplifier.synthesizer import synthesize, _clean_repeated_output
+from brain.amplifier.synthesizer import _clean_repeated_output, synthesize
 
 
-def _packet(query: str, facts: tuple[str, ...], *, warnings: tuple[str, ...] = ()) -> ReasoningPacket:
+def _packet(
+    query: str, facts: tuple[str, ...], *, warnings: tuple[str, ...] = ()
+) -> ReasoningPacket:
     return ReasoningPacket(
         query=query,
         facts=facts,

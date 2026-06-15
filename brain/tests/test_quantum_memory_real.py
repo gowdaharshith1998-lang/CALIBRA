@@ -49,7 +49,9 @@ def test_double_slit_interference_terms():
 
 
 def test_repeated_measurement_matches_born_statistics():
-    state = MemoryState(np.array([np.sqrt(0.7), np.sqrt(0.3)], dtype=np.complex128), basis_labels=["0", "1"])
+    state = MemoryState(
+        np.array([np.sqrt(0.7), np.sqrt(0.3)], dtype=np.complex128), basis_labels=["0", "1"]
+    )
     observable = np.array([[1.0, 0.0], [0.0, -1.0]], dtype=np.complex128)
 
     outcomes: list[int] = []

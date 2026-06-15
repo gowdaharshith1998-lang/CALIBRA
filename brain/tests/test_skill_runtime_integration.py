@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime, timezone
 
 from brain.context import GraphContextBuilder
 from brain.evolution import LearningEvent
@@ -15,8 +15,8 @@ from brain.skills import (
     TriggerMatcher,
     graph_node_to_skill,
     skill_to_graph_node,
-    write_skill_to_graph,
     validate_generation_success,
+    write_skill_to_graph,
 )
 from brain.skills.skill import Skill
 
@@ -25,7 +25,7 @@ def test_terminal_log_compiles_to_skill_with_generation_validators():
     event = LearningEvent(
         id="lg1",
         event_type="model_output_verified",
-        created_at=datetime(2026, 1, 2, tzinfo=timezone.utc),
+        created_at=datetime(2026, 1, 2, tzinfo=UTC),
         summary="model loading",
         output_text="Hello. model loaded. status: ok. local_generation: ok. tests passed.",
     )

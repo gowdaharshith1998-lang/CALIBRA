@@ -35,9 +35,7 @@ class Workspace:
                 "current_focus_belief_id", current.current_focus_belief_id
             ),
             "current_query": updates.get("current_query", current.current_query),
-            "current_uncertainty": updates.get(
-                "current_uncertainty", current.current_uncertainty
-            ),
+            "current_uncertainty": updates.get("current_uncertainty", current.current_uncertainty),
             "goal_id": updates.get("goal_id", current.goal_id),
             "timestamp": time.time(),
         }

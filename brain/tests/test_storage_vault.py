@@ -2,12 +2,17 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timedelta, timezone
+from datetime import UTC, datetime, timedelta, timezone
 
 from brain.evolution import EvolutionLog, LearningEvent
 from brain.graph_memory import GraphEdge, GraphNode, InMemoryGraphMemory
-from brain.storage import LocalVault, MemoryPolicy
-from brain.storage import deserialize_graph_node, deserialize_learning_event, serialize_graph_node
+from brain.storage import (
+    LocalVault,
+    MemoryPolicy,
+    deserialize_graph_node,
+    deserialize_learning_event,
+    serialize_graph_node,
+)
 
 
 def _node(node_id: str, text: str, *, trust: float = 0.5, confidence: float = 0.5) -> GraphNode:
@@ -20,7 +25,9 @@ def _node(node_id: str, text: str, *, trust: float = 0.5, confidence: float = 0.
     )
 
 
-def _edge(edge_id: str, source: str, target: str, *, edge_type: str = "supports", weight: float = 1.0) -> GraphEdge:
+def _edge(
+    edge_id: str, source: str, target: str, *, edge_type: str = "supports", weight: float = 1.0
+) -> GraphEdge:
     return GraphEdge(
         id=edge_id,
         source_id=source,
@@ -34,7 +41,7 @@ def _event(event_id: str, summary: str) -> LearningEvent:
     return LearningEvent(
         id=event_id,
         event_type="query_answered",
-        created_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=timezone.utc),
+        created_at=datetime(2026, 1, 1, 12, 0, 0, tzinfo=UTC),
         summary=summary,
         node_ids=("n1", "n2"),
     )
@@ -50,7 +57,7 @@ def test_memory_policy_blocks_never_store():
 def test_memory_policy_blocks_expired_policy():
     policy = MemoryPolicy(
         storage_mode="local_only",
-        expires_at=datetime.now(timezone.utc) - timedelta(seconds=10),
+        expires_at=datetime.now(UTC) - timedelta(seconds=10),
     )
     assert policy.is_expired() is True
     assert policy.can_store_locally() is False
@@ -83,7 +90,7 @@ def test_learning_events_round_trip(tmp_path):
     loaded = vault.load_evolution_log()
     ids = [event.id for event in loaded.list()]
     assert ids == ["e1", "e2"]
-    assert all(event.created_at.tzinfo == timezone.utc for event in loaded.list())
+    assert all(event.created_at.tzinfo == UTC for event in loaded.list())
 
 
 def test_complex_amplitude_survives_serialization(tmp_path):

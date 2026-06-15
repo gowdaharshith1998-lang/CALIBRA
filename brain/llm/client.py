@@ -28,10 +28,9 @@ Backwards compatibility:
 """
 
 from __future__ import annotations
-from dataclasses import dataclass
-from typing import Optional
-import time
 
+import time
+from dataclasses import dataclass
 
 DEFAULT_MODEL = "microsoft/Phi-4-mini-instruct"
 
@@ -39,6 +38,7 @@ DEFAULT_MODEL = "microsoft/Phi-4-mini-instruct"
 @dataclass
 class ChatResponse:
     """Outcome of a single client.chat() call."""
+
     text: str
     tokens_in: int
     tokens_out: int
@@ -85,7 +85,7 @@ class LocalLLMClient:
         if self._model is not None:
             return
         # Defer import so module import is cheap
-        from transformers import AutoTokenizer, AutoModelForCausalLM
+        from transformers import AutoModelForCausalLM, AutoTokenizer
 
         # trust_remote_code=False forces transformers to use its built-in
         # implementation. Phi-4 family is supported natively since 4.49;
@@ -110,8 +110,8 @@ class LocalLLMClient:
     def chat(
         self,
         messages: list[dict],
-        max_new_tokens: Optional[int] = None,
-        temperature: Optional[float] = None,
+        max_new_tokens: int | None = None,
+        temperature: float | None = None,
     ) -> ChatResponse:
         """
         Run one chat completion.

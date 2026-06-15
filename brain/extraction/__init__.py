@@ -12,12 +12,12 @@ Public surface:
     observe_text, ExtractionResult                       — pipeline.py
 """
 
-from brain.extraction.base import Triple, Extractor
+from brain.extraction.base import Extractor, Triple
+from brain.extraction.llm_adapters import GenericLLMExtractor, OpusExtractor
 from brain.extraction.mock import MockExtractor
-from brain.extraction.regex import RegexExtractor
-from brain.extraction.llm_adapters import OpusExtractor, GenericLLMExtractor
 from brain.extraction.ollama_adapter import OllamaExtractor
-from brain.extraction.pipeline import observe_text, ExtractionResult
+from brain.extraction.pipeline import ExtractionResult, observe_text
+from brain.extraction.regex import RegexExtractor
 
 __all__ = [
     "Triple",

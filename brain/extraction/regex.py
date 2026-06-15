@@ -17,16 +17,16 @@ useful for high-precision patterns and as a fast pre-filter.
 """
 
 from __future__ import annotations
+
 import re
 
 from brain.extraction.base import Extractor, Triple
 
-
 # Confidence levels — tuned by hand. Tight regex patterns get high
 # confidence; looser ones get lower.
-CONF_FIRST_PERSON = 0.95   # "I am X" / "My name is X" — very tight
-CONF_TIGHT = 0.85          # "X works at Y" / "X lives in Y"
-CONF_LOOSE = 0.70          # "X is Y" — many false positives in real text
+CONF_FIRST_PERSON = 0.95  # "I am X" / "My name is X" — very tight
+CONF_TIGHT = 0.85  # "X works at Y" / "X lives in Y"
+CONF_LOOSE = 0.70  # "X is Y" — many false positives in real text
 
 
 # Patterns are ordered specifically so first-person matches happen BEFORE
@@ -35,29 +35,41 @@ _PATTERNS = [
     # First-person identity
     (
         re.compile(r"\bmy name is ([A-Z][\w'-]*(?:\s[A-Z][\w'-]*)?)", re.IGNORECASE),
-        "user", "name", CONF_FIRST_PERSON,
+        "user",
+        "name",
+        CONF_FIRST_PERSON,
     ),
     (
         re.compile(r"\bi am (?:a |an |the )?([\w\s'-]+?)(?:[.,;!?]|$)", re.IGNORECASE),
-        "user", "is_a", CONF_FIRST_PERSON,
+        "user",
+        "is_a",
+        CONF_FIRST_PERSON,
     ),
     # Third-person tight patterns
     (
         re.compile(r"\b([\w'-]+) works at ([\w\s&'-]+?)(?:[.,;!?]|$)", re.IGNORECASE),
-        None, "works_at", CONF_TIGHT,
+        None,
+        "works_at",
+        CONF_TIGHT,
     ),
     (
         re.compile(r"\b([\w'-]+) lives in ([\w\s'-]+?)(?:[.,;!?]|$)", re.IGNORECASE),
-        None, "lives_in", CONF_TIGHT,
+        None,
+        "lives_in",
+        CONF_TIGHT,
     ),
     (
         re.compile(r"\b([\w'-]+) likes ([\w\s'-]+?)(?:[.,;!?]|$)", re.IGNORECASE),
-        None, "likes", CONF_TIGHT,
+        None,
+        "likes",
+        CONF_TIGHT,
     ),
     # Loose generic
     (
         re.compile(r"\b([\w'-]+) is (?:a |an |the )?([\w\s'-]+?)(?:[.,;!?]|$)", re.IGNORECASE),
-        None, "is_a", CONF_LOOSE,
+        None,
+        "is_a",
+        CONF_LOOSE,
     ),
 ]
 
@@ -95,12 +107,14 @@ class RegexExtractor(Extractor):
                     continue
                 seen.add(key)
 
-                triples.append(Triple(
-                    subject=subject,
-                    predicate=predicate,
-                    object=obj,
-                    confidence=conf,
-                    source_text=text,
-                ))
+                triples.append(
+                    Triple(
+                        subject=subject,
+                        predicate=predicate,
+                        object=obj,
+                        confidence=conf,
+                        source_text=text,
+                    )
+                )
 
         return triples

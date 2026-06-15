@@ -5,19 +5,21 @@ from pathlib import Path
 import pytest
 
 from brain.core.belief import Belief
-from brain.extraction.base import Triple, Extractor
+from brain.extraction.base import Extractor, Triple
 from brain.extraction.regex import RegexExtractor
 from brain.mcp.config import CalibraConfig
-from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.extraction_queue import ExtractionQueue
+from brain.mcp.persistence import BrainStore, Scope
 from brain.mcp.tools import CalibraTools
 
 
 class _FakeExtractor(Extractor):
     """Returns a configurable list of triples — used for deterministic
     LLM-extractor tests."""
+
     def __init__(self, triples: list[Triple]):
         self._triples = triples
+
     def extract(self, text: str) -> list[Triple]:
         return list(self._triples)
 
@@ -159,9 +161,11 @@ def test_drain_queue_no_op_without_llm_extractor(tmp_path):
 def test_drain_queue_processes_with_fake_llm(tmp_path):
     t = _build(tmp_path)
     t.observe_text("Some random text")
-    t.llm_extractor = _FakeExtractor([
-        Triple(subject="user", predicate="role", object="researcher", confidence=0.9),
-    ])
+    t.llm_extractor = _FakeExtractor(
+        [
+            Triple(subject="user", predicate="role", object="researcher", confidence=0.9),
+        ]
+    )
     n = t.drain_queue()
     assert n == 1
     assert "user_role" in t.store.project_brain.network.beliefs
@@ -172,9 +176,11 @@ def test_drain_queue_dedupes_against_existing_beliefs(tmp_path):
     t = _build(tmp_path)
     t.observe("user_role", "engineer")
     t.observe_text("...")
-    t.llm_extractor = _FakeExtractor([
-        Triple(subject="user", predicate="role", object="manager", confidence=0.9),
-    ])
+    t.llm_extractor = _FakeExtractor(
+        [
+            Triple(subject="user", predicate="role", object="manager", confidence=0.9),
+        ]
+    )
     t.drain_queue()
     # The fake LLM tried to add user_role again — skipped via dedup,
     # so the belief value stays as 'engineer'.

@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from brain.context import GraphContextBuilder
 from brain.graph_memory import InMemoryGraphMemory
 from brain.research import (
@@ -9,15 +11,13 @@ from brain.research import (
     fetch_from_text,
     ingest_github_readme_text,
     ingest_paper_text,
-    ingest_url_text,
     ingest_research_source,
+    ingest_url_text,
+    research_source_to_document,
+    source_fetcher,
 )
-from brain.research import research_source_to_document
-from brain.storage import MemoryPolicy
 from brain.research.research_source import ResearchSource
-from brain.research import source_fetcher
-
-import pytest
+from brain.storage import MemoryPolicy
 
 
 def test_manual_research_source_creates_evidence_and_claim_nodes():

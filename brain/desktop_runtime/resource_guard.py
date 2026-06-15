@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from dataclasses import dataclass
 import os
 import sys
+from collections.abc import Callable
+from dataclasses import dataclass
 from threading import Event, Thread
-from typing import Callable
 
 import psutil
 
@@ -69,7 +69,7 @@ class MemoryWatchdog:
         self._stop = Event()
         self._thread = Thread(target=self._run, name=f"{label}-memory-watchdog", daemon=True)
 
-    def start(self) -> "MemoryWatchdog":
+    def start(self) -> MemoryWatchdog:
         self._thread.start()
         return self
 

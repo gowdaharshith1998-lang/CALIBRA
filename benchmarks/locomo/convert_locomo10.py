@@ -29,6 +29,7 @@ typically anchor). speaker_b → "assistant".
 """
 
 from __future__ import annotations
+
 import json
 import sys
 from pathlib import Path
@@ -45,8 +46,7 @@ def convert(src: Path, dst: Path) -> None:
         # Iterate sessions in order. Keys look like session_1, session_2, ...
         # plus session_N_date_time markers we ignore.
         session_keys = sorted(
-            (k for k in conv.keys()
-             if k.startswith("session_") and not k.endswith("date_time")),
+            (k for k in conv.keys() if k.startswith("session_") and not k.endswith("date_time")),
             key=lambda k: int(k.split("_")[1]),
         )
         turns: list[dict] = []
@@ -63,26 +63,32 @@ def convert(src: Path, dst: Path) -> None:
             answer = qa.get("answer", "")
             if not isinstance(answer, str):
                 answer = json.dumps(answer)
-            questions.append({
-                "id": f"{c['sample_id']}-q{i}",
-                "text": qa["question"],
-                "answer": str(answer),
-                "category": qa.get("category", "unknown"),
-            })
+            questions.append(
+                {
+                    "id": f"{c['sample_id']}-q{i}",
+                    "text": qa["question"],
+                    "answer": str(answer),
+                    "category": qa.get("category", "unknown"),
+                }
+            )
 
-        out.append({
-            "conversation_id": c["sample_id"],
-            "turns": turns,
-            "questions": questions,
-        })
+        out.append(
+            {
+                "conversation_id": c["sample_id"],
+                "turns": turns,
+                "questions": questions,
+            }
+        )
 
     dst.parent.mkdir(parents=True, exist_ok=True)
     with open(dst, "w") as f:
         json.dump(out, f, indent=2)
-    print(f"wrote {len(out)} conversations, "
-          f"{sum(len(c['turns']) for c in out)} turns, "
-          f"{sum(len(c['questions']) for c in out)} questions, "
-          f"to {dst}")
+    print(
+        f"wrote {len(out)} conversations, "
+        f"{sum(len(c['turns']) for c in out)} turns, "
+        f"{sum(len(c['questions']) for c in out)} questions, "
+        f"to {dst}"
+    )
 
 
 if __name__ == "__main__":

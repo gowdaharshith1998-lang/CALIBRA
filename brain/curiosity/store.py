@@ -6,8 +6,9 @@ import sqlite3
 import threading
 import time
 import uuid
+from collections.abc import Mapping
 from pathlib import Path
-from typing import Any, Mapping, Optional
+from typing import Any
 
 
 class CuriosityStore:
@@ -108,7 +109,7 @@ class CuriosityStore:
             for r in rows
         ]
 
-    def mark_answered(self, question_id: str, answer_text: str) -> Optional[Mapping[str, Any]]:
+    def mark_answered(self, question_id: str, answer_text: str) -> Mapping[str, Any] | None:
         ans = answer_text.strip()
         if not ans:
             return None

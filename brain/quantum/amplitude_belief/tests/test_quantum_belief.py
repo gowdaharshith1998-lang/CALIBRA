@@ -33,11 +33,16 @@ def test_quantum_belief_state_vector_l2_normalized_at_construction():
 
 def test_quantum_belief_rejects_mismatched_basis_labels_length():
     with pytest.raises(ValueError):
-        QuantumBelief(state_vector=np.array([1.0 + 0.0j], dtype=np.complex128), basis_labels=["a", "b"])
+        QuantumBelief(
+            state_vector=np.array([1.0 + 0.0j], dtype=np.complex128), basis_labels=["a", "b"]
+        )
 
 
 def test_born_rule_outputs_nonnegative_and_sums_to_one():
-    qb = QuantumBelief(state_vector=np.array([1.0 + 0.0j, 1.0 + 0.0j], dtype=np.complex128), basis_labels=["x", "y"])
+    qb = QuantumBelief(
+        state_vector=np.array([1.0 + 0.0j, 1.0 + 0.0j], dtype=np.complex128),
+        basis_labels=["x", "y"],
+    )
     probs = qb.measure()
     assert set(probs.keys()) == {"x", "y"}
     assert all(p >= 0.0 for p in probs.values())
@@ -108,4 +113,3 @@ def test_from_probabilities_rejects_negative_or_empty():
 def test_from_probabilities_rejects_all_zero_mass():
     with pytest.raises(ValueError):
         from_probabilities({"a": 0.0, "b": 0.0})
-

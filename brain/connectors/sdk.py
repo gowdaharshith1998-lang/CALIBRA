@@ -11,8 +11,8 @@ from brain.storage import LocalVault, MemoryPolicy
 
 from .local_session import LocalCalibraSession
 from .tool_protocol import (
-    ContextCompileResponse,
     ContextCompileRequest,
+    ContextCompileResponse,
     MemoryWriteRequest,
     MemoryWriteResponse,
 )
@@ -25,7 +25,7 @@ class Calibra:
     vault: LocalVault | None
 
     @classmethod
-    def local(cls, vault_path: str | None = None, use_local_model: bool = False) -> "Calibra":
+    def local(cls, vault_path: str | None = None, use_local_model: bool = False) -> Calibra:
         if use_local_model:
             os.environ["CALIBRA_USE_LOCAL_MODEL"] = "1"
         else:

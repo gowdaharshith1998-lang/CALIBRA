@@ -25,6 +25,7 @@ def select_collapsed_context(memories, query_observable, *, limit: int = 8):
     """
     # Legacy signature: (graph, query)
     from brain.graph_memory import InMemoryGraphMemory
+
     if isinstance(memories, InMemoryGraphMemory) and isinstance(query_observable, str):
         amplitudes = traverse_memory(memories, query_observable)
         return collapse_nodes(query_observable, amplitudes, limit=limit)

@@ -29,7 +29,7 @@ def _build_parser() -> argparse.ArgumentParser:
     activate = sub.add_parser("activate", help="Activate a downloaded model")
     activate.add_argument("model")
 
-    unload = sub.add_parser("unload", help="Deactivate all active models")
+    sub.add_parser("unload", help="Deactivate all active models")
 
     return parser
 

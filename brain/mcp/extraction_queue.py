@@ -9,16 +9,18 @@ without an LLM available.
 """
 
 from __future__ import annotations
+
 import json
 import logging
 import os
-import time
 import threading
-from dataclasses import dataclass, asdict, field
+import time
+from collections.abc import Callable
+from dataclasses import asdict, dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional, TYPE_CHECKING
+from typing import TYPE_CHECKING
 
-from brain.extraction.base import Extractor, ExtractionError, Triple
+from brain.extraction.base import ExtractionError, Extractor, Triple
 
 if TYPE_CHECKING:
     from brain.mcp.tools import CalibraTools
@@ -33,10 +35,11 @@ class QueueItem:
     ExtractionError. Pre-Phase-5.1b queue files lack the `status` key —
     `_read_items` handles that via dict-tolerant construction below.
     """
+
     text: str
-    scope: str            # "global" | "project"
+    scope: str  # "global" | "project"
     enqueued_at: float
-    project_dir: str       # which project this came from
+    project_dir: str  # which project this came from
     status: str = "pending"
 
 
@@ -55,8 +58,10 @@ class ExtractionQueue:
 
     def enqueue(self, text: str, scope: str, project_dir: str) -> None:
         item = QueueItem(
-            text=text, scope=scope,
-            enqueued_at=time.time(), project_dir=project_dir,
+            text=text,
+            scope=scope,
+            enqueued_at=time.time(),
+            project_dir=project_dir,
         )
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._lock:
@@ -86,13 +91,15 @@ class ExtractionQueue:
                 if not isinstance(obj, dict):
                     continue
                 try:
-                    items.append(QueueItem(
-                        text=obj["text"],
-                        scope=obj["scope"],
-                        enqueued_at=float(obj["enqueued_at"]),
-                        project_dir=obj["project_dir"],
-                        status=obj.get("status", "pending"),
-                    ))
+                    items.append(
+                        QueueItem(
+                            text=obj["text"],
+                            scope=obj["scope"],
+                            enqueued_at=float(obj["enqueued_at"]),
+                            project_dir=obj["project_dir"],
+                            status=obj.get("status", "pending"),
+                        )
+                    )
                 except (KeyError, TypeError, ValueError):
                     continue
         return items
@@ -100,7 +107,7 @@ class ExtractionQueue:
     def drain(
         self,
         handler: Callable[[QueueItem], list[Triple]],
-        max_items: Optional[int] = None,
+        max_items: int | None = None,
     ) -> int:
         """Process up to max_items pending items. Returns count processed.
 
@@ -137,7 +144,7 @@ class ExtractionQueue:
     # Phase 5.8: queue compaction
     # ──────────────────────────────────────────────────────────────────
 
-    def compact(self, retain_days: float = 7.0) -> "CompactionReport":
+    def compact(self, retain_days: float = 7.0) -> CompactionReport:
         """Drop drained / failed markers older than `retain_days`.
 
         Pending items are always preserved regardless of age — they still
@@ -153,8 +160,11 @@ class ExtractionQueue:
 
         if not self.path.exists():
             return CompactionReport(
-                items_before=0, items_after=0, items_dropped=0,
-                bytes_before=0, bytes_after=0,
+                items_before=0,
+                items_after=0,
+                items_dropped=0,
+                bytes_before=0,
+                bytes_after=0,
             )
 
         cutoff = time.time() - retain_days * 86400.0
@@ -206,6 +216,7 @@ class ExtractionQueue:
 @dataclass
 class CompactionReport:
     """Phase 5.8 — what compact() did."""
+
     items_before: int
     items_after: int
     items_dropped: int
@@ -236,8 +247,8 @@ class BackgroundDrainer:
 
     def __init__(
         self,
-        queue: "ExtractionQueue",
-        tools: "CalibraTools",
+        queue: ExtractionQueue,
+        tools: CalibraTools,
         extractor: Extractor,
         poll_interval: float = 30.0,
         max_concurrent: int = 1,
@@ -264,7 +275,7 @@ class BackgroundDrainer:
         self._stop_event = threading.Event()
         self._semaphore = threading.Semaphore(max_concurrent)
         self._brain_lock = threading.Lock()
-        self._thread: Optional[threading.Thread] = None
+        self._thread: threading.Thread | None = None
         self._sleep_wake_evt = threading.Event()
         self._last_sleep_replay_at = 0.0
         self._sleep_deferred_until = 0.0
@@ -474,7 +485,7 @@ class BackgroundDrainer:
         self._last_curiosity_scan_at = now
 
     # ------------------------------------------------------------------
-    def drain_now(self, max_items: Optional[int] = None) -> int:
+    def drain_now(self, max_items: int | None = None) -> int:
         """On-demand drain. Returns number of pending items processed."""
         with self.queue._lock:
             items = self.queue._read_items()
@@ -551,14 +562,17 @@ class BackgroundDrainer:
             hint = f"{t.subject}_{t.predicate}"
 
             if self.governance_enabled:
-                from brain.governance import apply_governance, Mode
+                from brain.governance import Mode, apply_governance
+
                 mode = Mode.PERMISSIVE if hint in net.network.beliefs else Mode.STRICT
                 source = t.source_text or item.text
                 verdict = apply_governance(t, source, net, mode)
                 if not verdict.accept:
                     _DRAINER_LOG.info(
                         "governance vetoed (%s/%s): %s",
-                        verdict.filter, hint, verdict.reason,
+                        verdict.filter,
+                        hint,
+                        verdict.reason,
                     )
                     continue
                 if verdict.hedged_confidence is not None:
@@ -578,11 +592,7 @@ class BackgroundDrainer:
             except Exception as e:
                 _DRAINER_LOG.warning("apply triple failed (%s): %s", hint, e)
 
-        hints_added = [
-            f"{t.subject}_{t.predicate}"
-            for t in triples
-            if t.confidence >= 0.6
-        ]
+        hints_added = [f"{t.subject}_{t.predicate}" for t in triples if t.confidence >= 0.6]
         if hints_added and getattr(self.tools, "episode_store", None) is not None:
             dedup = list(dict.fromkeys(hints_added))
             self._episode_pending.append((float(item.enqueued_at), item.scope, item.text, dedup))

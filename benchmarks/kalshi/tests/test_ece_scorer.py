@@ -33,9 +33,9 @@ def test_ece_bin_assignment():
     preds = [0.0, 0.09, 0.1, 0.11, 0.99, 1.0]
     ys = [0, 0, 0, 0, 1, 1]
     bins = reliability_bins(preds, ys, n_bins=10)
-    assert bins[0].count == 2   # [0.0, 0.1)
-    assert bins[1].count == 2   # [0.1, 0.2)
-    assert bins[9].count == 2   # [0.9, 1.0]
+    assert bins[0].count == 2  # [0.0, 0.1)
+    assert bins[1].count == 2  # [0.1, 0.2)
+    assert bins[9].count == 2  # [0.9, 1.0]
 
 
 def test_ece_handles_empty_bins():
@@ -52,4 +52,3 @@ def test_ece_normalized_to_0_1():
     ys = [0, 1, 0, 1]
     ece = expected_calibration_error(preds, ys, n_bins=10)
     assert 0.0 <= ece <= 1.0
-

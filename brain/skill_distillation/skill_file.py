@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 
 
 @dataclass(frozen=True)
@@ -36,7 +36,7 @@ class SkillFile:
         object.__setattr__(self, "markdown", markdown)
         object.__setattr__(self, "tests", tuple(tests))
         object.__setattr__(self, "source_trace_ids", tuple(source_trace_ids))
-        timestamp = datetime.now(timezone.utc) if created_at is None else created_at
+        timestamp = datetime.now(UTC) if created_at is None else created_at
         if timestamp.tzinfo is None:
-            timestamp = timestamp.replace(tzinfo=timezone.utc)
+            timestamp = timestamp.replace(tzinfo=UTC)
         object.__setattr__(self, "created_at", timestamp)

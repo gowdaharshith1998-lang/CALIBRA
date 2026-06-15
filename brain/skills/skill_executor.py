@@ -21,7 +21,11 @@ class SkillExecutionPlan:
 class SkillExecutor:
     def plan(self, skill: Skill, query: str) -> SkillExecutionPlan:
         # Execution itself is intentionally disabled in this phase.
-        requires_human = skill.risk == "high" or skill.execution_mode == "manual_review" or skill.stage == "candidate"
+        requires_human = (
+            skill.risk == "high"
+            or skill.execution_mode == "manual_review"
+            or skill.stage == "candidate"
+        )
         requires_llm = not (skill.stage == "reflex" and skill.risk == "low")
         if skill.execution_mode == "safe_auto" and skill.risk == "low" and skill.stage == "reflex":
             requires_llm = False

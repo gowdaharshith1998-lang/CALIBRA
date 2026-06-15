@@ -12,7 +12,6 @@ from urllib.request import Request, urlopen
 
 from .safe_tool import ToolCall, ToolResult
 
-
 _URL_RE = re.compile(r"https?://[^\s)>\"]+")
 _RESULT_RE = re.compile(
     r'<a[^>]+class="result__a"[^>]+href="(?P<href>[^"]+)"[^>]*>(?P<title>.*?)</a>',
@@ -53,7 +52,9 @@ def _scrapling_fetch(url: str, *, max_chars: int) -> tuple[str, str]:
 
     text = ""
     try:
-        text = " ".join(str(item).strip() for item in page.css("body ::text").getall() if str(item).strip())
+        text = " ".join(
+            str(item).strip() for item in page.css("body ::text").getall() if str(item).strip()
+        )
     except Exception:
         text = ""
 
@@ -133,7 +134,9 @@ def _source_from_firecrawl_item(item: dict, *, fallback_url: str = "") -> Scrape
     metadata = data.get("metadata") if isinstance(data.get("metadata"), dict) else {}
     url = str(data.get("url") or metadata.get("url") or metadata.get("sourceURL") or fallback_url)
     title = str(data.get("title") or metadata.get("title") or _title_from_url(url))
-    text = str(data.get("markdown") or data.get("text") or data.get("html") or data.get("content") or "")
+    text = str(
+        data.get("markdown") or data.get("text") or data.get("html") or data.get("content") or ""
+    )
     return ScrapedSource(title=title, url=url, text=" ".join(text.split())[:6000])
 
 
@@ -157,7 +160,9 @@ def firecrawl_search_and_scrape(query: str, *, limit: int = 5) -> tuple[ScrapedS
         raw_items = raw_items.get("data") or raw_items.get("results") or []
     if not isinstance(raw_items, list):
         raw_items = []
-    return tuple(_source_from_firecrawl_item(item) for item in raw_items[:limit] if isinstance(item, dict))
+    return tuple(
+        _source_from_firecrawl_item(item) for item in raw_items[:limit] if isinstance(item, dict)
+    )
 
 
 def _configured_provider(raw_provider: str | None = None) -> str:
@@ -236,18 +241,32 @@ class ScrapeTool:
         provider = _configured_provider(str(call.args.get("provider", "") or ""))
         try:
             if provider == "firecrawl":
-                sources = firecrawl_scrape_urls(urls, limit=limit) if urls else firecrawl_search_and_scrape(query, limit=limit)
+                sources = (
+                    firecrawl_scrape_urls(urls, limit=limit)
+                    if urls
+                    else firecrawl_search_and_scrape(query, limit=limit)
+                )
             elif provider in {"scrapling", "local", "default"}:
-                sources = scrape_urls(urls, limit=limit) if urls else search_and_scrape(query, limit=limit)
+                sources = (
+                    scrape_urls(urls, limit=limit)
+                    if urls
+                    else search_and_scrape(query, limit=limit)
+                )
             else:
                 return ToolResult(call.id, False, f"unknown scrape provider: {provider}")
         except Exception as exc:
             if provider == "firecrawl" and not call.args.get("provider"):
                 try:
-                    sources = scrape_urls(urls, limit=limit) if urls else search_and_scrape(query, limit=limit)
+                    sources = (
+                        scrape_urls(urls, limit=limit)
+                        if urls
+                        else search_and_scrape(query, limit=limit)
+                    )
                     provider = "scrapling"
                 except Exception:
-                    return ToolResult(call.id, False, f"scrape failed via firecrawl and fallback: {exc}")
+                    return ToolResult(
+                        call.id, False, f"scrape failed via firecrawl and fallback: {exc}"
+                    )
             else:
                 return ToolResult(call.id, False, f"scrape failed via {provider}: {exc}")
         return ToolResult(

@@ -3,9 +3,8 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
-
 
 SourceType = str
 
@@ -27,7 +26,7 @@ class SourceDocument:
     id: str
     source_type: SourceType
     text: str
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_at: datetime = field(default_factory=lambda: datetime.now(UTC))
     metadata: dict[str, Any] = field(default_factory=dict)
 
     def __post_init__(self) -> None:
@@ -38,6 +37,6 @@ class SourceDocument:
         if not self.text.strip():
             raise ValueError("SourceDocument.text must be non-empty")
         if self.created_at.tzinfo is None:
-            self.created_at = self.created_at.replace(tzinfo=timezone.utc)
+            self.created_at = self.created_at.replace(tzinfo=UTC)
         else:
-            self.created_at = self.created_at.astimezone(timezone.utc)
+            self.created_at = self.created_at.astimezone(UTC)

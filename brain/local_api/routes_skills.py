@@ -8,7 +8,6 @@ from .deps import runtime_dep
 from .schemas import SkillInstallRequest, TeachRequest, TeachResponse
 from .state import LocalApiRuntime
 
-
 router = APIRouter(prefix="/skills", tags=["skills"])
 
 
@@ -21,7 +20,9 @@ def _serialize_skill(skill) -> dict:
         "name": skill.name,
         "description": skill.description,
         "task_type": skill.task_type,
-        "triggers": tuple(skill.source_trace_ids) if getattr(skill, "source_trace_ids", None) is not None else (),
+        "triggers": tuple(skill.source_trace_ids)
+        if getattr(skill, "source_trace_ids", None) is not None
+        else (),
     }
 
 
@@ -31,20 +32,24 @@ def list_skills(runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
 
 
 @router.get("/metrics")
-def get_skill_metrics(
-    response: Response, runtime: LocalApiRuntime = Depends(runtime_dep)
-) -> dict:
+def get_skill_metrics(response: Response, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
     for key, value in _METRICS_HEADERS.items():
         response.headers[key] = value
     return runtime.skill_metrics()
 
 
 @router.post("/install")
-def install_skill(payload: SkillInstallRequest, runtime: LocalApiRuntime = Depends(runtime_dep)) -> dict:
-    skill_id = payload.skill_id or (payload.name or "").strip().lower().replace(" ", "-") or "custom-skill"
+def install_skill(
+    payload: SkillInstallRequest, runtime: LocalApiRuntime = Depends(runtime_dep)
+) -> dict:
+    skill_id = (
+        payload.skill_id or (payload.name or "").strip().lower().replace(" ", "-") or "custom-skill"
+    )
     name = payload.name or skill_id.replace("-", " ").title()
     markdown = payload.markdown or f"# {name}"
-    skill = runtime.add_skill(skill_id=skill_id, name=name, markdown=markdown, triggers=payload.triggers)
+    skill = runtime.add_skill(
+        skill_id=skill_id, name=name, markdown=markdown, triggers=payload.triggers
+    )
     return {
         "skill": _serialize_skill(skill),
         "status": "installed",

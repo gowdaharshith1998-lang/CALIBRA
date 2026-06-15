@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from hashlib import sha1
 
 from brain.immune import ImmuneProfile
@@ -62,7 +62,7 @@ class ImmuneReplay:
 
         return ReplayResult(
             id=_result_id("immune", str(len(profiles))),
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             events=tuple(events),
             recommended_actions=tuple(dict.fromkeys(recommendations)),
             metadata={"profile_count": len(profiles)},

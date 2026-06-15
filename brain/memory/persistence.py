@@ -26,6 +26,7 @@ File format (version 1):
 """
 
 from __future__ import annotations
+
 import json
 import os
 import time
@@ -33,9 +34,8 @@ from pathlib import Path
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
-from brain.core.open_categorical import OpenCategoricalBelief
 from brain.core.network import BeliefNetwork
-
+from brain.core.open_categorical import OpenCategoricalBelief
 
 # Bump this if the file format changes in a backward-incompatible way
 # Format version. v2 added prior_mu/prior_tau/log_likelihood_sum to Belief
@@ -83,12 +83,14 @@ def _belief_to_dict(belief) -> dict:
             emb = c["embedding"]
             # Handle numpy arrays and plain lists
             emb_list = emb.tolist() if hasattr(emb, "tolist") else list(emb)
-            canonicals_serialized.append({
-                "canonical_text": c["canonical_text"],
-                "count": float(c["count"]),
-                "embedding": emb_list,
-                "aliases": list(c["aliases"]),
-            })
+            canonicals_serialized.append(
+                {
+                    "canonical_text": c["canonical_text"],
+                    "count": float(c["count"]),
+                    "embedding": emb_list,
+                    "aliases": list(c["aliases"]),
+                }
+            )
         return {
             "type": "OpenCategoricalBelief",
             "name": belief.name,
@@ -161,15 +163,18 @@ def _dict_to_belief(d: dict):
         )
     elif btype == "OpenCategoricalBelief":
         import numpy as np
+
         canonicals = []
         for c in d.get("canonicals", []):
             emb = c.get("embedding", [])
-            canonicals.append({
-                "canonical_text": c["canonical_text"],
-                "count": float(c["count"]),
-                "embedding": np.array(emb, dtype=np.float32) if emb else None,
-                "aliases": list(c.get("aliases", [])),
-            })
+            canonicals.append(
+                {
+                    "canonical_text": c["canonical_text"],
+                    "count": float(c["count"]),
+                    "embedding": np.array(emb, dtype=np.float32) if emb else None,
+                    "aliases": list(c.get("aliases", [])),
+                }
+            )
         return OpenCategoricalBelief(
             name=d["name"],
             canonicals=canonicals,
@@ -214,7 +219,7 @@ def _network_to_dict(net: BeliefNetwork) -> dict:
                 continue
             seen_edges.add(edge_key)
             edges_list.append([edge_key[0], edge_key[1], weight])
-    
+
     return {
         "version": FORMAT_VERSION,
         "saved_at": time.time(),
@@ -234,44 +239,44 @@ def _dict_to_network(data: dict) -> BeliefNetwork:
             f"Saved data is from a newer format (v{version}), "
             f"this code only understands up to v{FORMAT_VERSION}"
         )
-    
+
     net = BeliefNetwork()
     net.n_propagations = data.get("n_propagations", 0)
-    
+
     # Add beliefs first (edges reference them)
     for belief_dict in data.get("beliefs", []):
         net.add_belief(_dict_to_belief(belief_dict))
-    
+
     # Then connect edges
     for edge in data.get("edges", []):
         if len(edge) != 3:
             raise ValueError(f"Malformed edge in saved data: {edge!r}")
         name_a, name_b, weight = edge
         net.connect(name_a, name_b, weight=weight)
-    
+
     return net
 
 
 def save(net: BeliefNetwork, path: str | Path) -> None:
     """
     Save a BeliefNetwork to a JSON file atomically.
-    
+
     Atomic write: writes to a .tmp file first, then renames.
     If the process crashes mid-write, the original file is untouched.
     """
     path = Path(path)
     tmp_path = path.with_suffix(path.suffix + ".tmp")
-    
+
     # Make sure parent directory exists
     path.parent.mkdir(parents=True, exist_ok=True)
-    
+
     data = _network_to_dict(net)
-    
+
     with open(tmp_path, "w") as f:
         json.dump(data, f, indent=2)
         f.flush()
         os.fsync(f.fileno())  # force write to disk before rename
-    
+
     # Atomic rename — old file is replaced only after new one is fully written
     os.replace(tmp_path, path)
 
@@ -281,10 +286,10 @@ def load(path: str | Path) -> BeliefNetwork:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"No saved brain at {path}")
-    
+
     with open(path) as f:
         data = json.load(f)
-    
+
     return _dict_to_network(data)
 
 
@@ -295,9 +300,7 @@ def save_summary(net: BeliefNetwork) -> dict:
     """
     n_nodes, n_edges = net.size()
     n_continuous = sum(1 for b in net.beliefs.values() if isinstance(b, Belief))
-    n_categorical = sum(
-        1 for b in net.beliefs.values() if isinstance(b, CategoricalBelief)
-    )
+    n_categorical = sum(1 for b in net.beliefs.values() if isinstance(b, CategoricalBelief))
     return {
         "beliefs": n_nodes,
         "continuous": n_continuous,
@@ -344,46 +347,41 @@ def _dict_to_hierarchy(data: dict) -> HierarchicalNetwork:
             f"Saved data is from a newer format (v{version}), "
             f"this code only understands up to v{_max_known_version}"
         )
-    
+
     # Build the base network the same way load() does
     base_net = _dict_to_network(
         # Force v1-compatible read of the base network portion
         {**data, "version": min(version, FORMAT_VERSION)}
     )
-    
+
     h = HierarchicalNetwork(network=base_net)
-    
+
     # If file is v1 (no hierarchy fields), levels and parents are empty.
     # The HierarchicalNetwork still works — every node is just unleveled.
     levels = data.get("levels", {})
     parents_raw = data.get("parents", {})
-    
+
     # Validate and assign levels
     for name, level in levels.items():
         if name not in base_net.beliefs:
-            raise ValueError(
-                f"Level references unknown belief: {name!r}"
-            )
+            raise ValueError(f"Level references unknown belief: {name!r}")
         if level not in ("memory", "concept"):
             raise ValueError(
-                f"Invalid level for {name!r}: {level!r} "
-                f"(must be 'memory' or 'concept')"
+                f"Invalid level for {name!r}: {level!r} (must be 'memory' or 'concept')"
             )
         h.levels[name] = level
-    
+
     # Validate and assign parent edges
     for memory_name, parent_data in parents_raw.items():
         if not isinstance(parent_data, (list, tuple)) or len(parent_data) != 2:
-            raise ValueError(
-                f"Malformed parent entry for {memory_name!r}: {parent_data!r}"
-            )
+            raise ValueError(f"Malformed parent entry for {memory_name!r}: {parent_data!r}")
         concept_name, weight = parent_data
         if memory_name not in base_net.beliefs:
             raise ValueError(f"Parent edge from unknown memory: {memory_name!r}")
         if concept_name not in base_net.beliefs:
             raise ValueError(f"Parent edge to unknown concept: {concept_name!r}")
         h.parents[memory_name] = (concept_name, float(weight))
-    
+
     return h
 
 
@@ -395,14 +393,14 @@ def save_hierarchy(h: HierarchicalNetwork, path) -> None:
     path = Path(path)
     tmp_path = path.with_suffix(path.suffix + ".tmp")
     path.parent.mkdir(parents=True, exist_ok=True)
-    
+
     data = _hierarchy_to_dict(h)
-    
+
     with open(tmp_path, "w") as f:
         json.dump(data, f, indent=2)
         f.flush()
         os.fsync(f.fileno())
-    
+
     os.replace(tmp_path, path)
 
 
@@ -414,10 +412,10 @@ def load_hierarchy(path) -> HierarchicalNetwork:
     path = Path(path)
     if not path.exists():
         raise FileNotFoundError(f"No saved brain at {path}")
-    
+
     with open(path) as f:
         data = json.load(f)
-    
+
     return _dict_to_hierarchy(data)
 
 

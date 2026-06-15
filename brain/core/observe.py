@@ -16,16 +16,17 @@ LLM extraction and LLM-based governance belong in Phase 5.
 """
 
 from __future__ import annotations
+
+import time
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Optional, Union, TYPE_CHECKING
+from typing import TYPE_CHECKING
+
+import numpy as np
 
 from brain.core.belief import Belief
 from brain.core.categorical_belief import CategoricalBelief
 from brain.core.open_categorical import OpenCategoricalBelief
-import numpy as np
-import time
-from typing import Any
 
 try:  # optional dependency; avoid hard requirement in minimal runtimes.
     from scipy.linalg import expm as _scipy_expm
@@ -37,16 +38,16 @@ if TYPE_CHECKING:
 from brain.quantum.amplitude_belief.quantum_belief import QuantumBelief
 from brain.quantum.amplitude_belief.unitary import is_unitary
 
-
 # ============================================================
 # Public types
 # ============================================================
 
-Value = Union[float, int, str]
+Value = float | int | str
 
 
 class ObservationAction(Enum):
     """What observe() decided to do with an incoming observation."""
+
     UPDATE_EXISTING = "update_existing"
     SPAWN_RELATED = "spawn_related"
     SPAWN_ISOLATED = "spawn_isolated"
@@ -54,6 +55,7 @@ class ObservationAction(Enum):
 
 class GovernanceVerdict(Enum):
     """Layer 4 output. In 4a, only ACCEPT is reachable. Phase 5 adds others."""
+
     ACCEPT = "accept"
     REJECT = "reject"
     DEPRECATE_OLD = "deprecate_old"
@@ -61,7 +63,7 @@ class GovernanceVerdict(Enum):
 
 def observe_belief(
     belief: Belief,
-    evidence: Union[float, str],
+    evidence: float | str,
     dt_since_last: float,
 ) -> Belief:
     """
@@ -100,7 +102,9 @@ def observe_belief(
         eigvals, eigvecs = np.linalg.eig(-1j * H * float(dt_since_last))
         U = eigvecs @ np.diag(np.exp(eigvals)) @ np.linalg.inv(eigvecs)
     assert is_unitary(U)
-    belief.quantum_state = QuantumBelief(state_vector=U @ qstate.state_vector, basis_labels=qstate.basis_labels)
+    belief.quantum_state = QuantumBelief(
+        state_vector=U @ qstate.state_vector, basis_labels=qstate.basis_labels
+    )
     return belief
 
 
@@ -112,32 +116,36 @@ class ObservationCandidate:
     In Phase 5, an upstream extract_candidates(text) produces these from
     natural-language input.
     """
+
     hint: str
     value: Value
-    source_text: Optional[str] = None  # populated by Phase 5; None in 4a
+    source_text: str | None = None  # populated by Phase 5; None in 4a
 
 
 @dataclass
 class RoutingDecision:
     """Output of Layer 2. Tells Layer 3 what to do."""
+
     action: ObservationAction
-    target_belief_name: Optional[str]    # for UPDATE_EXISTING
-    related_to: Optional[str]             # for SPAWN_RELATED
-    similarity: float                     # cosine sim to nearest existing
-    new_belief_name: Optional[str]        # for SPAWN_*; derived from hint
+    target_belief_name: str | None  # for UPDATE_EXISTING
+    related_to: str | None  # for SPAWN_RELATED
+    similarity: float  # cosine sim to nearest existing
+    new_belief_name: str | None  # for SPAWN_*; derived from hint
 
 
 @dataclass
 class GovernanceDecision:
     """Output of Layer 4 (stub in 4a)."""
+
     verdict: GovernanceVerdict
-    deprecate_belief: Optional[str] = None
-    reason: Optional[str] = None
+    deprecate_belief: str | None = None
+    reason: str | None = None
 
 
 @dataclass
 class UpdateResult:
     """Output of Layer 3. Tells observe() what actually happened to params."""
+
     belief_name: str
     was_new: bool
     surprise: float
@@ -147,9 +155,10 @@ class UpdateResult:
 @dataclass
 class ObservationResult:
     """The thing the caller sees when they call network.observe()."""
+
     belief_name: str
     action: ObservationAction
-    related_to: Optional[str]
+    related_to: str | None
     surprise: float
     similarity: float
     governance_verdict: GovernanceVerdict
@@ -160,16 +169,17 @@ class ObservationResult:
 # Default thresholds (tunable per-call or per-network)
 # ============================================================
 
-DEFAULT_MERGE_THRESHOLD = 0.85       # similarity above which we update existing
-DEFAULT_RELATION_THRESHOLD = 0.55    # similarity above which we link related
-DEFAULT_NEW_BELIEF_PRECISION = 1.0   # precision of the spawning observation
-DEFAULT_UPDATE_PRECISION = 1.0       # precision of subsequent observations
-DEFAULT_RELATION_EDGE_WEIGHT = 0.5   # edge weight for SPAWN_RELATED links
+DEFAULT_MERGE_THRESHOLD = 0.85  # similarity above which we update existing
+DEFAULT_RELATION_THRESHOLD = 0.55  # similarity above which we link related
+DEFAULT_NEW_BELIEF_PRECISION = 1.0  # precision of the spawning observation
+DEFAULT_UPDATE_PRECISION = 1.0  # precision of subsequent observations
+DEFAULT_RELATION_EDGE_WEIGHT = 0.5  # edge weight for SPAWN_RELATED links
 
 
 # ============================================================
 # Layer 1 — Extraction (STUB in 4a)
 # ============================================================
+
 
 def extract_candidates(text: str) -> list[ObservationCandidate]:
     """STUB. Phase 5 will implement LLM-based extraction (DIAL-KG dual-track).
@@ -187,9 +197,10 @@ def extract_candidates(text: str) -> list[ObservationCandidate]:
 # Layer 2 — Routing (REAL)
 # ============================================================
 
+
 def route(
     candidate: ObservationCandidate,
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
     merge_threshold: float = DEFAULT_MERGE_THRESHOLD,
     relation_threshold: float = DEFAULT_RELATION_THRESHOLD,
 ) -> RoutingDecision:
@@ -246,7 +257,7 @@ def route(
         )
 
 
-def _unique_name(hint: str, network: "HierarchicalNetwork") -> str:
+def _unique_name(hint: str, network: HierarchicalNetwork) -> str:
     """Return `hint` if available, else hint_2, hint_3, ..."""
     if hint not in network.network.beliefs:
         return hint
@@ -260,8 +271,9 @@ def _unique_name(hint: str, network: "HierarchicalNetwork") -> str:
 # Layer 3 — Updating (REAL — minimal version for 4a.1)
 # ============================================================
 
+
 def apply_update(
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
     decision: RoutingDecision,
     candidate: ObservationCandidate,
 ) -> UpdateResult:
@@ -286,7 +298,7 @@ def apply_update(
 
 
 def _update_existing(
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
     target_name: str,
     candidate: ObservationCandidate,
 ) -> UpdateResult:
@@ -298,8 +310,7 @@ def _update_existing(
     if isinstance(belief, Belief):
         if not isinstance(candidate.value, (int, float)) or isinstance(candidate.value, bool):
             raise TypeError(
-                f"Belief {target_name!r} is Gaussian, but value "
-                f"{candidate.value!r} is not numeric"
+                f"Belief {target_name!r} is Gaussian, but value {candidate.value!r} is not numeric"
             )
         # Use the level-aware update path so concept beliefs propagate
         # sideways and memory beliefs aggregate upward.
@@ -359,7 +370,7 @@ def _update_existing(
 
 
 def _spawn_new(
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
     decision: RoutingDecision,
     candidate: ObservationCandidate,
 ) -> UpdateResult:
@@ -450,10 +461,11 @@ def _spawn_new(
 # Layer 4 — Governance (STUB in 4a)
 # ============================================================
 
+
 def check_contradiction(
     decision: RoutingDecision,
     candidate: ObservationCandidate,
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
 ) -> GovernanceDecision:
     """STUB in 4a — always returns ACCEPT.
 
@@ -469,8 +481,9 @@ def check_contradiction(
 # Public orchestration: observe()
 # ============================================================
 
+
 def observe(
-    network: "HierarchicalNetwork",
+    network: HierarchicalNetwork,
     *,
     hint: str,
     value: Value,

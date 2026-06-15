@@ -4,9 +4,9 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import datetime, timezone
-from typing import Any
+from datetime import UTC, datetime
 from pathlib import Path
+from typing import Any
 
 from brain.evolution import EvolutionLog
 from brain.graph_memory import InMemoryGraphMemory
@@ -121,7 +121,7 @@ class LocalVault:
     ) -> MemorySnapshot:
         snapshot = MemorySnapshot(
             version="1.0.0",
-            created_at=datetime.now(timezone.utc),
+            created_at=datetime.now(UTC),
             nodes=[serialize_graph_node(node) for node in graph.all_nodes()],
             edges=[serialize_graph_edge(edge) for edge in graph.all_edges()],
             learning_events=[serialize_learning_event(event) for event in log.list()],
@@ -132,7 +132,9 @@ class LocalVault:
         _atomic_write(snapshot_path, serialize_snapshot(snapshot))
         return snapshot
 
-    def import_snapshot(self, snapshot: MemorySnapshot | dict) -> tuple[InMemoryGraphMemory, EvolutionLog]:
+    def import_snapshot(
+        self, snapshot: MemorySnapshot | dict
+    ) -> tuple[InMemoryGraphMemory, EvolutionLog]:
         if isinstance(snapshot, dict):
             from .serializers import deserialize_snapshot
 
