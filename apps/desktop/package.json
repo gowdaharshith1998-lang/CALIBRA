@@ -11,22 +11,22 @@
     "lint": "next lint"
   },
   "dependencies": {
-    "@cosmograph/cosmos": "^1.6.1",
-    "@cosmograph/react": "^2.3.2",
-    "lucide-react": "^1.14.0",
-    "next": "14.2.5",
-    "react": "18.3.1",
-    "react-dom": "18.3.1"
+    "@cosmograph/cosmos": "^3.4.1",
+    "@cosmograph/react": "^2.4.1",
+    "lucide-react": "^1.28.0",
+    "next": "16.2.12",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
   },
   "devDependencies": {
-    "@playwright/test": "^1.60.0",
-    "@types/node": "^20",
-    "@types/react": "^18",
-    "@types/react-dom": "^18",
-    "eslint": "^8",
-    "eslint-config-next": "14.2.5",
+    "@playwright/test": "^1.62.1",
+    "@types/node": "^26",
+    "@types/react": "^19",
+    "@types/react-dom": "^19",
+    "eslint": "^10",
+    "eslint-config-next": "16.2.12",
     "postcss": "^8",
-    "tailwindcss": "^3",
-    "typescript": "^5.4"
+    "tailwindcss": "^4",
+    "typescript": "^7.0"
   }
 }
